@@ -14,6 +14,10 @@ final class RetentionService {
     var onPruned: (@MainActor (_ transactionIDs: Set<String>, _ visitIDs: Set<String>) -> Void)?
     /// Something was deleted: refresh what's on screen.
     var onDataChanged: (@MainActor () -> Void)?
+    /// True while cloud sync applies retention for a signed-in account. The period is account-wide
+    /// and may have been changed on another device since this one last synced, so pruning then
+    /// waits until cloud sync has fetched the account's settings (it calls `apply` itself).
+    var isManagedByCloudSync: @MainActor () -> Bool = { false }
 
     init(settings: AppSettings, transactions: TransactionRepository, visits: VisitRepository) {
         self.settings = settings
@@ -25,6 +29,14 @@ final class RetentionService {
     func count(for retention: DataRetention, now: Date = Date()) -> (transactions: Int, visits: Int) {
         guard let cutoff = retention.cutoff(now: now) else { return (0, 0) }
         return (transactions.countOlder(than: cutoff), visits.countOlder(than: cutoff))
+    }
+
+    /// The pipeline's own retention step: prunes only when no account sync will do it after
+    /// reconciling settings (a stale, shorter period must never delete history the user now keeps).
+    @discardableResult
+    func applyUnlessManagedByCloudSync(now: Date = Date()) -> Bool {
+        guard !isManagedByCloudSync() else { return false }
+        return apply(now: now)
     }
 
     /// Returns true if anything was deleted.

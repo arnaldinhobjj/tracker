@@ -564,6 +564,47 @@ final class CloudSyncServiceTests: XCTestCase {
                       "Another device's expired row is deleted from the account, even without a subscription")
     }
 
+    func testANewerLongerPeriodFromAnotherDeviceWinsBeforeAnythingIsDeleted() async throws {
+        let h = makeHarness(canWrite: false)
+        let retention = wireRetention(h)
+        let service = h.service
+        retention.isManagedByCloudSync = { service.syncsAccount }
+        try h.transactions.apply([transaction("a:old", at: Date().addingTimeInterval(-200 * 86_400))], refreshedAccountIDs: [])
+        // This device last knew 90 days; another device has since chosen Forever.
+        h.settings.applyRemote(SyncedSettings(locationLogging: false, calendarWriting: false, onlyNamedPlaces: true, minimumVisitMinutes: 5,
+                                              aiAssistant: false, retentionDays: 90))
+        h.defaults.set(Date(timeIntervalSince1970: 0), forKey: "cloud.settingsPushedAt.\(userID.uuidString)")
+
+        XCTAssertFalse(retention.applyUnlessManagedByCloudSync(), "The pipeline waits for the account's settings")
+        XCTAssertEqual(h.transactions.allStored().count, 1)
+
+        let forever = #"[{"user_id":"\#(userID.uuidString.lowercased())","settings":{"locationLogging":false,"calendarWriting":false,"onlyNamedPlaces":true,"minimumVisitMinutes":5,"aiAssistant":false},"updated_at":"\#(far(60))"}]"#
+        stubRun(h, settings: forever)
+        await h.service.sync()
+
+        XCTAssertEqual(h.settings.dataRetention, .forever)
+        XCTAssertEqual(h.transactions.allStored().map(\.id), ["a:old"], "Nothing deleted under the stale period")
+        XCTAssertFalse(h.http.requests.contains { $0.httpMethod == "DELETE" })
+    }
+
+    func testDeletionsMadeWhileSignedOutReachTheAccountLater() async throws {
+        let h = makeHarness(canWrite: false)
+        stubRun(h)
+        await h.service.sync()
+        // Signed out: the local data still belongs to that account.
+        h.service.currentUserID = { nil }
+        XCTAssertFalse(h.service.syncsAccount, "Signed out: the pipeline prunes by itself")
+        h.service.queuePurge(transactionIDs: ["a:expired"], visitIDs: [])
+
+        let userID = self.userID
+        h.service.currentUserID = { userID }
+        stubRun(h)
+        h.http.on("/rest/v1/transactions", status: 204, body: "")
+        await h.service.sync()
+
+        XCTAssertTrue(h.http.requests.contains { $0.httpMethod == "DELETE" && $0.url?.query?.contains("a:expired") == true })
+    }
+
     func testOtherDevicesSettingsWithoutRetentionKeepEverything() throws {
         let h = makeHarness(canWrite: false)
         h.settings.dataRetention = .ninetyDays

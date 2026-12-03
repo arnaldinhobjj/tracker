@@ -364,11 +364,15 @@ final class CloudSyncService {
         Set(defaults.stringArray(forKey: purgeKey(table, userID)) ?? [])
     }
 
-    /// Rows deleted here because they're past the retention period: delete them from the signed-in
-    /// account at the next sync. Nothing is queued when signed out (nothing of this device's is
-    /// in an account then; rows another device uploaded are pruned and queued when pulled).
+    /// Whether a signed-in account is synced here (it then applies retention after its settings).
+    var syncsAccount: Bool { rest != nil && currentUserID() != nil }
+
+    /// Rows deleted here because they're past the retention period: delete them from the account
+    /// at its next sync. Queued for the account this device's data was last synced with, so a
+    /// deletion made while signed out still reaches it when the user signs back in.
     func queuePurge(transactionIDs: Set<String>, visitIDs: Set<String>) {
-        guard rest != nil, let userID = currentUserID() else { return }
+        guard rest != nil,
+              let userID = currentUserID() ?? defaults.string(forKey: Self.lastUserKey).flatMap(UUID.init(uuidString:)) else { return }
         for (table, ids) in [(Self.transactionsTable, transactionIDs), (Self.visitsTable, visitIDs)] where !ids.isEmpty {
             defaults.set(Array(queuedPurges(table, userID).union(ids)).sorted(), forKey: purgeKey(table, userID))
         }

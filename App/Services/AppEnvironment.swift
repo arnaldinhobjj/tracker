@@ -139,7 +139,7 @@ final class AppEnvironment {
             switch step {
             case .bank: _ = await transactionSync.sync()
             case .places: await locationLogging.resolvePending()
-            case .retention: retention.apply()
+            case .retention: retention.applyUnlessManagedByCloudSync()
             case .widget: widgetPublisher.publish()
             case .calendar: await calendarSync.sync()
             case .entitlement: if account.isSignedIn { await subscriptions.refreshEntitlement() }
@@ -182,6 +182,7 @@ final class AppEnvironment {
             cloudSync.queuePurge(transactionIDs: transactionIDs, visitIDs: visitIDs)
         }
         retention.onDataChanged = { widgetPublisher.publish() }
+        retention.isManagedByCloudSync = { cloudSync.syncsAccount }
         subscriptions.onSessionExpired = { account.sessionExpired() }
         let coordinator = self.coordinator
         subscriptions.onEntitled = {
