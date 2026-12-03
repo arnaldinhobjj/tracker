@@ -89,6 +89,25 @@ final class VisitRepository {
         try context.save()
     }
 
+    // MARK: Retention
+
+    func countOlder(than cutoff: Date) -> Int {
+        (try? context.fetchCount(FetchDescriptor<StoredVisit>(predicate: #Predicate { $0.arrival < cutoff && $0.departure != nil }))) ?? 0
+    }
+
+    /// Deletes finished visits that began before `cutoff` and returns their ids (see
+    /// `TransactionRepository.deleteOlder`). A visit still in progress is kept.
+    @discardableResult
+    func deleteOlder(than cutoff: Date) throws -> Set<String> {
+        var ids = Set<String>()
+        for visit in try context.fetch(FetchDescriptor<StoredVisit>(predicate: #Predicate { $0.arrival < cutoff && $0.departure != nil })) {
+            ids.insert(visit.id)
+            context.delete(visit)
+        }
+        try context.save()
+        return ids
+    }
+
     // MARK: Cloud sync
 
     func allVisits() -> [StoredVisit] {

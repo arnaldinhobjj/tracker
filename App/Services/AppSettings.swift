@@ -50,6 +50,14 @@ final class AppSettings {
         didSet { defaults.set(calendarDestination.rawValue, forKey: Keys.calendarDestination) }
     }
 
+    /// How long transactions and visits are kept, here and in the account. Account-wide (synced).
+    var dataRetention: DataRetention {
+        didSet {
+            defaults.set(dataRetention.rawValue, forKey: Keys.retention)
+            touch()
+        }
+    }
+
     /// Upload visits (end-to-end encrypted) to the DayLedger account. Account-wide (synced like
     /// the settings above), and off until the user turns it on: visits are where you've been.
     var visitSyncEnabled: Bool {
@@ -61,6 +69,7 @@ final class AppSettings {
 
     private enum Keys {
         static let visitSync = "settings.visitSync"
+        static let retention = "settings.dataRetention"
         static let calendarDestination = "settings.calendarDestination"
         static let ai = "settings.aiAssistant"
         static let location = "settings.locationLogging"
@@ -87,7 +96,7 @@ final class AppSettings {
     var synced: SyncedSettings {
         SyncedSettings(locationLogging: locationLoggingEnabled, calendarWriting: calendarWritingEnabled,
                        onlyNamedPlaces: onlyNamedPlaces, minimumVisitMinutes: minimumVisitMinutes, aiAssistant: aiAssistantEnabled,
-                       visitSync: visitSyncEnabled)
+                       visitSync: visitSyncEnabled, retentionDays: dataRetention.days)
     }
 
     /// Applies settings from another device. Location logging is deliberately not applied: it
@@ -100,6 +109,8 @@ final class AppSettings {
         if minimumVisitMinutes != remote.minimumVisitMinutes { minimumVisitMinutes = max(1, remote.minimumVisitMinutes) }
         if aiAssistantEnabled != remote.aiAssistant { aiAssistantEnabled = remote.aiAssistant }
         if visitSyncEnabled != remote.visitSync { visitSyncEnabled = remote.visitSync }
+        let retention = DataRetention(days: remote.retentionDays)
+        if dataRetention != retention { dataRetention = retention }
     }
 
     init(defaults: UserDefaults) {
@@ -112,6 +123,7 @@ final class AppSettings {
         minimumVisitMinutes = defaults.object(forKey: Keys.minimumMinutes) as? Int ?? 5
         aiAssistantEnabled = defaults.object(forKey: Keys.ai) as? Bool ?? false
         visitSyncEnabled = defaults.object(forKey: Keys.visitSync) as? Bool ?? false
+        dataRetention = defaults.string(forKey: Keys.retention).flatMap(DataRetention.init(rawValue:)) ?? .forever
         if let raw = defaults.string(forKey: Keys.calendarDestination), let kind = CalendarDestinationKind(rawValue: raw) {
             calendarDestination = kind
         } else {
@@ -130,6 +142,7 @@ final class AppSettings {
         minimumVisitMinutes = 5
         aiAssistantEnabled = false
         visitSyncEnabled = false
+        dataRetention = .forever
         calendarDestination = .apple
     }
 }

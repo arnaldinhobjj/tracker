@@ -554,3 +554,17 @@ extension RecoveryKeyTests {
         XCTAssertFalse(none)
     }
 }
+
+final class SyncedSettingsRetentionTests: XCTestCase {
+    func testRetentionIsOptionalAndOnlyPositiveDaysLimitAnything() throws {
+        func decode(_ json: String) throws -> SyncedSettings {
+            try JSONDecoder().decode(SyncedSettings.self, from: Data(json.utf8))
+        }
+        XCTAssertNil(try decode("{}").retentionDays, "Older app versions: keep everything")
+        XCTAssertEqual(try decode(#"{"retentionDays":90}"#).retentionDays, 90)
+        XCTAssertNil(try decode(#"{"retentionDays":0}"#).retentionDays, "Never 'delete everything'")
+        let settings = SyncedSettings(locationLogging: false, calendarWriting: false, onlyNamedPlaces: true, minimumVisitMinutes: 5,
+                                      aiAssistant: false, retentionDays: 365)
+        XCTAssertEqual(try JSONDecoder().decode(SyncedSettings.self, from: JSONEncoder().encode(settings)), settings)
+    }
+}

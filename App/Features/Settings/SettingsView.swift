@@ -19,6 +19,8 @@ struct SettingsView: View {
 
                 AISettingsSection(environment: environment, settings: environment.settings, assistant: assistant)
 
+                RetentionSettingsSection(environment: environment, settings: environment.settings)
+
                 Section("Privacy") {
                     NavigationLink {
                         PrivacyView(eraser: DataEraser(environment: environment), onErased: onDataErased)

@@ -81,6 +81,6 @@ final class SyncCoordinatorTests: XCTestCase {
 
     func testDescriptionNamesTheSteps() {
         XCTAssertEqual(Steps([.bank, .cloud]).description, "bank+cloud")
-        XCTAssertEqual(Steps.all.description, "bank+places+widget+calendar+entitlement+cloud")
+        XCTAssertEqual(Steps.all.description, "bank+places+retention+widget+calendar+entitlement+cloud")
     }
 }

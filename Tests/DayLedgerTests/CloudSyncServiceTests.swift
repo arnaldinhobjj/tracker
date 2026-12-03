@@ -515,6 +515,162 @@ final class CloudSyncServiceTests: XCTestCase {
         XCTAssertFalse(body.contains(key.data.base64EncodedString()))
         XCTAssertFalse(body.contains(recovery.formatted))
     }
+
+    // MARK: Retention
+
+    private func wireRetention(_ h: Harness) -> RetentionService {
+        let retention = RetentionService(settings: h.settings, transactions: h.transactions, visits: h.visits)
+        let service = h.service
+        retention.onPruned = { service.queuePurge(transactionIDs: $0, visitIDs: $1) }
+        service.applyRetention = { retention.apply() }
+        return retention
+    }
+
+    func testExpiredHistoryIsHardDeletedFromTheAccount() async throws {
+        let h = makeHarness(canWrite: true)
+        let retention = wireRetention(h)
+        let old = Date().addingTimeInterval(-200 * 86_400)
+        try h.transactions.apply([transaction("a:old", at: old), transaction("a:new")], refreshedAccountIDs: [])
+        h.settings.dataRetention = .ninetyDays
+
+        XCTAssertTrue(retention.apply())
+        stubRun(h)
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+        h.http.on("/rest/v1/transactions", status: 204, body: "")
+        h.http.on("/rest/v1/transactions", status: 201, body: "")
+        await h.service.sync()
+
+        XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+        let delete = try XCTUnwrap(h.http.requests.first { $0.httpMethod == "DELETE" && $0.url?.path == "/rest/v1/transactions" })
+        XCTAssertEqual(delete.url?.query?.removingPercentEncoding?.contains(#"id=in.("a:old")"#), true, "Hard-deleted by id: no tombstone keeps it")
+        let pushed = try pushedRows(h, table: "transactions")
+        XCTAssertEqual(pushed.compactMap { $0["id"] as? String }, ["a:new"], "The expired row is never uploaded again")
+        XCTAssertTrue(h.transactions.pendingDeletions().isEmpty, "No tombstone was recorded")
+    }
+
+    func testRowsPulledPastTheRetentionPeriodAreDroppedAndPurged() async throws {
+        let h = makeHarness(canWrite: false)
+        _ = wireRetention(h)
+        h.settings.dataRetention = .oneYear
+        let ancient = try encryptedRowJSON(transaction("a:ancient", at: Date().addingTimeInterval(-500 * 86_400)), updatedAt: far(1))
+        let recent = try encryptedRowJSON(transaction("a:recent"), updatedAt: far(2))
+        stubRun(h, transactions: "[\(ancient),\(recent)]")
+        h.http.on("/rest/v1/transactions", status: 204, body: "")
+
+        await h.service.sync()
+
+        XCTAssertEqual(h.transactions.allStored().map(\.id), ["a:recent"])
+        XCTAssertTrue(h.http.requests.contains { $0.httpMethod == "DELETE" && $0.url?.query?.contains("ancient") == true },
+                      "Another device's expired row is deleted from the account, even without a subscription")
+    }
+
+    func testANewerLongerPeriodFromAnotherDeviceWinsBeforeAnythingIsDeleted() async throws {
+        let h = makeHarness(canWrite: false)
+        let retention = wireRetention(h)
+        let service = h.service
+        retention.isManagedByCloudSync = { service.syncsAccount }
+        try h.transactions.apply([transaction("a:old", at: Date().addingTimeInterval(-200 * 86_400))], refreshedAccountIDs: [])
+        // This device last knew 90 days; another device has since chosen Forever.
+        h.settings.applyRemote(SyncedSettings(locationLogging: false, calendarWriting: false, onlyNamedPlaces: true, minimumVisitMinutes: 5,
+                                              aiAssistant: false, retentionDays: 90))
+        h.defaults.set(Date(timeIntervalSince1970: 0), forKey: "cloud.settingsPushedAt.\(userID.uuidString)")
+
+        XCTAssertFalse(retention.applyUnlessManagedByCloudSync(), "The pipeline waits for the account's settings")
+        XCTAssertEqual(h.transactions.allStored().count, 1)
+
+        let forever = #"[{"user_id":"\#(userID.uuidString.lowercased())","settings":{"locationLogging":false,"calendarWriting":false,"onlyNamedPlaces":true,"minimumVisitMinutes":5,"aiAssistant":false},"updated_at":"\#(far(60))"}]"#
+        stubRun(h, settings: forever)
+        await h.service.sync()
+
+        XCTAssertEqual(h.settings.dataRetention, .forever)
+        XCTAssertEqual(h.transactions.allStored().map(\.id), ["a:old"], "Nothing deleted under the stale period")
+        XCTAssertFalse(h.http.requests.contains { $0.httpMethod == "DELETE" })
+    }
+
+    func testDeletionsMadeWhileSignedOutReachTheAccountLater() async throws {
+        let h = makeHarness(canWrite: false)
+        stubRun(h)
+        await h.service.sync()
+        // Signed out: the local data still belongs to that account.
+        h.service.currentUserID = { nil }
+        XCTAssertFalse(h.service.syncsAccount, "Signed out: the pipeline prunes by itself")
+        h.service.queuePurge(transactionIDs: ["a:expired"], visitIDs: [])
+
+        let userID = self.userID
+        h.service.currentUserID = { userID }
+        stubRun(h)
+        h.http.on("/rest/v1/transactions", status: 204, body: "")
+        await h.service.sync()
+
+        XCTAssertTrue(h.http.requests.contains { $0.httpMethod == "DELETE" && $0.url?.query?.removingPercentEncoding?.contains("a:expired") == true })
+    }
+
+    func testOtherDevicesSettingsWithoutRetentionKeepEverything() throws {
+        let h = makeHarness(canWrite: false)
+        h.settings.dataRetention = .ninetyDays
+        // Written by an app version before retention existed.
+        let older = try JSONDecoder().decode(SyncedSettings.self, from: Data(#"{"locationLogging":false,"calendarWriting":false,"onlyNamedPlaces":true,"minimumVisitMinutes":5,"aiAssistant":false}"#.utf8))
+        h.settings.applyRemote(older)
+        XCTAssertEqual(h.settings.dataRetention, .forever)
+        h.settings.applyRemote(SyncedSettings(locationLogging: false, calendarWriting: false, onlyNamedPlaces: true, minimumVisitMinutes: 5,
+                                              aiAssistant: false, retentionDays: 365))
+        XCTAssertEqual(h.settings.dataRetention, .oneYear)
+        XCTAssertEqual(h.settings.synced.retentionDays, 365, "Synced to the account")
+    }
+}
+
+@MainActor
+final class RetentionTests: XCTestCase {
+    func testPeriods() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertNil(DataRetention.forever.cutoff(now: now), "Forever deletes nothing")
+        let cutoff = try? XCTUnwrap(DataRetention.ninetyDays.cutoff(now: now))
+        // 90 calendar days before the start of today (a clock change can add or remove an hour).
+        XCTAssertEqual(cutoff.map { now.timeIntervalSince($0) / 86_400 }.map { $0 > 89.9 && $0 < 91.1 }, true)
+        XCTAssertEqual(DataRetention(days: nil), .forever)
+        XCTAssertEqual(DataRetention(days: 365), .oneYear)
+        XCTAssertEqual(DataRetention(days: 200), .oneYear, "An unknown period keeps more, never less")
+        XCTAssertEqual(DataRetention(days: 5_000), .forever)
+    }
+
+    func testOldHistoryIsDeletedHereWithoutTombstones() throws {
+        let container = PersistenceController.makeContainer(appGroupID: "", inMemory: true)
+        let transactions = TransactionRepository(container: container)
+        let visits = VisitRepository(container: container)
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let retention = RetentionService(settings: settings, transactions: transactions, visits: visits)
+        var tombstoned: [BankTransaction] = []
+        transactions.onDeleted = { tombstoned += $0 }
+        var pruned: (Set<String>, Set<String>)?
+        retention.onPruned = { pruned = ($0, $1) }
+
+        let now = Date()
+        let old = now.addingTimeInterval(-120 * 86_400)
+        func tx(_ id: String, _ date: Date) -> BankTransaction {
+            BankTransaction(id: id, accountID: "a", merchant: "Pret", rawDescription: "PRET", amountMinor: 450, direction: .debit,
+                            bankCategory: "PURCHASE", category: .eatingOut, timestamp: date, hasTime: true, isPending: false)
+        }
+        try transactions.apply([tx("old", old), tx("new", now)], refreshedAccountIDs: [])
+        transactions.addPendingDeletions([tx("old-deleted", old), tx("new-deleted", now)])
+        let oldVisit = try XCTUnwrap(visits.record(VisitEvent(arrival: old, departure: old.addingTimeInterval(1_800), latitude: 51.5, longitude: -0.1, horizontalAccuracy: 20)))
+        _ = try XCTUnwrap(visits.record(VisitEvent(arrival: now.addingTimeInterval(-3_600), departure: now.addingTimeInterval(-1_800), latitude: 51.5, longitude: -0.1, horizontalAccuracy: 20)))
+
+        XCTAssertFalse(retention.apply(now: now), "Forever: nothing happens")
+        XCTAssertEqual(transactions.allStored().count, 2)
+
+        settings.dataRetention = .ninetyDays
+        XCTAssertEqual(retention.count(for: .ninetyDays, now: now).transactions, 1, "Shown before the user confirms")
+        XCTAssertEqual(retention.count(for: .ninetyDays, now: now).visits, 1)
+        XCTAssertTrue(retention.apply(now: now))
+
+        XCTAssertEqual(transactions.allStored().map(\.id), ["new"])
+        XCTAssertEqual(visits.allVisits().count, 1)
+        XCTAssertFalse(visits.allVisits().contains { $0.id == oldVisit.id })
+        XCTAssertTrue(tombstoned.isEmpty, "Expired rows aren't tombstoned (a tombstone keeps the content in the account)")
+        XCTAssertEqual(transactions.pendingDeletions().map(\.transaction.id), ["new-deleted"], "An expired deletion becomes a purge")
+        XCTAssertEqual(pruned?.0, ["old", "old-deleted"])
+        XCTAssertEqual(pruned?.1, [oldVisit.id])
+    }
 }
 
 /// Review fixes: pulled rows must not undo local deletions or import another device's calendar state.
