@@ -1,6 +1,58 @@
 {
   "sourceLanguage": "en-GB",
   "strings": {
+    "%lld transactions and %lld visits are older than that. They'll be deleted from this iPhone and from your account, and can't be brought back.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@transactions@ and %#@visits@ are older than that. They'll be deleted from this iPhone and from your account, and can't be brought back."
+          },
+          "substitutions": {
+            "transactions": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg transaction"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg transactions"
+                    }
+                  }
+                }
+              }
+            },
+            "visits": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg visit"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg visits"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Updated %lld events": {
       "localizations": {
         "en-GB": {

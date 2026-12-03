@@ -114,7 +114,7 @@ Select/insert/update/delete own row; no entitlement needed. Starting over (delet
 ### `user_settings` — pk `user_id`
 | column | type | notes |
 |---|---|---|
-| settings | jsonb | `{"locationLogging":bool,"calendarWriting":bool,"onlyNamedPlaces":bool,"minimumVisitMinutes":int,"aiAssistant":bool,"visitSync":bool}` — a missing `visitSync` (older app versions) means off |
+| settings | jsonb | `{"locationLogging":bool,"calendarWriting":bool,"onlyNamedPlaces":bool,"minimumVisitMinutes":int,"aiAssistant":bool,"visitSync":bool,"retentionDays":int?}` — a missing `visitSync` (older app versions) means off; a missing or non-positive `retentionDays` means keep everything |
 | updated_at | timestamptz | trigger |
 
 ### `subscriptions` — pk `user_id`
@@ -295,6 +295,16 @@ Session (access token, refresh token, expiry, user id, email) is stored in the *
 - Conflict rule: last write wins by server `updated_at`.
 - Visits are only pushed while `visitSync` is on. Turning it off (or "Remove from account")
   hard-deletes all of the user's visit rows; local copies stay on the device.
+
+## Retention
+
+Rows are end-to-end encrypted, so the server can't tell how old they are: the app enforces the
+user's retention period (`retentionDays`). Each device deletes transactions (by date) and
+finished visits (by arrival) older than the period, without tombstones (a tombstone keeps the
+row's encrypted content), and hard-deletes the same ids from the account
+(`DELETE /rest/v1/<table>?user_id=eq.<uid>&id=in.(…)`, allowed without a subscription). Rows
+pulled from another device that are already too old are deleted and purged the same way. The
+queue of ids to purge is kept per user until the delete succeeds.
 
 ## Encryption
 
