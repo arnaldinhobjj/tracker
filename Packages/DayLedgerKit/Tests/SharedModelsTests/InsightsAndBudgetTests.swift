@@ -107,6 +107,8 @@ final class BudgetTests: XCTestCase {
         XCTAssertEqual(BudgetCalculator.minorUnits(fromTyped: "150"), 15_000)
         XCTAssertEqual(BudgetCalculator.minorUnits(fromTyped: " £1,250.5 "), 125_050)
         XCTAssertEqual(BudgetCalculator.minorUnits(fromTyped: "12.99"), 1_299)
+        XCTAssertEqual(BudgetCalculator.minorUnits(fromTyped: "12,5"), 1_250, "A decimal comma")
+        XCTAssertEqual(BudgetCalculator.minorUnits(fromTyped: "1,250"), 125_000, "A thousands comma")
         XCTAssertNil(BudgetCalculator.minorUnits(fromTyped: ""))
         XCTAssertNil(BudgetCalculator.minorUnits(fromTyped: "0"))
         XCTAssertNil(BudgetCalculator.minorUnits(fromTyped: "12abc"))

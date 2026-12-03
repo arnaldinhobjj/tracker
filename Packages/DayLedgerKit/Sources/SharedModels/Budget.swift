@@ -75,10 +75,16 @@ public enum BudgetCalculator {
     /// Parses an amount typed by the user ("150", "£150", "12.50") into minor units. Nil when it
     /// isn't a positive amount.
     public static func minorUnits(fromTyped text: String) -> Int? {
-        let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "£", with: "")
-            .replacingOccurrences(of: ",", with: "")
             .trimmingCharacters(in: .whitespaces)
+        // The decimal pad types "12,50" where the decimal separator is a comma: a comma followed
+        // by one or two digits (and no point) is the decimal separator; other commas group thousands.
+        if !cleaned.contains("."), let comma = cleaned.lastIndex(of: ","),
+           (1...2).contains(cleaned.distance(from: cleaned.index(after: comma), to: cleaned.endIndex)) {
+            cleaned.replaceSubrange(comma...comma, with: ".")
+        }
+        cleaned = cleaned.replacingOccurrences(of: ",", with: "")
         // Digits with at most one decimal point and two decimals (Decimal(string:) would read
         // "12abc" as 12).
         let parts = cleaned.split(separator: ".", omittingEmptySubsequences: false)
