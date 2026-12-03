@@ -24,7 +24,7 @@ struct HistoryView: View {
                         NavigationLink(value: transaction) {
                             TransactionRow(transaction: transaction)
                         }
-                        .accessibilityIdentifier("transactionRow")
+                        .accessibilityIdentifier("historyRow")
                     }
                 } header: {
                     HStack {

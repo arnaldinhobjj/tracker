@@ -72,11 +72,13 @@ final class DayLedgerUITests: XCTestCase {
         scroll(app, until: allTransactions)
         allTransactions.tap()
         XCTAssertTrue(app.navigationBars["All transactions"].waitForExistence(timeout: 5))
-        let row = app.buttons.matching(identifier: "transactionRow").firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        // Yesterday's gym payment is only in the history (Today's rows can still be in the tree
+        // behind this screen, so match by content rather than the row identifier).
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'PureGym'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
         row.tap()
 
-        XCTAssertTrue(app.navigationBars["Transaction"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Transaction"].waitForExistence(timeout: 5), app.debugDescription)
         // A navigation-link picker's row is a cell or a button depending on the iOS version.
         let category = app.descendants(matching: .any)["transactionCategory"].firstMatch
         XCTAssertTrue(category.waitForExistence(timeout: 5), app.debugDescription)
