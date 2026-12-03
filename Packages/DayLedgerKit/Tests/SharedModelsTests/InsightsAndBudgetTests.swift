@@ -1,0 +1,117 @@
+import SharedModels
+import XCTest
+
+final class SpendingInsightsTests: XCTestCase {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar
+    }
+
+    private func date(_ month: Int, _ day: Int, _ hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: 2024, month: month, day: day, hour: hour))!
+    }
+
+    private func tx(_ id: String, _ pence: Int, _ at: Date, _ category: SpendCategory = .shopping,
+                    direction: TransactionDirection = .debit, bankCategory: String = "PURCHASE") -> BankTransaction {
+        BankTransaction(id: id, accountID: "a", merchant: "M\(id)", rawDescription: "M", amountMinor: pence, direction: direction,
+                        bankCategory: bankCategory, category: category, timestamp: at, hasTime: true, isPending: false)
+    }
+
+    func testMonthsFollowTheCalendar() {
+        let march = SpendingInsights.month(containing: date(3, 15), calendar: calendar)
+        XCTAssertEqual(march.start, calendar.date(from: DateComponents(year: 2024, month: 3, day: 1)))
+        XCTAssertEqual(march.end, calendar.date(from: DateComponents(year: 2024, month: 4, day: 1)))
+        XCTAssertEqual(SpendingInsights.previousMonth(before: march, calendar: calendar).start,
+                       calendar.date(from: DateComponents(year: 2024, month: 2, day: 1)))
+        XCTAssertEqual(SpendingInsights.nextMonth(after: march, calendar: calendar).start,
+                       calendar.date(from: DateComponents(year: 2024, month: 4, day: 1)))
+    }
+
+    func testByCategoryNetsRefundsAndIgnoresTransfersAndIncome() {
+        let transactions = [
+            tx("1", 1_000, date(3, 1), .groceries),
+            tx("2", 500, date(3, 2), .groceries),
+            tx("3", 2_000, date(3, 3), .shopping),
+            tx("4", 2_000, date(3, 4), .shopping, direction: .credit),            // refund
+            tx("5", 300, date(3, 5), .coffee),
+            tx("6", 50_000, date(3, 6), .transfer),                              // transfer out
+            tx("7", 200_000, date(3, 7), .income, direction: .credit, bankCategory: "CREDIT"), // salary
+        ]
+        let spending = SpendingInsights.byCategory(transactions)
+        XCTAssertEqual(spending, [
+            CategorySpend(category: .groceries, amountMinor: 1_500),
+            CategorySpend(category: .coffee, amountMinor: 300),
+        ], "Fully refunded shopping is left out")
+        XCTAssertEqual(spending.reduce(0) { $0 + $1.amountMinor }, SpendingCalculator.netSpendMinor(transactions))
+    }
+
+    func testDailyHasEveryDayUpToTodayIncludingQuietOnes() {
+        let march = SpendingInsights.month(containing: date(3, 15), calendar: calendar)
+        let transactions = [
+            tx("1", 400, date(3, 1, 8)), tx("2", 600, date(3, 1, 20)),
+            tx("3", 250, date(3, 3)),
+            tx("4", 100, date(3, 3), direction: .credit),       // refund
+            tx("old", 9_999, date(2, 29)),                       // last month
+        ]
+        let days = SpendingInsights.daily(transactions, in: march, now: date(3, 4, 9), calendar: calendar)
+        XCTAssertEqual(days.map(\.amountMinor), [1_000, 0, 150, 0])
+        XCTAssertEqual(days.first?.day, calendar.startOfDay(for: date(3, 1)))
+
+        // A past month: every day of it.
+        let february = SpendingInsights.previousMonth(before: march, calendar: calendar)
+        let wholeMonth = SpendingInsights.daily(transactions, in: february, now: date(3, 4), calendar: calendar)
+        XCTAssertEqual(wholeMonth.count, 29)
+        XCTAssertEqual(wholeMonth.last?.amountMinor, 9_999)
+    }
+
+    func testSameStretchOfLastMonth() {
+        let february = SpendingInsights.month(containing: date(2, 10), calendar: calendar)
+        let transactions = [tx("1", 100, date(2, 1)), tx("2", 200, date(2, 3, 23)), tx("3", 400, date(2, 4))]
+        XCTAssertEqual(SpendingInsights.netSpendMinor(transactions, firstDays: 3, of: february, calendar: calendar), 300)
+        XCTAssertEqual(SpendingInsights.netSpendMinor(transactions, firstDays: 40, of: february, calendar: calendar), 700,
+                       "Never past the end of the month")
+    }
+}
+
+final class BudgetTests: XCTestCase {
+    func testStatusesShowProgressMostUsedFirst() {
+        let statuses = BudgetCalculator.statuses(
+            budgets: [.groceries: 20_000, .eatingOut: 10_000, .coffee: 2_000, .health: 5_000, .transfer: 1_000],
+            spending: [
+                CategorySpend(category: .groceries, amountMinor: 8_000),
+                CategorySpend(category: .eatingOut, amountMinor: 12_500),
+                CategorySpend(category: .coffee, amountMinor: 1_700),
+                CategorySpend(category: .shopping, amountMinor: 99_000),
+            ])
+        XCTAssertEqual(statuses.map(\.category), [.eatingOut, .coffee, .groceries, .health], "No budget for transfers")
+        XCTAssertEqual(statuses.map(\.level), [.over, .nearLimit, .onTrack, .onTrack])
+        XCTAssertEqual(statuses[0].remainingMinor, -2_500)
+        XCTAssertEqual(statuses[2].fraction, 0.4, accuracy: 0.0001)
+        XCTAssertEqual(statuses[3].spentMinor, 0)
+    }
+
+    func testExactlyOnBudgetIsNotOver() {
+        let status = BudgetStatus(category: .coffee, limitMinor: 1_000, spentMinor: 1_000)
+        XCTAssertEqual(status.level, .nearLimit)
+        XCTAssertEqual(status.remainingMinor, 0)
+    }
+
+    func testStoredBudgetsIgnoreUnknownCategoriesAndNonPositiveAmounts() {
+        let decoded = BudgetCalculator.decode(["groceries": 15_000, "pets": 3_000, "coffee": 0, "income": 100, "travel": -5])
+        XCTAssertEqual(decoded, [.groceries: 15_000])
+        XCTAssertEqual(BudgetCalculator.encode([.groceries: 15_000, .coffee: 0, .transfer: 10]), ["groceries": 15_000])
+    }
+
+    func testTypedAmounts() {
+        XCTAssertEqual(BudgetCalculator.minorUnits(fromTyped: "150"), 15_000)
+        XCTAssertEqual(BudgetCalculator.minorUnits(fromTyped: " £1,250.5 "), 125_050)
+        XCTAssertEqual(BudgetCalculator.minorUnits(fromTyped: "12.99"), 1_299)
+        XCTAssertNil(BudgetCalculator.minorUnits(fromTyped: ""))
+        XCTAssertNil(BudgetCalculator.minorUnits(fromTyped: "0"))
+        XCTAssertNil(BudgetCalculator.minorUnits(fromTyped: "12abc"))
+        XCTAssertNil(BudgetCalculator.minorUnits(fromTyped: "1.2.3"))
+        XCTAssertNil(BudgetCalculator.minorUnits(fromTyped: "-5"))
+        XCTAssertNil(BudgetCalculator.minorUnits(fromTyped: "1.999"))
+    }
+}

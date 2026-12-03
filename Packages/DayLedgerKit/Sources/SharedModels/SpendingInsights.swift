@@ -1,0 +1,100 @@
+import Foundation
+
+/// Net spend in one category over a period.
+public struct CategorySpend: Hashable, Sendable, Identifiable {
+    public var category: SpendCategory
+    /// Spending minus refunds, in minor units. Always positive (categories that net to zero or
+    /// less aren't listed).
+    public var amountMinor: Int
+
+    public var id: SpendCategory { category }
+
+    public init(category: SpendCategory, amountMinor: Int) {
+        self.category = category
+        self.amountMinor = amountMinor
+    }
+}
+
+/// Net spend on one calendar day. Can be negative on a day of refunds.
+public struct DailySpend: Hashable, Sendable, Identifiable {
+    /// Start of the day.
+    public var day: Date
+    public var amountMinor: Int
+
+    public var id: Date { day }
+
+    public init(day: Date, amountMinor: Int) {
+        self.day = day
+        self.amountMinor = amountMinor
+    }
+}
+
+/// Summaries for the Insights screen. Uses the same rules as the Today total
+/// (`SpendingCalculator`): debits count except transfers, refunds reduce spending.
+public enum SpendingInsights {
+    /// The calendar month containing `date`.
+    public static func month(containing date: Date, calendar: Calendar = .current) -> DateInterval {
+        calendar.dateInterval(of: .month, for: date)
+            ?? DateInterval(start: calendar.startOfDay(for: date), duration: 24 * 60 * 60)
+    }
+
+    /// The month before the one starting at `month.start`.
+    public static func previousMonth(before month: DateInterval, calendar: Calendar = .current) -> DateInterval {
+        let start = calendar.date(byAdding: .month, value: -1, to: month.start) ?? month.start
+        return self.month(containing: start, calendar: calendar)
+    }
+
+    /// The month after the one starting at `month.start`.
+    public static func nextMonth(after month: DateInterval, calendar: Calendar = .current) -> DateInterval {
+        self.month(containing: month.end, calendar: calendar)
+    }
+
+    /// Net spend per category, largest first. Refunds reduce their own category; a category that
+    /// nets to zero or less is left out. Transfers and income never count.
+    public static func byCategory(_ transactions: [BankTransaction]) -> [CategorySpend] {
+        var totals: [SpendCategory: Int] = [:]
+        for transaction in transactions {
+            if SpendingCalculator.isSpend(transaction) {
+                totals[transaction.category, default: 0] += transaction.amountMinor
+            } else if SpendingCalculator.isRefund(transaction) {
+                totals[transaction.category, default: 0] -= transaction.amountMinor
+            }
+        }
+        return totals
+            .filter { $0.value > 0 }
+            .map { CategorySpend(category: $0.key, amountMinor: $0.value) }
+            .sorted { $0.amountMinor != $1.amountMinor ? $0.amountMinor > $1.amountMinor : $0.category.rawValue < $1.category.rawValue }
+    }
+
+    /// Net spend for every day of `interval` up to and including the day of `now` (days with no
+    /// spending are zero), oldest first.
+    public static func daily(_ transactions: [BankTransaction], in interval: DateInterval, now: Date,
+                             calendar: Calendar = .current) -> [DailySpend] {
+        var byDay: [Date: Int] = [:]
+        for transaction in transactions where interval.contains(transaction.timestamp) && transaction.timestamp < interval.end {
+            let day = calendar.startOfDay(for: transaction.timestamp)
+            if SpendingCalculator.isSpend(transaction) {
+                byDay[day, default: 0] += transaction.amountMinor
+            } else if SpendingCalculator.isRefund(transaction) {
+                byDay[day, default: 0] -= transaction.amountMinor
+            }
+        }
+        let lastDay = min(calendar.startOfDay(for: now), calendar.startOfDay(for: interval.end.addingTimeInterval(-1)))
+        var days: [DailySpend] = []
+        var day = calendar.startOfDay(for: interval.start)
+        while day <= lastDay {
+            days.append(DailySpend(day: day, amountMinor: byDay[day] ?? 0))
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return days
+    }
+
+    /// Net spend over the first `dayCount` days of `month` (to compare this month so far with the
+    /// same stretch of last month).
+    public static func netSpendMinor(_ transactions: [BankTransaction], firstDays dayCount: Int, of month: DateInterval,
+                                     calendar: Calendar = .current) -> Int {
+        let end = min(calendar.date(byAdding: .day, value: dayCount, to: month.start) ?? month.end, month.end)
+        return SpendingCalculator.netSpendMinor(transactions.filter { $0.timestamp >= month.start && $0.timestamp < end })
+    }
+}

@@ -1,0 +1,229 @@
+import Charts
+import SharedModels
+import SwiftUI
+
+/// Insights tab: a month of spending at a glance, and monthly budgets per category.
+struct InsightsView: View {
+    @State var model: InsightsViewModel
+    @State private var isEditingBudgets = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    monthPicker
+                    summary
+                }
+
+                if model.hasTransactions {
+                    Section("Spending by day") {
+                        dailyChart
+                    }
+                }
+
+                Section {
+                    if model.budgets.isEmpty {
+                        Text("Set a monthly limit for a category to see how you're doing against it.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(model.budgets) { status in
+                            BudgetRow(status: status)
+                        }
+                    }
+                    Button(model.budgets.isEmpty ? LocalizedStringKey("Set budgets") : LocalizedStringKey("Edit budgets")) { isEditingBudgets = true }
+                        .accessibilityIdentifier("editBudgets")
+                } header: {
+                    Text("Budgets")
+                }
+
+                Section("By category") {
+                    if model.byCategory.isEmpty {
+                        Text(model.isCurrentMonth ? LocalizedStringKey("No spending yet this month.") : LocalizedStringKey("No spending this month."))
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(model.byCategory) { spend in
+                            CategorySpendRow(spend: spend, totalMinor: categoryTotal)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Insights")
+            .onAppear { model.reload() }
+            .sheet(isPresented: $isEditingBudgets, onDismiss: { model.reload() }) {
+                BudgetEditorView(model: model)
+            }
+        }
+    }
+
+    private var categoryTotal: Int {
+        model.byCategory.reduce(0) { $0 + $1.amountMinor }
+    }
+
+    private var monthPicker: some View {
+        HStack {
+            Button {
+                model.showPreviousMonth()
+            } label: {
+                Image(systemName: "chevron.left")
+                    .accessibilityLabel("Previous month")
+            }
+            .buttonStyle(.borderless)
+
+            Spacer()
+            Text(model.month.start.formatted(.dateTime.month(.wide).year()))
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("insightsMonth")
+            Spacer()
+
+            Button {
+                model.showNextMonth()
+            } label: {
+                Image(systemName: "chevron.right")
+                    .accessibilityLabel("Next month")
+            }
+            .buttonStyle(.borderless)
+            .disabled(!model.canGoForward)
+        }
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(model.isCurrentMonth ? LocalizedStringKey("Spent this month") : LocalizedStringKey("Spent"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(MoneyFormatting.string(minorUnits: model.totalMinor))
+                .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .accessibilityLabel(model.isCurrentMonth ? Text("Spent this month") : Text("Spent"))
+                .accessibilityValue(MoneyFormatting.string(minorUnits: model.totalMinor))
+                .accessibilityIdentifier("monthTotal")
+            if let comparison {
+                Text(comparison)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 6)
+    }
+
+    /// "12% less than the same days last month", or nil with nothing to compare with.
+    private var comparison: String? {
+        guard let change = model.changeFromPrevious else { return nil }
+        let percent = abs(change).formatted(.percent.precision(.fractionLength(0)))
+        if abs(change) < 0.005 {
+            return model.isCurrentMonth ? String(localized: "About the same as the same days last month")
+                                        : String(localized: "About the same as the month before")
+        }
+        if change > 0 {
+            return model.isCurrentMonth ? String(localized: "\(percent) more than the same days last month")
+                                        : String(localized: "\(percent) more than the month before")
+        }
+        return model.isCurrentMonth ? String(localized: "\(percent) less than the same days last month")
+                                    : String(localized: "\(percent) less than the month before")
+    }
+
+    private var dailyChart: some View {
+        Chart(model.daily) { day in
+            BarMark(
+                x: .value("Day", day.day, unit: .day),
+                y: .value("Spent", Double(max(0, day.amountMinor)) / 100)
+            )
+            .foregroundStyle(Color.accentColor)
+            .accessibilityLabel(Text(day.day.formatted(.dateTime.weekday(.wide).day().month(.wide))))
+            .accessibilityValue(Text(MoneyFormatting.string(minorUnits: day.amountMinor)))
+        }
+        .chartYAxis {
+            AxisMarks { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let pounds = value.as(Double.self) {
+                        Text(MoneyFormatting.string(minorUnits: Int(pounds * 100)))
+                    }
+                }
+            }
+        }
+        .frame(height: 180)
+        .padding(.vertical, 8)
+        .accessibilityIdentifier("dailyChart")
+    }
+}
+
+/// A category's share of the month: name, amount and a bar.
+private struct CategorySpendRow: View {
+    let spend: CategorySpend
+    let totalMinor: Int
+
+    private var share: Double {
+        totalMinor > 0 ? Double(spend.amountMinor) / Double(totalMinor) : 0
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label(spend.category.displayName, systemImage: spend.category.symbolName)
+                Spacer()
+                Text(MoneyFormatting.string(minorUnits: spend.amountMinor))
+                    .monospacedDigit()
+            }
+            ProgressView(value: share)
+                .tint(.accentColor)
+                .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spend.category.displayName)
+        .accessibilityValue(String(localized: "\(MoneyFormatting.string(minorUnits: spend.amountMinor)), \(share.formatted(.percent.precision(.fractionLength(0)))) of spending"))
+    }
+}
+
+/// How a budget is doing: "£80 of £200", a bar, and what's left (or how much over).
+private struct BudgetRow: View {
+    let status: BudgetStatus
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label(status.category.displayName, systemImage: status.category.symbolName)
+                Spacer()
+                if status.level != .onTrack {
+                    Image(systemName: status.level == .over ? "exclamationmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(status.level == .over ? Color.red : Color.orange)
+                        .accessibilityHidden(true)
+                }
+            }
+            ProgressView(value: min(status.fraction, 1))
+                .tint(tint)
+                .accessibilityHidden(true)
+            HStack {
+                Text("\(MoneyFormatting.string(minorUnits: max(0, status.spentMinor))) of \(MoneyFormatting.string(minorUnits: status.limitMinor))")
+                Spacer()
+                Text(remaining)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "\(status.category.displayName) budget"))
+        .accessibilityValue(String(localized: "\(MoneyFormatting.string(minorUnits: max(0, status.spentMinor))) of \(MoneyFormatting.string(minorUnits: status.limitMinor)), \(remaining)"))
+        .accessibilityIdentifier("budgetRow")
+    }
+
+    private var tint: Color {
+        switch status.level {
+        case .onTrack: return .accentColor
+        case .nearLimit: return .orange
+        case .over: return .red
+        }
+    }
+
+    private var remaining: String {
+        if status.remainingMinor < 0 {
+            return String(localized: "\(MoneyFormatting.string(minorUnits: -status.remainingMinor)) over")
+        }
+        return String(localized: "\(MoneyFormatting.string(minorUnits: status.remainingMinor)) left")
+    }
+}

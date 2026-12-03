@@ -39,6 +39,29 @@ final class DayLedgerUITests: XCTestCase {
     }
 
     @MainActor
+    func testInsightsShowsTheMonthAndBudgetsCanBeSet() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
+
+        app.tabBars.buttons["Insights"].tap()
+        XCTAssertTrue(app.staticTexts["monthTotal"].waitForExistence(timeout: 5))
+
+        app.buttons["editBudgets"].tap()
+        let coffee = app.textFields["budget.coffee"]
+        XCTAssertTrue(coffee.waitForExistence(timeout: 5))
+        coffee.tap()
+        coffee.typeText("2")
+        app.buttons["saveBudgets"].tap()
+
+        // Today's mock coffee is £3.40, over a £2 budget.
+        let budget = app.descendants(matching: .any)["budgetRow"].firstMatch
+        XCTAssertTrue(budget.waitForExistence(timeout: 5))
+        XCTAssertTrue((budget.value as? String)?.contains("over") == true, "Budget was \(String(describing: budget.value))")
+    }
+
+    @MainActor
     func testPlacesTabExplainsLocationIsOff() {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestMockData"]
@@ -68,7 +91,7 @@ final class DayLedgerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
 
         var problems: [String] = []
-        for tab in ["Today", "Places", "Suggest", "Settings"] {
+        for tab in ["Today", "Insights", "Places", "Suggest", "Settings"] {
             let tabButton = app.tabBars.buttons[tab]
             tabButton.tap()
             // Audit the settled screen: during the tab transition content is dimmed, which the

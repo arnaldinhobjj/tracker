@@ -2,10 +2,11 @@ import AuthenticationServices
 import SwiftUI
 
 struct RootView: View {
-    enum Tab: Hashable { case today, places, suggestions, settings }
+    enum Tab: Hashable { case today, insights, places, suggestions, settings }
 
     let environment: AppEnvironment
     @State private var today: TodayViewModel
+    @State private var insights: InsightsViewModel
     @State private var bankModel: BankConnectionViewModel
     @State private var assistant: AssistantViewModel
     @State private var selectedTab = Tab.today
@@ -19,6 +20,7 @@ struct RootView: View {
             bank: environment.bankService,
             sync: environment.transactionSync
         ))
+        _insights = State(initialValue: InsightsViewModel(repository: environment.transactionRepository, settings: environment.settings))
         _bankModel = State(initialValue: BankConnectionViewModel(bank: environment.bankService, sync: environment.transactionSync))
         _assistant = State(initialValue: AssistantViewModel(environment: environment))
     }
@@ -28,6 +30,10 @@ struct RootView: View {
             TodayView(model: today, connectBank: connectBank)
                 .tabItem { Label("Today", systemImage: "sterlingsign.circle") }
                 .tag(Tab.today)
+
+            InsightsView(model: insights)
+                .tabItem { Label("Insights", systemImage: "chart.bar.xaxis") }
+                .tag(Tab.insights)
 
             PlacesView(environment: environment)
                 .tabItem { Label("Places", systemImage: "mappin.and.ellipse") }
@@ -49,9 +55,11 @@ struct RootView: View {
         .onChange(of: environment.cloudSync.lastSync) { _, _ in
             // Pulled changes from another device.
             today.reloadFromCache()
+            insights.reload()
         }
         .onChange(of: bankModel.connections) { _, _ in
             today.reloadFromCache()
+            insights.reload()
             environment.widgetPublisher.publish()
         }
         .alert(item: $bankModel.error) { error in
@@ -69,6 +77,7 @@ struct RootView: View {
     private func dataErased() {
         bankModel.reload()
         today.reloadFromCache()
+        insights.showCurrentMonth()
         selectedTab = .today
     }
 }

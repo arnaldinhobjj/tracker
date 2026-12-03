@@ -3,6 +3,7 @@
 An iOS app (SwiftUI, iOS 17+) that combines your spending, the places you visit and your calendar:
 
 - **Today**: total spent today and today's transactions from your UK bank (Open Banking via TrueLayer), cached offline.
+- **Insights**: a month of spending at a glance: the total compared with the same days of last month, spending by day (chart) and by category, and past months. **Monthly budgets** per category show what's left, and turn orange near the limit and red when over. Worked out on the iPhone; budgets are kept on the iPhone.
 - **Widgets**: home screen (small, medium) and lock screen (rectangular, inline, circular) widgets showing today's spend.
 - **Places**: battery-friendly visit logging that writes entries like "At Costa Coffee · £3.40, 09:10–09:45" to a dedicated **DayLedger** calendar, in Apple Calendar (default, no sign-in) or Google Calendar.
 - **Suggest** (optional, DayLedger Pro): an AI assistant that proposes events from your routine. Nothing is added until you approve it.
@@ -166,7 +167,7 @@ MVVM with async/await, in Swift 6 language mode (complete data-race checking) fo
 
 ```text
 Packages/DayLedgerKit/
-  SharedModels   value types: transactions, visits, money, spend maths, widget snapshot
+  SharedModels   value types: transactions, visits, money, spend maths, insights, budgets, widget snapshot
   Networking     HTTPClient protocol, error mapping, OAuth token types
   SecureStore    Keychain wrapper (the only module touching Security.framework)
   BankKit        TrueLayer OAuth, Data API client, categorisation, mock bank
@@ -197,7 +198,7 @@ Key flows:
 - Tokens and API keys are stored **only in the Keychain** (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, never synced to iCloud). The one exception is the end-to-end **sync key**, which is deliberately kept in iCloud Keychain so your other devices can read your synced data.
 - No secrets are in the source code, the repository or Release builds. IDs come from the git-ignored `Config/Local.xcconfig`; the TrueLayer client secret lives only in the backend's function secrets.
 - **No account needed.** Today, widgets, bank connections, Places and the calendar diary work entirely on the device. Location, calendar writing and AI are each **off until you turn them on**.
-- **With an account (DayLedger Pro):** transactions sync to your account, **end-to-end encrypted** on the device: the server stores only ciphertext and the key's fingerprint, and can't read merchants, amounts, places or coordinates. **Visits are only uploaded if you turn on visit sync** (off by default, account-wide). Preferences (which features are on) sync unencrypted. Your email address and subscription status are stored with the account.
+- **With an account (DayLedger Pro):** transactions sync to your account, **end-to-end encrypted** on the device: the server stores only ciphertext and the key's fingerprint, and can't read merchants, amounts, places or coordinates. **Visits are only uploaded if you turn on visit sync** (off by default, account-wide). Preferences (which features are on) sync unencrypted. Budgets are not synced: they stay on the iPhone. Your email address and subscription status are stored with the account.
 - **Upgrading from an earlier version**: data that older versions uploaded in plaintext is re-uploaded encrypted on the first sync (which erases the plaintext). Visits that older versions uploaded wait for your choice in Settings or Places: keep them (encrypted) or remove them from your account.
 - **History retention**: **Settings → Keep history** (Forever by default, 2 years, 1 year or 90 days). Older transactions and visits are deleted from the iPhone automatically and, when signed in, from your account on every device (the setting is account-wide). Shortening it shows how much will be deleted and asks first. Events already written to your calendar stay there.
 - **Recovery key** (optional): **Settings → Cloud sync → Set up a recovery key** shows a 55-character key once. Keep it in a password manager or on paper. On an iPhone without iCloud Keychain, **Enter recovery key** restores the sync key from it. The server only stores the sync key encrypted with the recovery key, and never sees either. Making a new recovery key makes the old one stop working.
@@ -216,11 +217,11 @@ Unit tests:
 - `AIKitTests`: AI proposal parsing and validation, summary anonymisation, the backend AI provider (what's sent, error mapping). The Anthropic call itself is tested with the Edge Function.
 - `BankKitTests`: TrueLayer parsing, categorisation, spending maths, token refresh, expired consent, the backend token exchange (no secret sent, error mapping).
 - `AccountKitTests`: auth, entitlement, PostgREST client, encrypted sync rows (no plaintext uploaded, legacy rows read), AES-GCM sealing (tampering, wrong key, rows bound to user and id), sync key registration races, the recovery key (format, typo detection, wrapping bound to user and key, restore).
-- `SharedModelsTests`: widget snapshot, visit merging.
-- `DayLedgerTests`: Today view model (offline cache), pending→settled replacement, end-to-end calendar sync without duplicates, cloud sync (encryption, plaintext → encrypted upgrade, missing key, recovery key restore, opt-in visit sync, start over, resumable pulls, retention purges), local-first gating, token exchanger selection, the sync coordinator (order, merging), store migration from schema V1 and recovery from an unreadable store, Apple Calendar sync (no duplicates, reinstall, no access, switching calendars, default for new vs existing users), data retention (periods, pruning without tombstones, older settings keep everything).
+- `SharedModelsTests`: widget snapshot, visit merging, insights (months, spending by category and by day, refunds, transfers), budgets (progress levels, stored values from other versions, typed amounts).
+- `DayLedgerTests`: Today view model (offline cache), pending→settled replacement, end-to-end calendar sync without duplicates, cloud sync (encryption, plaintext → encrypted upgrade, missing key, recovery key restore, opt-in visit sync, start over, resumable pulls, retention purges), local-first gating, token exchanger selection, the sync coordinator (order, merging), store migration from schema V1 and recovery from an unreadable store, Apple Calendar sync (no duplicates, reinstall, no access, switching calendars, default for new vs existing users), data retention (periods, pruning without tombstones, older settings keep everything), the Insights view model (this month vs the same days last month, past months, budgets kept on the device only).
 - `NetworkingTests`: the App Attest client (one registration per install, shared by concurrent requests, retry after a failure, a new key when the backend rejects the old one).
 - `supabase/`: Deno tests for the Edge Functions (including `truelayer-token` and App Attest: genuine and forged attestations, replayed and tampered requests, each mode) and pgTAP tests for the schema (including `06_encryption.test.sql` and `08_app_attest.test.sql`), run by `.github/workflows/backend.yml`.
-- `DayLedgerUITests`: launches the app with mock data (Today, Privacy, Places, Suggest) and runs Xcode's accessibility audit (element descriptions, Dynamic Type, contrast) on every tab.
+- `DayLedgerUITests`: launches the app with mock data (Today, Insights and budgets, Privacy, Places, Suggest) and runs Xcode's accessibility audit (element descriptions, Dynamic Type, contrast) on every tab.
 
 To run them locally, use Xcode (⌘U on the **DayLedger** scheme) for app and UI tests, and the **DayLedgerKit-Package** scheme for the package tests. Or from the command line:
 
