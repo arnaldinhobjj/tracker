@@ -602,7 +602,7 @@ final class CloudSyncServiceTests: XCTestCase {
         h.http.on("/rest/v1/transactions", status: 204, body: "")
         await h.service.sync()
 
-        XCTAssertTrue(h.http.requests.contains { $0.httpMethod == "DELETE" && $0.url?.query?.contains("a:expired") == true })
+        XCTAssertTrue(h.http.requests.contains { $0.httpMethod == "DELETE" && $0.url?.query?.removingPercentEncoding?.contains("a:expired") == true })
     }
 
     func testOtherDevicesSettingsWithoutRetentionKeepEverything() throws {
