@@ -123,7 +123,7 @@ final class DayLedgerUITests: XCTestCase {
             let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: tabButton)
             XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 5), .completed)
             Thread.sleep(forTimeInterval: 1)
-            try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType, .contrast]) { issue in
+            try audit(app) { issue in
                 // Issues in system-drawn chrome (no element of ours) aren't ours to fix.
                 guard let element = issue.element,
                       element.elementType != .tabBar, element.elementType != .navigationBar else { return true }
@@ -147,6 +147,20 @@ final class DayLedgerUITests: XCTestCase {
         }
         // One failure listing every issue, with the element, so it can be fixed from the CI log.
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "; "))
+    }
+
+    /// Runs the audit, trying again when it times out on a slow CI runner ("Audit failed to complete
+    /// in time"). Issues it finds are never retried away: they go to `handler` and fail the test.
+    @MainActor
+    private func audit(_ app: XCUIApplication, _ handler: @escaping (XCUIAccessibilityAuditIssue) throws -> Bool) throws {
+        for attempt in 1...3 {
+            do {
+                try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType, .contrast], handler)
+                return
+            } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 && attempt < 3 {
+                Thread.sleep(forTimeInterval: 2)
+            }
+        }
     }
 
     /// Lists render lazily, so off-screen rows don't exist until scrolled to (small simulators).
