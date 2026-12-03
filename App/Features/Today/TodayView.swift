@@ -56,15 +56,21 @@ struct TodayView: View {
                 }
 
                 Section {
-                    NavigationLink {
-                        HistoryView(model: HistoryViewModel(repository: repository))
-                    } label: {
+                    // Value-based like the transaction rows: a view-destination link here would sit
+                    // outside the stack's path, and the history's own value links wouldn't push.
+                    NavigationLink(value: TodayDestination.history) {
                         Label("All transactions", systemImage: "list.bullet.rectangle")
                     }
                     .accessibilityIdentifier("allTransactions")
                 }
             }
             .navigationTitle("Today")
+            .navigationDestination(for: TodayDestination.self) { destination in
+                switch destination {
+                case .history:
+                    HistoryView(model: HistoryViewModel(repository: repository))
+                }
+            }
             .navigationDestination(for: BankTransaction.self) { transaction in
                 TransactionDetailView(model: TransactionDetailModel(transaction: transaction, repository: repository) {
                     model.reloadFromCache()
@@ -137,4 +143,9 @@ struct ErrorBanner: View {
         .padding(.vertical, 4)
         .accessibilityIdentifier("errorBanner")
     }
+}
+
+/// Screens pushed from Today other than a transaction.
+enum TodayDestination: Hashable {
+    case history
 }
