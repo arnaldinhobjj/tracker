@@ -65,6 +65,16 @@ final class AppSettings {
         didSet { defaults.set(BudgetCalculator.encode(categoryBudgets), forKey: Keys.budgets) }
     }
 
+    /// A notification each evening with what was spent that day. Kept on this iPhone (it needs this
+    /// iPhone's notification permission).
+    var dailySummaryEnabled: Bool {
+        didSet { defaults.set(dailySummaryEnabled, forKey: Keys.dailySummary) }
+    }
+    /// When the daily summary is shown, in minutes after midnight (20:00 by default).
+    var dailySummaryMinutes: Int {
+        didSet { defaults.set(dailySummaryMinutes, forKey: Keys.dailySummaryMinutes) }
+    }
+
     /// Upload visits (end-to-end encrypted) to the DayLedger account. Account-wide (synced like
     /// the settings above), and off until the user turns it on: visits are where you've been.
     var visitSyncEnabled: Bool {
@@ -77,6 +87,8 @@ final class AppSettings {
     private enum Keys {
         static let visitSync = "settings.visitSync"
         static let budgets = "settings.categoryBudgets"
+        static let dailySummary = "settings.dailySummary"
+        static let dailySummaryMinutes = "settings.dailySummaryMinutes"
         static let retention = "settings.dataRetention"
         static let calendarDestination = "settings.calendarDestination"
         static let ai = "settings.aiAssistant"
@@ -131,6 +143,8 @@ final class AppSettings {
         minimumVisitMinutes = defaults.object(forKey: Keys.minimumMinutes) as? Int ?? 5
         aiAssistantEnabled = defaults.object(forKey: Keys.ai) as? Bool ?? false
         visitSyncEnabled = defaults.object(forKey: Keys.visitSync) as? Bool ?? false
+        dailySummaryEnabled = defaults.object(forKey: Keys.dailySummary) as? Bool ?? false
+        dailySummaryMinutes = defaults.object(forKey: Keys.dailySummaryMinutes) as? Int ?? 20 * 60
         categoryBudgets = BudgetCalculator.decode(defaults.dictionary(forKey: Keys.budgets) as? [String: Int] ?? [:])
         dataRetention = defaults.string(forKey: Keys.retention).flatMap(DataRetention.init(rawValue:)) ?? .forever
         if let raw = defaults.string(forKey: Keys.calendarDestination), let kind = CalendarDestinationKind(rawValue: raw) {
@@ -153,6 +167,8 @@ final class AppSettings {
         visitSyncEnabled = false
         dataRetention = .forever
         categoryBudgets = [:]
+        dailySummaryEnabled = false
+        dailySummaryMinutes = 20 * 60
         calendarDestination = .apple
     }
 }

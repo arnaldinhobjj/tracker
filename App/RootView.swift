@@ -51,6 +51,12 @@ struct RootView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(Tab.settings)
         }
+        // Siri, Shortcuts or a notification asked for a tab.
+        .onChange(of: AppNavigation.shared.requestedTab, initial: true) { _, tab in
+            guard let tab else { return }
+            selectedTab = tab
+            AppNavigation.shared.requestedTab = nil
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task { await today.onAppear() }

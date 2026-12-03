@@ -21,6 +21,8 @@ struct SettingsView: View {
 
                 RetentionSettingsSection(environment: environment, settings: environment.settings)
 
+                NotificationSettingsSection(environment: environment, settings: environment.settings)
+
                 ExportSettingsSection(environment: environment)
 
                 Section("Privacy") {

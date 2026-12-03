@@ -1,0 +1,111 @@
+import Foundation
+import SharedModels
+import UserNotifications
+
+/// When the daily summary is next shown, and what it says.
+struct DailySummaryPlan: Equatable {
+    let fireDate: Date
+    let body: String
+
+    /// Today at the chosen time with today's spending so far (the latest bank update), or, once
+    /// that time has passed, tomorrow at the same time with a general line (rescheduled with real
+    /// figures when the app next updates, in the foreground or a background refresh). Nil without
+    /// a bank connection: there would be nothing to summarise.
+    static func make(snapshot: WidgetSnapshot?, now: Date, minutesAfterMidnight: Int, calendar: Calendar = .current) -> DailySummaryPlan? {
+        guard let snapshot, snapshot.hasBankConnection else { return nil }
+        let minutes = min(max(minutesAfterMidnight, 0), 24 * 60 - 1)
+        let today = calendar.startOfDay(for: now)
+        guard let fireToday = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: today) else { return nil }
+        if fireToday > now {
+            return DailySummaryPlan(fireDate: fireToday, body: SpendingAnswer(snapshot: snapshot, now: now, calendar: calendar).text)
+        }
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: today),
+              let fireTomorrow = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: tomorrow) else { return nil }
+        return DailySummaryPlan(fireDate: fireTomorrow, body: String(localized: "Tap to see what you spent today."))
+    }
+}
+
+/// Schedules local notifications. A protocol so tests don't touch the system's.
+@MainActor
+protocol NotificationScheduling: AnyObject {
+    func requestAuthorization() async -> Bool
+    func schedule(id: String, title: String, body: String, at date: Date) async
+    func cancel(id: String)
+}
+
+@MainActor
+final class SystemNotificationScheduler: NotificationScheduling {
+    private var center: UNUserNotificationCenter { .current() }
+
+    func requestAuthorization() async -> Bool {
+        await withCheckedContinuation { continuation in
+            center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                continuation.resume(returning: granted)
+            }
+        }
+    }
+
+    func schedule(id: String, title: String, body: String, at date: Date) async {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let request = UNNotificationRequest(identifier: id, content: content,
+                                            trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false))
+        center.add(request) { _ in }
+    }
+
+    func cancel(id: String) {
+        center.removePendingNotificationRequests(withIdentifiers: [id])
+    }
+}
+
+/// Settings → Notifications → Daily summary: one notification a day, at a time the user picks,
+/// saying what they've spent. Made on this iPhone from its own data; nothing is sent anywhere.
+@MainActor
+final class DailySummaryService {
+    static let notificationID = "app.dayledger.daily-summary"
+
+    private let settings: AppSettings
+    private let scheduler: NotificationScheduling
+    private let snapshot: @MainActor () -> WidgetSnapshot?
+    private var scheduled: DailySummaryPlan?
+
+    init(settings: AppSettings, scheduler: NotificationScheduling, snapshot: @escaping @MainActor () -> WidgetSnapshot?) {
+        self.settings = settings
+        self.scheduler = scheduler
+        self.snapshot = snapshot
+    }
+
+    /// Turns the summary on (asking for permission first) or off. Returns whether it is on.
+    @discardableResult
+    func setEnabled(_ enabled: Bool) async -> Bool {
+        if enabled {
+            guard await scheduler.requestAuthorization() else {
+                settings.dailySummaryEnabled = false
+                await update()
+                return false
+            }
+        }
+        settings.dailySummaryEnabled = enabled
+        await update()
+        return enabled
+    }
+
+    /// Brings the scheduled notification in line with the latest figures and settings. Cheap when
+    /// nothing changed.
+    func update(now: Date = Date()) async {
+        guard settings.dailySummaryEnabled,
+              let plan = DailySummaryPlan.make(snapshot: snapshot(), now: now, minutesAfterMidnight: settings.dailySummaryMinutes) else {
+            if scheduled != nil || !settings.dailySummaryEnabled {
+                scheduler.cancel(id: Self.notificationID)
+            }
+            scheduled = nil
+            return
+        }
+        guard plan != scheduled else { return }
+        scheduled = plan
+        await scheduler.schedule(id: Self.notificationID, title: String(localized: "Today's spending"), body: plan.body, at: plan.fireDate)
+    }
+}
