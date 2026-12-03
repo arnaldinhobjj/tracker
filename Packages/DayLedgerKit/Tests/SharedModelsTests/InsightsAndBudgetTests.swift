@@ -1,4 +1,4 @@
-import SharedModels
+@testable import SharedModels
 import XCTest
 
 final class SpendingInsightsTests: XCTestCase {
@@ -188,5 +188,49 @@ final class RecurringPaymentTests: XCTestCase {
                         tx("Apple", 1_099, date(2024, 1, 20)), tx("Apple", 1_099, date(2024, 2, 20))]
         let found = RecurringPaymentDetector.detect(in: cancelled + pending + twoPlans, now: date(2024, 3, 1), calendar: calendar)
         XCTAssertEqual(found.map(\.amountMinor), [299, 1_099], "Two plans from one merchant; no Disney+ (stopped) or Spotify (one settled payment)")
+    }
+}
+
+final class CSVExportTests: XCTestCase {
+    private let london = TimeZone(identifier: "Europe/London")!
+
+    private func date(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = london
+        return calendar.date(from: DateComponents(year: 2024, month: 7, day: day, hour: hour, minute: minute))!
+    }
+
+    func testTransactionsOldestFirstWithSignedAmountsAndEscaping() {
+        let csv = CSVExport.transactions([
+            BankTransaction(id: "2", accountID: "acc", merchant: "Joe's \"Best\" Café, Soho", rawDescription: "=HYPERLINK(\"x\")",
+                            amountMinor: 1_250, direction: .credit, bankCategory: "PURCHASE", category: .eatingOut,
+                            timestamp: date(2, 9, 5), hasTime: false, isPending: true, userCategory: .coffee),
+            BankTransaction(id: "1", accountID: "acc", merchant: "Tesco", rawDescription: "TESCO 1234", amountMinor: 340,
+                            direction: .debit, bankCategory: "PURCHASE", category: .groceries, timestamp: date(1, 18, 30),
+                            hasTime: true, isPending: false),
+        ], timeZone: london)
+        let lines = csv.components(separatedBy: "\r\n")
+        XCTAssertEqual(lines[0], "Date,Time,Merchant,Statement description,Amount,Currency,Direction,Category,Category chosen by you,Bank category,Pending,Account")
+        XCTAssertEqual(lines[1], "2024-07-01,18:30,Tesco,TESCO 1234,-3.40,GBP,out,Groceries,no,PURCHASE,no,acc")
+        XCTAssertEqual(lines[2], #"2024-07-02,,"Joe's ""Best"" Café, Soho","'=HYPERLINK(""x"")",12.50,GBP,in,Coffee,yes,PURCHASE,yes,acc"#)
+        XCTAssertEqual(lines.last, "", "Ends with a line break")
+    }
+
+    func testVisits() {
+        let csv = CSVExport.visits([
+            PlaceVisit(id: "v", arrival: date(3, 9, 10), departure: date(3, 9, 45), latitude: 51.507351, longitude: -0.127758,
+                       placeName: "Costa Coffee", placeCategory: "MKPOICategoryCafe", isNamedPlace: true),
+            PlaceVisit(id: "now", arrival: date(3, 12, 0), departure: nil, latitude: 51.5, longitude: -0.1),
+        ], timeZone: london)
+        let lines = csv.components(separatedBy: "\r\n")
+        XCTAssertEqual(lines[0], "Arrival,Departure,Minutes,Place,Place type,Latitude,Longitude")
+        XCTAssertEqual(lines[1], "2024-07-03 09:10,2024-07-03 09:45,35,Costa Coffee,Cafe,51.50735,-0.12776")
+        XCTAssertEqual(lines[2], "2024-07-03 12:00,,,,,51.50000,-0.10000")
+    }
+
+    func testAmounts() {
+        XCTAssertEqual(CSVExport.decimal(0), "0.00")
+        XCTAssertEqual(CSVExport.decimal(-5), "-0.05")
+        XCTAssertEqual(CSVExport.decimal(123_456), "1234.56")
     }
 }

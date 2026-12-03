@@ -119,3 +119,12 @@ final class HistoryAndCategoryTests: XCTestCase {
         XCTAssertEqual(older.bankTransaction?.category, .shopping)
     }
 }
+
+final class ExportTests: XCTestCase {
+    func testTheExportedFileIsUTF8WithAByteOrderMarkAndADatedName() {
+        let document = CSVDocument(text: "Merchant\r\nCafé\r\n")
+        XCTAssertEqual(Array(document.data.prefix(3)), [0xEF, 0xBB, 0xBF])
+        XCTAssertEqual(String(data: document.data.dropFirst(3), encoding: .utf8), "Merchant\r\nCafé\r\n")
+        XCTAssertTrue(CSVDocument.filename("visits", on: Date(timeIntervalSince1970: 1_720_000_000)).hasPrefix("DayLedger visits 2024-07-0"))
+    }
+}
