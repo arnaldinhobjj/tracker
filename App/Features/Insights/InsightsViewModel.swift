@@ -16,6 +16,8 @@ final class InsightsViewModel {
     private(set) var daily: [DailySpend] = []
     private(set) var budgets: [BudgetStatus] = []
     private(set) var hasTransactions = false
+    /// Subscriptions and other regular payments found in the last ~13 months of history.
+    private(set) var recurring: [RecurringPayment] = []
 
     private let repository: TransactionRepository
     let settings: AppSettings
@@ -68,6 +70,15 @@ final class InsightsViewModel {
         }
 
         budgets = BudgetCalculator.statuses(budgets: settings.categoryBudgets, spending: byCategory)
+
+        // Long enough to see a yearly payment twice.
+        let historyStart = calendar.date(byAdding: .day, value: -400, to: now()) ?? now()
+        recurring = RecurringPaymentDetector.detect(in: repository.transactions(from: historyStart, to: now().addingTimeInterval(86_400)),
+                                                    now: now(), calendar: calendar)
+    }
+
+    var recurringMonthlyTotalMinor: Int {
+        RecurringPaymentDetector.monthlyTotalMinor(recurring)
     }
 
     /// Replaces every budget (categories left out have none).

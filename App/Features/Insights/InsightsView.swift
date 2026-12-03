@@ -36,6 +36,24 @@ struct InsightsView: View {
                     Text("Budgets")
                 }
 
+                if !model.recurring.isEmpty {
+                    Section {
+                        ForEach(model.recurring.prefix(3)) { payment in
+                            RecurringPaymentRow(payment: payment)
+                        }
+                        NavigationLink {
+                            RecurringPaymentsView(payments: model.recurring, monthlyTotalMinor: model.recurringMonthlyTotalMinor)
+                        } label: {
+                            Text("All regular payments (\(model.recurring.count))")
+                        }
+                        .accessibilityIdentifier("allRecurringPayments")
+                    } header: {
+                        Text("Regular payments")
+                    } footer: {
+                        Text("About \(MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor)) a month, found from payments that repeat.")
+                    }
+                }
+
                 Section("By category") {
                     if model.byCategory.isEmpty {
                         Text(model.isCurrentMonth ? LocalizedStringKey("No spending yet this month.") : LocalizedStringKey("No spending this month."))

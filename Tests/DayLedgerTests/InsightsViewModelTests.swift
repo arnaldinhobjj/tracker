@@ -82,6 +82,19 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertTrue(AppSettings(defaults: defaults).categoryBudgets.isEmpty, "Deleting all data removes budgets")
     }
 
+    func testRegularPaymentsAreFoundInHistory() throws {
+        let container = PersistenceController.makeContainer(appGroupID: "", inMemory: true)
+        let repository = TransactionRepository(container: container)
+        try repository.apply([
+            tx("g1", 2_499, date(1, 1), .health), tx("g2", 2_499, date(2, 1), .health), tx("g3", 2_499, date(3, 1), .health),
+        ].map { var gym = $0; gym.merchant = "PureGym"; return gym }, refreshedAccountIDs: [])
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        model.reload()
+        XCTAssertEqual(model.recurring.map(\.merchant), ["PureGym"])
+        XCTAssertEqual(model.recurringMonthlyTotalMinor, 2_499)
+    }
+
     func testBudgetAmountsShowAsTyped() {
         XCTAssertEqual(BudgetEditorView.text(for: 15_000), "150")
         XCTAssertEqual(BudgetEditorView.text(for: 1_250), "12.50")

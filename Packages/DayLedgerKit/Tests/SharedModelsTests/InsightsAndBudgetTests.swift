@@ -132,3 +132,61 @@ final class BankTransactionUserCategoryTests: XCTestCase {
         XCTAssertEqual(older.category, .shopping)
     }
 }
+
+final class RecurringPaymentTests: XCTestCase {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 9))!
+    }
+
+    private func tx(_ merchant: String, _ pence: Int, _ at: Date, _ category: SpendCategory = .entertainment,
+                    pending: Bool = false) -> BankTransaction {
+        BankTransaction(id: UUID().uuidString, accountID: "a", merchant: merchant, rawDescription: merchant.uppercased(),
+                        amountMinor: pence, direction: .debit, bankCategory: "DIRECT_DEBIT", category: category,
+                        timestamp: at, hasTime: false, isPending: pending)
+    }
+
+    func testMonthlySubscriptionsIncludingAPriceRise() throws {
+        let transactions = [
+            tx("Netflix", 1_099, date(2024, 1, 15)), tx("NETFLIX.COM", 1_099, date(2024, 2, 15)),
+            tx("Netflix", 1_199, date(2024, 3, 16)),                                   // a day late, 9% dearer
+            tx("PureGym", 2_499, date(2024, 2, 1), .health), tx("PureGym", 2_499, date(2024, 3, 1), .health),
+            tx("Tesco", 4_500, date(2024, 2, 3), .groceries), tx("Tesco", 3_100, date(2024, 2, 10), .groceries),
+        ]
+        let found = RecurringPaymentDetector.detect(in: transactions, now: date(2024, 3, 20), calendar: calendar)
+        XCTAssertEqual(found.map(\.merchant), ["PureGym", "Netflix"], "Soonest next payment first; Tesco isn't a schedule")
+        let netflix = try XCTUnwrap(found.last)
+        XCTAssertEqual(netflix.cadence, .monthly)
+        XCTAssertEqual(netflix.amountMinor, 1_199, "The latest price")
+        XCTAssertEqual(netflix.occurrences, 3)
+        XCTAssertEqual(calendar.startOfDay(for: netflix.nextExpected), calendar.startOfDay(for: date(2024, 4, 16)))
+        XCTAssertEqual(RecurringPaymentDetector.monthlyTotalMinor(found), 3_698)
+    }
+
+    func testWeeklyAndYearlyPayments() {
+        let weekly = [tx("Milkman", 500, date(2024, 3, 1)), tx("Milkman", 500, date(2024, 3, 8)), tx("Milkman", 500, date(2024, 3, 15))]
+        let yearly = [tx("Amazon Prime", 9_500, date(2023, 3, 10)), tx("Amazon Prime", 9_500, date(2024, 3, 10))]
+        let found = RecurringPaymentDetector.detect(in: weekly + yearly, now: date(2024, 3, 18), calendar: calendar)
+        XCTAssertEqual(Set(found.map(\.cadence)), [.weekly, .yearly])
+        XCTAssertEqual(found.first { $0.cadence == .weekly }?.monthlyCostMinor, 2_167)
+        XCTAssertEqual(found.first { $0.cadence == .yearly }?.monthlyCostMinor, 792)
+
+        let twoWeeks = Array(weekly.prefix(2))
+        XCTAssertTrue(RecurringPaymentDetector.detect(in: twoWeeks, now: date(2024, 3, 10), calendar: calendar).isEmpty,
+                      "Two weekly payments aren't enough")
+    }
+
+    func testCancelledPendingAndRefundsAreLeftOut() {
+        let cancelled = [tx("Disney+", 799, date(2023, 10, 5)), tx("Disney+", 799, date(2023, 11, 5))]
+        let pending = [tx("Spotify", 1_199, date(2024, 2, 20)), tx("Spotify", 1_199, date(2024, 3, 20), pending: true)]
+        let twoPlans = [tx("Apple", 299, date(2024, 1, 2)), tx("Apple", 299, date(2024, 2, 2)),
+                        tx("Apple", 1_099, date(2024, 1, 20)), tx("Apple", 1_099, date(2024, 2, 20))]
+        let found = RecurringPaymentDetector.detect(in: cancelled + pending + twoPlans, now: date(2024, 3, 1), calendar: calendar)
+        XCTAssertEqual(found.map(\.amountMinor), [299, 1_099], "Two plans from one merchant; no Disney+ (stopped) or Spotify (one settled payment)")
+    }
+}
