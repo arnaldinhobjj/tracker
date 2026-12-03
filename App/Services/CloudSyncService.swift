@@ -100,6 +100,9 @@ final class CloudSyncService {
     @ObservationIgnored var onSessionExpired: (@MainActor () -> Void)?
     /// Pulled rows changed local data: refresh what's on screen.
     @ObservationIgnored var onDataChanged: (@MainActor () -> Void)?
+    /// Deletes local history past the retention period (`RetentionService.apply`). Runs after
+    /// pulling, because another device may have uploaded rows that are already too old here.
+    @ObservationIgnored var applyRetention: (@MainActor () -> Void)?
 
     static let transactionsTable = TransactionSyncRow.table
     static let visitsTable = VisitSyncRow.table
@@ -186,6 +189,10 @@ final class CloudSyncService {
             // Pull before pushing, so a newer edit from another device isn't overwritten by this one.
             changed = try await pullTransactions(userID: userID, rest: rest, key: key, now: now) || changed
             changed = try await pullVisits(userID: userID, rest: rest, key: key, now: now) || changed
+            applyRetention?()
+            // Expired history is hard-deleted from the account (no tombstone keeps it there), with
+            // or without a subscription.
+            try await pushPurges(userID: userID, rest: rest)
             // Deletions are pushed even without a subscription: lapsed users may still delete.
             try await pushDeletions(userID: userID, rest: rest, key: key, softDelete: canWrite)
             if canWrite {
@@ -347,6 +354,36 @@ final class CloudSyncService {
             }
         }
         clearTombstones(Set(tombstones.map(\.transaction.id)))
+    }
+
+    // MARK: Retention
+
+    private func purgeKey(_ table: String, _ userID: UUID) -> String { "cloud.purge.\(userID.uuidString).\(table)" }
+
+    private func queuedPurges(_ table: String, _ userID: UUID) -> Set<String> {
+        Set(defaults.stringArray(forKey: purgeKey(table, userID)) ?? [])
+    }
+
+    /// Rows deleted here because they're past the retention period: delete them from the signed-in
+    /// account at the next sync. Nothing is queued when signed out (nothing of this device's is
+    /// in an account then; rows another device uploaded are pruned and queued when pulled).
+    func queuePurge(transactionIDs: Set<String>, visitIDs: Set<String>) {
+        guard rest != nil, let userID = currentUserID() else { return }
+        for (table, ids) in [(Self.transactionsTable, transactionIDs), (Self.visitsTable, visitIDs)] where !ids.isEmpty {
+            defaults.set(Array(queuedPurges(table, userID).union(ids)).sorted(), forKey: purgeKey(table, userID))
+        }
+    }
+
+    private func pushPurges(userID: UUID, rest: SupabaseRESTClient) async throws {
+        for table in [Self.transactionsTable, Self.visitsTable] {
+            let ids = queuedPurges(table, userID)
+            guard !ids.isEmpty else { continue }
+            try await rest.delete(from: table, userID: userID, ids: ids.sorted())
+            try ensureCurrent(userID)
+            // Ids queued meanwhile stay for the next sync.
+            let remaining = queuedPurges(table, userID).subtracting(ids)
+            defaults.set(remaining.isEmpty ? nil : Array(remaining).sorted(), forKey: purgeKey(table, userID))
+        }
     }
 
     private func pushTransactions(userID: UUID, rest: SupabaseRESTClient, key: SyncKey) async throws {

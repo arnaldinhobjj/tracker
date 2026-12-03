@@ -80,6 +80,32 @@ final class TransactionRepository {
         try context.save()
     }
 
+    // MARK: Retention
+
+    /// How many transactions happened before `cutoff` (shown before the user shortens the period).
+    func countOlder(than cutoff: Date) -> Int {
+        (try? context.fetchCount(FetchDescriptor<StoredTransaction>(predicate: #Predicate { $0.timestamp < cutoff }))) ?? 0
+    }
+
+    /// Deletes transactions that happened before `cutoff`, and deletions of such transactions still
+    /// waiting to reach the cloud. Returns their ids. Unlike other deletions this doesn't record
+    /// tombstones (`onDeleted`): a tombstone keeps the row's encrypted content in the account, and
+    /// expired rows are hard-deleted there instead (`CloudSyncService.queuePurge`).
+    @discardableResult
+    func deleteOlder(than cutoff: Date) throws -> Set<String> {
+        var ids = Set<String>()
+        for item in try context.fetch(FetchDescriptor<StoredTransaction>(predicate: #Predicate { $0.timestamp < cutoff })) {
+            ids.insert(item.id)
+            context.delete(item)
+        }
+        for item in try context.fetch(FetchDescriptor<StoredPendingDeletion>()) where (item.transaction?.timestamp ?? cutoff) < cutoff {
+            ids.insert(item.id)
+            context.delete(item)
+        }
+        try context.save()
+        return ids
+    }
+
     // MARK: Cloud sync
 
     func allStored() -> [StoredTransaction] {

@@ -341,15 +341,19 @@ public struct SyncedSettings: Codable, Equatable, Sendable {
     /// Upload visits (encrypted) to the account. Account-wide, off unless the user turns it on.
     /// Settings written by older app versions lack this key, which reads as off.
     public var visitSync: Bool
+    /// How many days of transactions and visits to keep; nil keeps everything. Settings written
+    /// by older app versions lack this key, which reads as "keep everything".
+    public var retentionDays: Int?
 
     public init(locationLogging: Bool, calendarWriting: Bool, onlyNamedPlaces: Bool, minimumVisitMinutes: Int, aiAssistant: Bool,
-                visitSync: Bool = false) {
+                visitSync: Bool = false, retentionDays: Int? = nil) {
         self.locationLogging = locationLogging
         self.calendarWriting = calendarWriting
         self.onlyNamedPlaces = onlyNamedPlaces
         self.minimumVisitMinutes = minimumVisitMinutes
         self.aiAssistant = aiAssistant
         self.visitSync = visitSync
+        self.retentionDays = retentionDays
     }
 
     /// Missing keys (written by an older or newer app) fall back to the app's defaults.
@@ -361,10 +365,12 @@ public struct SyncedSettings: Codable, Equatable, Sendable {
         minimumVisitMinutes = try c.decodeIfPresent(Int.self, forKey: .minimumVisitMinutes) ?? 5
         aiAssistant = try c.decodeIfPresent(Bool.self, forKey: .aiAssistant) ?? false
         visitSync = try c.decodeIfPresent(Bool.self, forKey: .visitSync) ?? false
+        // Only a positive number of days limits anything.
+        retentionDays = try c.decodeIfPresent(Int.self, forKey: .retentionDays).flatMap { $0 > 0 ? $0 : nil }
     }
 
     enum CodingKeys: String, CodingKey {
-        case locationLogging, calendarWriting, onlyNamedPlaces, minimumVisitMinutes, aiAssistant, visitSync
+        case locationLogging, calendarWriting, onlyNamedPlaces, minimumVisitMinutes, aiAssistant, visitSync, retentionDays
     }
 }
 

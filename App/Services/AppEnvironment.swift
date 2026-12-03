@@ -40,6 +40,8 @@ final class AppEnvironment {
     let account: AccountController
     let subscriptions: SubscriptionManager
     let cloudSync: CloudSyncService
+    /// Deletes history older than the user's retention period, here and in the account.
+    let retention: RetentionService
     /// Runs every sync in a fixed order and merges overlapping requests.
     let coordinator: SyncCoordinator
     /// PostgREST / Edge Functions for the signed-in user. Nil without a backend (not configured,
@@ -119,6 +121,7 @@ final class AppEnvironment {
         )
         cloudSync = CloudSyncService(rest: rest, keys: SyncKeyManager(store: syncKeyStore), transactions: transactionRepository,
                                      visits: visitRepository, settings: settings, defaults: defaults)
+        retention = RetentionService(settings: settings, transactions: transactionRepository, visits: visitRepository)
 
         // DayLedger Pro's suggestions run on the backend with DayLedger's own key.
         aiProviders = [
@@ -132,10 +135,11 @@ final class AppEnvironment {
         // remove it from the Keychain.
         try? secureStore.remove(SecureStoreKey.aiAPIKey(provider: "anthropic"))
 
-        coordinator = SyncCoordinator(perform: { [transactionSync, locationLogging, widgetPublisher, calendarSync, subscriptions, cloudSync, account] step in
+        coordinator = SyncCoordinator(perform: { [transactionSync, locationLogging, retention, widgetPublisher, calendarSync, subscriptions, cloudSync, account] step in
             switch step {
             case .bank: _ = await transactionSync.sync()
             case .places: await locationLogging.resolvePending()
+            case .retention: retention.apply()
             case .widget: widgetPublisher.publish()
             case .calendar: await calendarSync.sync()
             case .entitlement: if account.isSignedIn { await subscriptions.refreshEntitlement() }
@@ -172,6 +176,12 @@ final class AppEnvironment {
         cloudSync.canWrite = { subscriptions.isEntitled }
         cloudSync.onSessionExpired = { account.sessionExpired() }
         cloudSync.onDataChanged = { widgetPublisher.publish() }
+        let retention = self.retention
+        cloudSync.applyRetention = { retention.apply() }
+        retention.onPruned = { transactionIDs, visitIDs in
+            cloudSync.queuePurge(transactionIDs: transactionIDs, visitIDs: visitIDs)
+        }
+        retention.onDataChanged = { widgetPublisher.publish() }
         subscriptions.onSessionExpired = { account.sessionExpired() }
         let coordinator = self.coordinator
         subscriptions.onEntitled = {
@@ -198,11 +208,11 @@ final class AppEnvironment {
         }
     }
 
-    /// The app became active: retry place lookups, update the widget (also covers midnight while
+    /// The app became active: retry place lookups, drop expired history, update the widget (also covers midnight while
     /// the app was closed), the calendar, the subscription and the cloud copy. The bank itself is
     /// refreshed by the Today screen when its data is stale, which also feeds the coordinator.
     func appDidBecomeActive() async {
-        await coordinator.request([.places, .widget, .calendar, .entitlement, .cloud])
+        await coordinator.request([.places, .retention, .widget, .calendar, .entitlement, .cloud])
     }
 
     /// Entry point for BGAppRefreshTask: everything, then schedule the next one.
