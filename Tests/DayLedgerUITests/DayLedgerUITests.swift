@@ -62,6 +62,30 @@ final class DayLedgerUITests: XCTestCase {
     }
 
     @MainActor
+    func testATransactionsCategoryCanBeChanged() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
+
+        let allTransactions = app.buttons["allTransactions"]
+        scroll(app, until: allTransactions)
+        allTransactions.tap()
+        XCTAssertTrue(app.navigationBars["All transactions"].waitForExistence(timeout: 5))
+        let row = app.buttons.matching(identifier: "transactionRow").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+
+        let category = app.buttons["transactionCategory"]
+        XCTAssertTrue(category.waitForExistence(timeout: 5))
+        category.tap()
+        let travel = app.buttons["Travel"]
+        XCTAssertTrue(travel.waitForExistence(timeout: 5))
+        travel.tap()
+        XCTAssertTrue(app.buttons["Use the automatic category"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testPlacesTabExplainsLocationIsOff() {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestMockData"]

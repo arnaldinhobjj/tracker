@@ -1,4 +1,5 @@
 import AccountKit
+import BankKit
 import Foundation
 import SharedModels
 import SwiftData
@@ -43,6 +44,8 @@ final class TransactionRepository {
     /// Upserts fetched transactions. Pending transactions for refreshed accounts are replaced
     /// wholesale, because banks drop a pending item (and issue a new ID) when it settles.
     func apply(_ fetched: [BankTransaction], refreshedAccountIDs: Set<String>, now: Date = Date()) throws {
+        // Categories the user chose for pending payments, so the settled payment (a new ID) keeps it.
+        var chosenForPending: [PendingKey: SpendCategory] = [:]
         if !refreshedAccountIDs.isEmpty {
             let accountIDs = Array(refreshedAccountIDs)
             let stalePending = FetchDescriptor<StoredTransaction>(
@@ -50,6 +53,9 @@ final class TransactionRepository {
             )
             var removed: [BankTransaction] = []
             for item in try context.fetch(stalePending) {
+                if let chosen = item.userCategoryRaw.flatMap(SpendCategory.init(rawValue:)) {
+                    chosenForPending[PendingKey(item.domain)] = chosen
+                }
                 removed.append(item.domain)
                 context.delete(item)
             }
@@ -61,10 +67,19 @@ final class TransactionRepository {
         let existing = try context.fetch(FetchDescriptor<StoredTransaction>(predicate: #Predicate { ids.contains($0.id) }))
         var byID = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
-        for transaction in fetched {
+        for var transaction in fetched {
             if let stored = byID[transaction.id] {
+                // The bank doesn't know about a category the user chose: keep it.
+                if let chosen = stored.userCategoryRaw.flatMap(SpendCategory.init(rawValue:)) {
+                    transaction.userCategory = chosen
+                    transaction.category = chosen
+                }
                 stored.update(from: transaction, at: now)
             } else {
+                if let chosen = chosenForPending[PendingKey(transaction)] {
+                    transaction.userCategory = chosen
+                    transaction.category = chosen
+                }
                 let stored = StoredTransaction(transaction, updatedAt: now)
                 context.insert(stored)
                 byID[transaction.id] = stored
@@ -73,10 +88,94 @@ final class TransactionRepository {
         try context.save()
     }
 
+    /// Identifies a payment across its pending and settled versions (which have different IDs).
+    private struct PendingKey: Hashable {
+        let accountID: String
+        let merchant: String
+        let amountMinor: Int
+        let direction: TransactionDirection
+
+        init(_ transaction: BankTransaction) {
+            accountID = transaction.accountID
+            merchant = transaction.merchant
+            amountMinor = transaction.amountMinor
+            direction = transaction.direction
+        }
+    }
+
     /// Every cached transaction and every deletion still waiting to reach the cloud.
     func deleteAll() throws {
         try context.delete(model: StoredTransaction.self)
         try context.delete(model: StoredPendingDeletion.self)
+        try context.save()
+    }
+
+    // MARK: History
+
+    /// Transactions newest first, optionally only those matching `search` (merchant, bank
+    /// description or category name, ignoring case and accents) and `category`. At most `limit`.
+    func history(matching search: String = "", category: SpendCategory? = nil, limit: Int = 500) -> [BankTransaction] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        var descriptor = FetchDescriptor<StoredTransaction>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
+        if let raw = category?.rawValue {
+            descriptor.predicate = #Predicate { $0.categoryRaw == raw }
+        }
+        if query.isEmpty {
+            descriptor.fetchLimit = limit
+            return ((try? context.fetch(descriptor)) ?? []).map(\.domain)
+        }
+        // Filtered in memory: #Predicate can't fold accents, and a few thousand rows are quick.
+        let matches = ((try? context.fetch(descriptor)) ?? []).map(\.domain).filter { Self.matches($0, query) }
+        return Array(matches.prefix(limit))
+    }
+
+    nonisolated static func matches(_ transaction: BankTransaction, _ query: String) -> Bool {
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        return transaction.merchant.range(of: query, options: options) != nil
+            || transaction.rawDescription.range(of: query, options: options) != nil
+            || transaction.category.displayName.range(of: query, options: options) != nil
+    }
+
+    func transaction(id: String) -> BankTransaction? {
+        stored(id: id)?.domain
+    }
+
+    private func stored(id: String) -> StoredTransaction? {
+        var descriptor = FetchDescriptor<StoredTransaction>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return (try? context.fetch(descriptor))?.first
+    }
+
+    /// Other transactions from the same merchant (for "change them all too").
+    func otherTransactions(sameMerchantAs transaction: BankTransaction) -> [BankTransaction] {
+        let merchant = transaction.merchant
+        let id = transaction.id
+        let descriptor = FetchDescriptor<StoredTransaction>(predicate: #Predicate { $0.merchant == merchant && $0.id != id })
+        return ((try? context.fetch(descriptor)) ?? []).map(\.domain)
+    }
+
+    /// Sets the category the user chose for these transactions, or with nil goes back to the
+    /// automatic category. The change syncs to the account like any other edit.
+    func setUserCategory(_ category: SpendCategory?, forTransactionIDs ids: [String], now: Date = Date()) throws {
+        guard !ids.isEmpty else { return }
+        for item in try context.fetch(FetchDescriptor<StoredTransaction>(predicate: #Predicate { ids.contains($0.id) })) {
+            if let category {
+                item.userCategoryRaw = category.rawValue
+                item.categoryRaw = category.rawValue
+            } else if item.userCategoryRaw != nil {
+                item.userCategoryRaw = nil
+                // The bank's own classification isn't kept; the next refresh of this transaction
+                // restores it exactly.
+                item.categoryRaw = TransactionCategoriser.categorise(
+                    bankCategory: item.bankCategory, classification: [], merchant: item.merchant,
+                    direction: TransactionDirection(rawValue: item.directionRaw) ?? .debit
+                ).rawValue
+            } else {
+                continue
+            }
+            item.updatedAt = now
+            item.needsCloudPush = true
+        }
         try context.save()
     }
 

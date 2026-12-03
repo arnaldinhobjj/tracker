@@ -115,3 +115,20 @@ final class BudgetTests: XCTestCase {
         XCTAssertNil(BudgetCalculator.minorUnits(fromTyped: "1.999"))
     }
 }
+
+final class BankTransactionUserCategoryTests: XCTestCase {
+    func testTheUsersChoiceIsTheCategoryAndOlderJSONStillDecodes() throws {
+        let chosen = BankTransaction(id: "1", accountID: "a", merchant: "Amazon", rawDescription: "AMZN", amountMinor: 2_000,
+                                     direction: .debit, bankCategory: "PURCHASE", category: .shopping, timestamp: Date(timeIntervalSince1970: 0),
+                                     hasTime: true, isPending: false, userCategory: .groceries)
+        XCTAssertEqual(chosen.category, .groceries)
+        XCTAssertEqual(try JSONDecoder().decode(BankTransaction.self, from: JSONEncoder().encode(chosen)), chosen)
+
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(chosen)) as? [String: Any])
+        json["userCategory"] = nil
+        json["category"] = "shopping"
+        let older = try JSONDecoder().decode(BankTransaction.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(older.userCategory)
+        XCTAssertEqual(older.category, .shopping)
+    }
+}

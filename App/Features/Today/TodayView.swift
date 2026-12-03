@@ -4,7 +4,10 @@ import UIKit
 
 struct TodayView: View {
     @State var model: TodayViewModel
+    let repository: TransactionRepository
     var connectBank: () -> Void
+    /// A transaction's category was changed (refresh other screens and sync).
+    var onTransactionChanged: @MainActor () -> Void = {}
 
     var body: some View {
         NavigationStack {
@@ -43,13 +46,31 @@ struct TodayView: View {
                                 .foregroundStyle(.secondary)
                         } else {
                             ForEach(model.transactions) { transaction in
-                                TransactionRow(transaction: transaction)
+                                NavigationLink(value: transaction) {
+                                    TransactionRow(transaction: transaction)
+                                }
+                                .accessibilityIdentifier("transactionRow")
                             }
                         }
                     }
                 }
+
+                Section {
+                    NavigationLink {
+                        HistoryView(model: HistoryViewModel(repository: repository))
+                    } label: {
+                        Label("All transactions", systemImage: "list.bullet.rectangle")
+                    }
+                    .accessibilityIdentifier("allTransactions")
+                }
             }
             .navigationTitle("Today")
+            .navigationDestination(for: BankTransaction.self) { transaction in
+                TransactionDetailView(model: TransactionDetailModel(transaction: transaction, repository: repository) {
+                    model.reloadFromCache()
+                    onTransactionChanged()
+                })
+            }
             .refreshable { await model.refresh() }
             .task { await model.onAppear() }
             .overlay(alignment: .top) {

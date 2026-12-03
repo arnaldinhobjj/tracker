@@ -27,7 +27,11 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            TodayView(model: today, connectBank: connectBank)
+            TodayView(model: today, repository: environment.transactionRepository, connectBank: connectBank) {
+                insights.reload()
+                // Categories affect the widget, which visits a payment is matched to, and the account.
+                Task { await environment.coordinator.request([.widget, .calendar, .cloud]) }
+            }
                 .tabItem { Label("Today", systemImage: "sterlingsign.circle") }
                 .tag(Tab.today)
 
