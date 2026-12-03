@@ -70,7 +70,7 @@ final class HistoryAndCategoryTests: XCTestCase {
         XCTAssertEqual(changes, 1)
         XCTAssertEqual(model.transaction.category, .groceries)
         XCTAssertTrue(model.isCategoryChosenByUser)
-        XCTAssertEqual(model.sameMerchantCount, 0)
+        XCTAssertEqual(model.sameMerchantCount, 1, "Still offered, to change them all again")
         XCTAssertEqual(repository.transaction(id: "2")?.category, .groceries)
         XCTAssertEqual(repository.transaction(id: "3")?.category, .eatingOut, "Other merchants are untouched")
     }

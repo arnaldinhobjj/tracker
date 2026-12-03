@@ -76,12 +76,15 @@ final class DayLedgerUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
 
-        let category = app.buttons["transactionCategory"]
-        XCTAssertTrue(category.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Transaction"].waitForExistence(timeout: 5))
+        // A navigation-link picker's row is a cell or a button depending on the iOS version.
+        let category = app.descendants(matching: .any)["transactionCategory"].firstMatch
+        XCTAssertTrue(category.waitForExistence(timeout: 5), app.debugDescription)
         category.tap()
-        let travel = app.buttons["Travel"]
-        XCTAssertTrue(travel.waitForExistence(timeout: 5))
-        travel.tap()
+        // None of the mock transactions is a bill.
+        let bills = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Bills'")).firstMatch
+        XCTAssertTrue(bills.waitForExistence(timeout: 5), app.debugDescription)
+        bills.tap()
         XCTAssertTrue(app.buttons["Use the automatic category"].waitForExistence(timeout: 5))
     }
 

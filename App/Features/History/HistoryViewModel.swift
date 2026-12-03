@@ -59,7 +59,8 @@ final class HistoryViewModel {
 @Observable
 final class TransactionDetailModel {
     private(set) var transaction: BankTransaction
-    /// Other transactions from the same merchant whose category isn't the chosen one.
+    /// Other transactions from the same merchant (offered "also change these" when the category
+    /// is changed, whatever their category is now).
     private(set) var sameMerchantCount = 0
     var error: UserFacingError?
 
@@ -98,8 +99,6 @@ final class TransactionDetailModel {
     }
 
     private func countSameMerchant() {
-        sameMerchantCount = repository.otherTransactions(sameMerchantAs: transaction)
-            .filter { $0.category != transaction.category }
-            .count
+        sameMerchantCount = repository.otherTransactions(sameMerchantAs: transaction).count
     }
 }
