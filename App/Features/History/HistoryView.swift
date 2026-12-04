@@ -43,7 +43,7 @@ struct HistoryView: View {
             }
         }
         .navigationTitle("All transactions")
-        .searchable(text: $model.search, prompt: Text("Merchant or category"))
+        .searchable(text: $model.search, prompt: Text("Merchant, category or amount (>50)"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {

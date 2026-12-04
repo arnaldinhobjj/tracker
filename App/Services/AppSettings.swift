@@ -102,6 +102,15 @@ final class AppSettings {
         didSet { defaults.set(dailySummaryMinutes, forKey: Keys.dailySummaryMinutes) }
     }
 
+    /// Regular payments the user hid (`RecurringPayment.id`): not regular, or cancelled.
+    var hiddenRegularPayments: Set<String> {
+        didSet { defaults.set(hiddenRegularPayments.sorted(), forKey: Keys.hiddenRegularPayments) }
+    }
+    /// Regular payments to be reminded about the day before they're due.
+    var renewalReminders: Set<String> {
+        didSet { defaults.set(renewalReminders.sorted(), forKey: Keys.renewalReminders) }
+    }
+
     /// A notification for each payment of at least `largePaymentThresholdMinor`. Kept on this
     /// iPhone (it needs this iPhone's notification permission).
     var largePaymentAlertsEnabled: Bool {
@@ -143,6 +152,8 @@ final class AppSettings {
         static let dailySummaryMinutes = "settings.dailySummaryMinutes"
         static let weeklySummary = "settings.weeklySummary"
         static let largePayments = "settings.largePayments"
+        static let hiddenRegularPayments = "settings.hiddenRegularPayments"
+        static let renewalReminders = "settings.renewalReminders"
         static let largePaymentThreshold = "settings.largePaymentThreshold"
         static let largePaymentsSent = "settings.largePaymentsSent"
         static let retention = "settings.dataRetention"
@@ -205,6 +216,8 @@ final class AppSettings {
         largePaymentAlertsEnabled = defaults.object(forKey: Keys.largePayments) as? Bool ?? false
         largePaymentThresholdMinor = defaults.object(forKey: Keys.largePaymentThreshold) as? Int ?? 10_000
         largePaymentAlertsSent = Set(defaults.stringArray(forKey: Keys.largePaymentsSent) ?? [])
+        hiddenRegularPayments = Set(defaults.stringArray(forKey: Keys.hiddenRegularPayments) ?? [])
+        renewalReminders = Set(defaults.stringArray(forKey: Keys.renewalReminders) ?? [])
         budgetAlertsEnabled = defaults.object(forKey: Keys.budgetAlerts) as? Bool ?? false
         appLockEnabled = defaults.object(forKey: Keys.appLock) as? Bool ?? false
         budgetAlertsSent = Set(defaults.stringArray(forKey: Keys.budgetAlertsSent) ?? [])
@@ -241,6 +254,8 @@ final class AppSettings {
         largePaymentAlertsEnabled = false
         largePaymentThresholdMinor = 10_000
         largePaymentAlertsSent = []
+        hiddenRegularPayments = []
+        renewalReminders = []
         budgetAlertsEnabled = false
         budgetAlertsSent = []
         appLockEnabled = false

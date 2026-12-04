@@ -168,7 +168,13 @@ final class TransactionRepository {
         return Array(matches.prefix(limit))
     }
 
+    /// Text in the merchant, statement, category or note, or an amount ("12.99", ">50").
     nonisolated static func matches(_ transaction: BankTransaction, _ query: String) -> Bool {
+        if let amount = AmountQuery(query) {
+            // "12" could be part of a name too; ">50" only means an amount.
+            if amount.matches(transaction) { return true }
+            if amount.comparison != .equal { return false }
+        }
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
         return transaction.merchant.range(of: query, options: options) != nil
             || transaction.rawDescription.range(of: query, options: options) != nil

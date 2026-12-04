@@ -191,6 +191,17 @@ final class NotesAndExclusionTests: XCTestCase {
         XCTAssertTrue(TransactionRepository.matches(transaction, "birthday"))
     }
 
+    func testSearchByAmount() {
+        let amazon = tx("1", "Amazon", 2_000)
+        XCTAssertTrue(TransactionRepository.matches(amazon, "20"))
+        XCTAssertTrue(TransactionRepository.matches(amazon, "£20.00"))
+        XCTAssertTrue(TransactionRepository.matches(amazon, ">10"))
+        XCTAssertFalse(TransactionRepository.matches(amazon, ">50"))
+        let shop = tx("2", "Shop 24", 500)
+        XCTAssertTrue(TransactionRepository.matches(shop, "24"), "A number can still be part of the name")
+        XCTAssertFalse(TransactionRepository.matches(shop, ">24"), "A comparison is only ever an amount")
+    }
+
     func testTheDetailScreenSavesOnlyRealChanges() throws {
         let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
         try repository.apply([tx("1", "Dishoom", 8_400)], refreshedAccountIDs: [])
@@ -224,6 +235,25 @@ final class NotesAndExclusionTests: XCTestCase {
 }
 
 final class ExportTests: XCTestCase {
+    func testExportPeriods() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        func day(_ y: Int, _ m: Int, _ d: Int) -> Date { calendar.date(from: DateComponents(year: y, month: m, day: d))! }
+        let now = calendar.date(from: DateComponents(year: 2024, month: 3, day: 6, hour: 12))!
+
+        let thisMonth = try XCTUnwrap(ExportPeriod.thisMonth.interval(now: now, calendar: calendar))
+        XCTAssertEqual(thisMonth.start, day(2024, 3, 1))
+        let lastMonth = try XCTUnwrap(ExportPeriod.lastMonth.interval(now: now, calendar: calendar))
+        XCTAssertEqual([lastMonth.start, lastMonth.end], [day(2024, 2, 1), day(2024, 3, 1)])
+        let year = try XCTUnwrap(ExportPeriod.last12Months.interval(now: now, calendar: calendar))
+        XCTAssertEqual([year.start, year.end], [day(2023, 4, 1), day(2024, 4, 1)])
+        XCTAssertNil(ExportPeriod.everything.interval(now: now, calendar: calendar))
+
+        XCTAssertTrue(ExportPeriod.includes(day(2024, 2, 1), in: lastMonth))
+        XCTAssertFalse(ExportPeriod.includes(day(2024, 3, 1), in: lastMonth), "Midnight on the 1st is the next month")
+        XCTAssertTrue(ExportPeriod.includes(day(1999, 1, 1), in: nil))
+    }
+
     func testTheExportedFileIsUTF8WithAByteOrderMarkAndADatedName() {
         let document = CSVDocument(text: "Merchant\r\nCafé\r\n")
         XCTAssertEqual(Array(document.data.prefix(3)), [0xEF, 0xBB, 0xBF])

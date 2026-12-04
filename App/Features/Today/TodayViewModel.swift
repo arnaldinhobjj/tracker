@@ -13,6 +13,8 @@ final class TodayViewModel {
     private(set) var hasConnection = false
     /// Regular payments expected in the next week.
     private(set) var upcoming: [RecurringPayment] = []
+    /// This month's budgets together (nil without any).
+    private(set) var budgetSummary: BudgetSummary?
     var error: UserFacingError?
 
     private let repository: TransactionRepository
@@ -24,8 +26,16 @@ final class TodayViewModel {
     /// Don't hit the bank more often than this when the screen reappears.
     static let staleAfter: TimeInterval = 5 * 60
 
+    /// Regular payments the user hid (not shown as coming up).
+    private let hiddenRegularPayments: () -> Set<String>
+    private let budgets: () -> [SpendCategory: Int]
+
     init(repository: TransactionRepository, bank: BankService, sync: TransactionSyncService,
+         hiddenRegularPayments: @escaping () -> Set<String> = { [] },
+         budgets: @escaping () -> [SpendCategory: Int] = { [:] },
          calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+        self.hiddenRegularPayments = hiddenRegularPayments
+        self.budgets = budgets
         self.repository = repository
         self.bank = bank
         self.sync = sync
@@ -65,6 +75,15 @@ final class TodayViewModel {
         totalSpentMinor = SpendingCalculator.netSpendMinor(today)
         lastUpdated = sync.lastSuccessfulSync ?? repository.latestUpdate()
         upcoming = upcomingPayments()
+        budgetSummary = monthBudgetSummary()
+    }
+
+    private func monthBudgetSummary() -> BudgetSummary? {
+        let budgets = budgets().filter { $0.value > 0 }
+        guard !budgets.isEmpty else { return nil }
+        let month = SpendingInsights.month(containing: now(), calendar: calendar)
+        let spending = SpendingInsights.byCategory(repository.transactions(from: month.start, to: month.end))
+        return BudgetSummary(BudgetCalculator.statuses(budgets: budgets, spending: spending))
     }
 
     /// Needs a year or so of history to spot yearly payments.
@@ -76,7 +95,8 @@ final class TodayViewModel {
             return []
         }
         let history = repository.transactions(from: start, to: current.addingTimeInterval(86_400))
-        let recurring = RecurringPaymentDetector.detect(in: history, now: current, calendar: calendar)
+        let hidden = hiddenRegularPayments()
+        let recurring = RecurringPaymentDetector.detect(in: history, now: current, calendar: calendar).filter { !hidden.contains($0.id) }
         return RecurringPaymentDetector.upcoming(recurring, now: current, calendar: calendar)
     }
 

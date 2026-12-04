@@ -58,7 +58,7 @@ struct InsightsView: View {
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(model.budgets) { status in
-                            BudgetRow(status: status)
+                            BudgetRow(status: status, dailyAllowanceMinor: model.dailyAllowanceMinor(for: status))
                         }
                     }
                     Button(model.budgets.isEmpty ? LocalizedStringKey("Set budgets") : LocalizedStringKey("Edit budgets")) { isEditingBudgets = true }
@@ -73,7 +73,7 @@ struct InsightsView: View {
                             RecurringPaymentRow(payment: payment)
                         }
                         NavigationLink {
-                            RecurringPaymentsView(payments: model.recurring, monthlyTotalMinor: model.recurringMonthlyTotalMinor)
+                            RecurringPaymentsView(model: model, reminders: environment.renewalReminders)
                         } label: {
                             Text("All regular payments (\(model.recurring.count))")
                         }
@@ -95,7 +95,7 @@ struct InsightsView: View {
                                 SpendingHistoryView(model: SpendingHistoryModel(scope: .category(spend.category),
                                                                                 repository: environment.transactionRepository))
                             } label: {
-                                CategorySpendRow(spend: spend, totalMinor: categoryTotal)
+                                CategorySpendRow(spend: spend, totalMinor: categoryTotal, changeText: categoryChangeText(spend))
                             }
                             .accessibilityIdentifier("categorySpend")
                         }
@@ -114,6 +114,18 @@ struct InsightsView: View {
         let days = noSpend.count == 1 ? String(localized: "1 no-spend day") : String(localized: "\(noSpend.count) no-spend days")
         guard model.isCurrentMonth, noSpend.streak > 1 else { return days }
         return String(localized: "\(days), the last \(noSpend.streak) in a row.")
+    }
+
+    /// "£12 more than the same days last month".
+    private func categoryChangeText(_ spend: CategorySpend) -> String? {
+        guard let change = model.changeMinor(for: spend) else { return nil }
+        let amount = MoneyFormatting.string(minorUnits: abs(change))
+        switch (change > 0, model.isCurrentMonth) {
+        case (true, true): return String(localized: "\(amount) more than the same days last month")
+        case (false, true): return String(localized: "\(amount) less than the same days last month")
+        case (true, false): return String(localized: "\(amount) more than the month before")
+        case (false, false): return String(localized: "\(amount) less than the month before")
+        }
     }
 
     private var categoryTotal: Int {
@@ -261,6 +273,7 @@ struct InsightsView: View {
 private struct CategorySpendRow: View {
     let spend: CategorySpend
     let totalMinor: Int
+    var changeText: String?
 
     private var share: Double {
         totalMinor > 0 ? Double(spend.amountMinor) / Double(totalMinor) : 0
@@ -277,16 +290,23 @@ private struct CategorySpendRow: View {
             ProgressView(value: share)
                 .tint(.accentColor)
                 .accessibilityHidden(true)
+            if let changeText {
+                Text(changeText)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spend.category.displayName)
-        .accessibilityValue(String(localized: "\(MoneyFormatting.string(minorUnits: spend.amountMinor)), \(share.formatted(.percent.precision(.fractionLength(0)))) of spending"))
+        .accessibilityValue(String(localized: "\(MoneyFormatting.string(minorUnits: spend.amountMinor)), \(share.formatted(.percent.precision(.fractionLength(0)))) of spending") + (changeText.map { ", " + $0 } ?? ""))
     }
 }
 
 /// How a budget is doing: "£80 of £200", a bar, and what's left (or how much over).
 private struct BudgetRow: View {
     let status: BudgetStatus
+    /// For the current month: what can be spent each day for the rest of it.
+    var dailyAllowanceMinor: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -310,12 +330,22 @@ private struct BudgetRow: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
             .monospacedDigit()
+            if let daily = dailyAllowanceText {
+                Text(daily)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("budgetDailyAllowance")
+            }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "\(status.category.displayName) budget"))
-        .accessibilityValue(String(localized: "\(MoneyFormatting.string(minorUnits: max(0, status.spentMinor))) of \(MoneyFormatting.string(minorUnits: status.limitMinor)), \(remaining)"))
+        .accessibilityValue(String(localized: "\(MoneyFormatting.string(minorUnits: max(0, status.spentMinor))) of \(MoneyFormatting.string(minorUnits: status.limitMinor)), \(remaining)\(dailyAllowanceText.map { ", " + $0 } ?? "")"))
         .accessibilityIdentifier("budgetRow")
+    }
+
+    private var dailyAllowanceText: String? {
+        dailyAllowanceMinor.map { String(localized: "About \(MoneyFormatting.string(minorUnits: $0)) a day for the rest of the month") }
     }
 
     private var tint: Color {

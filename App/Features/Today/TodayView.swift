@@ -14,6 +14,16 @@ struct TodayView: View {
             List {
                 Section {
                     summary
+                    if let budgets = model.budgetSummary {
+                        Button {
+                            AppNavigation.shared.requestedTab = .insights
+                        } label: {
+                            BudgetSummaryRow(summary: budgets)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("todayBudgets")
+                        .accessibilityHint("Opens Insights")
+                    }
                 }
 
                 if let error = model.error {
@@ -134,6 +144,50 @@ struct TodayView: View {
             }
         }
         .padding(.vertical, 6)
+    }
+}
+
+/// "£120 left of £400 in budgets this month", with how many are close to or over.
+struct BudgetSummaryRow: View {
+    let summary: BudgetSummary
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "chart.pie")
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(headline)
+                if let detail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(summary.overCount > 0 ? Color.red : Color.orange)
+                }
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var headline: String {
+        let limit = MoneyFormatting.string(minorUnits: summary.limitMinor)
+        if summary.remainingMinor >= 0 {
+            return String(localized: "\(MoneyFormatting.string(minorUnits: summary.remainingMinor)) left of \(limit) in budgets this month")
+        }
+        return String(localized: "\(MoneyFormatting.string(minorUnits: -summary.remainingMinor)) over \(limit) in budgets this month")
+    }
+
+    private var detail: String? {
+        switch (summary.overCount, summary.nearLimitCount) {
+        case (0, 0): return nil
+        case (0, let near): return near == 1 ? String(localized: "1 budget nearly used") : String(localized: "\(near) budgets nearly used")
+        case (let over, 0): return over == 1 ? String(localized: "1 budget over") : String(localized: "\(over) budgets over")
+        case (let over, let near): return String(localized: "\(over) over, \(near) nearly used")
+        }
     }
 }
 

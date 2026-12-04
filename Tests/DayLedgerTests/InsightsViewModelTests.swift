@@ -1,3 +1,4 @@
+import BankKit
 import SharedModels
 import XCTest
 @testable import DayLedger
@@ -66,6 +67,53 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertNil(model.projectedTotalMinor, "February is over")
     }
 
+    func testEachCategoryComparedWithTheSameDaysLastMonth() throws {
+        let (model, _) = try makeModel(now: date(3, 4, 18))
+        let groceries = try XCTUnwrap(model.byCategory.first { $0.category == .groceries })
+        XCTAssertEqual(model.changeMinor(for: groceries), -2_000, "£10 in March so far, £30 by 4 February")
+        let eatingOut = try XCTUnwrap(model.byCategory.first { $0.category == .eatingOut })
+        XCTAssertNil(model.changeMinor(for: eatingOut), "Nothing to compare with")
+
+        model.showPreviousMonth()
+        XCTAssertTrue(model.byCategory.allSatisfy { model.changeMinor(for: $0) == nil }, "Nothing in January")
+    }
+
+    func testDailyAllowanceOnlyForThisMonthsBudgetsWithMoneyLeft() throws {
+        let (model, _) = try makeModel(now: date(3, 4, 18))
+        model.setBudgets([.eatingOut: 2_000, .groceries: 10_000])
+        let byCategory = Dictionary(uniqueKeysWithValues: model.budgets.map { ($0.category, $0) })
+        XCTAssertNil(model.dailyAllowanceMinor(for: try XCTUnwrap(byCategory[.eatingOut])), "Over")
+        XCTAssertEqual(model.dailyAllowanceMinor(for: try XCTUnwrap(byCategory[.groceries])), 9_000 / 28, "4 to 31 March")
+        model.showPreviousMonth()
+        XCTAssertTrue(model.budgets.allSatisfy { model.dailyAllowanceMinor(for: $0) == nil })
+    }
+
+    func testBudgetsFromAverageSpendingLeaveOutThisMonth() throws {
+        let (model, _) = try makeModel(now: date(3, 4, 18))
+        // December to February, of which only February has transactions; March is still going.
+        XCTAssertEqual(model.averageBudgets(), [.groceries: 3_000, .shopping: 5_000])
+    }
+
+    func testTodayShowsThisMonthsBudgetsTogether() throws {
+        let (_, settings) = try makeModel(now: date(3, 4, 18))
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        try repository.apply([tx("mar1", 1_000, date(3, 1), .groceries), tx("mar2", 2_500, date(3, 3), .eatingOut),
+                              tx("feb", 9_000, date(2, 3), .groceries)], refreshedAccountIDs: [])
+        let sync = TransactionSyncService(bank: MockBankService(connected: false), repository: repository,
+                                          defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let today = TodayViewModel(repository: repository, bank: MockBankService(connected: false), sync: sync,
+                                   budgets: { settings.categoryBudgets }, calendar: calendar, now: { self.date(3, 4, 18) })
+        today.reloadFromCache()
+        XCTAssertNil(today.budgetSummary, "No budgets yet")
+
+        settings.categoryBudgets = [.groceries: 10_000, .eatingOut: 2_000]
+        today.reloadFromCache()
+        let summary = try XCTUnwrap(today.budgetSummary)
+        XCTAssertEqual(summary.limitMinor, 12_000)
+        XCTAssertEqual(summary.spentMinor, 3_500, "March only")
+        XCTAssertEqual(summary.overCount, 1)
+    }
+
     func testPastMonthsCompareWholeMonths() throws {
         let (model, _) = try makeModel(now: date(3, 4, 18))
         model.showPreviousMonth()
@@ -127,6 +175,91 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(model.recurring.map(\.merchant), ["PureGym"])
         XCTAssertEqual(model.recurringMonthlyTotalMinor, 2_499)
     }
+
+    private func gymHistory() throws -> TransactionRepository {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        try repository.apply([
+            tx("g1", 2_499, date(1, 1), .health), tx("g2", 2_499, date(2, 1), .health), tx("g3", 2_499, date(3, 1), .health),
+        ].map { var gym = $0; gym.merchant = "PureGym"; return gym }, refreshedAccountIDs: [])
+        return repository
+    }
+
+    func testAHiddenRegularPaymentLeavesTheListsUntilShownAgain() throws {
+        let repository = try gymHistory()
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 28) })
+        model.reload()
+        let gym = try XCTUnwrap(model.recurring.first)
+        XCTAssertEqual(model.recurringYearlyTotalMinor, 2_499 * 12)
+        settings.renewalReminders = [gym.id]
+
+        model.hide(gym)
+        XCTAssertTrue(model.recurring.isEmpty)
+        XCTAssertEqual(model.hiddenRecurring.map(\.merchant), ["PureGym"])
+        XCTAssertEqual(model.recurringYearlyTotalMinor, 0)
+        XCTAssertTrue(settings.renewalReminders.isEmpty, "No reminder for a hidden payment")
+
+        let sync = TransactionSyncService(bank: MockBankService(connected: false), repository: repository,
+                                          defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let today = TodayViewModel(repository: repository, bank: MockBankService(connected: false), sync: sync,
+                                   hiddenRegularPayments: { settings.hiddenRegularPayments }, calendar: calendar,
+                                   now: { self.date(3, 28) })
+        today.reloadFromCache()
+        XCTAssertTrue(today.upcoming.isEmpty, "Not shown as coming up on Today either")
+
+        model.show(gym)
+        XCTAssertEqual(model.recurring.map(\.merchant), ["PureGym"])
+        today.reloadFromCache()
+        XCTAssertEqual(today.upcoming.map(\.merchant), ["PureGym"], "Due 1 April")
+
+        settings.resetToDefaults()
+        XCTAssertTrue(settings.hiddenRegularPayments.isEmpty)
+    }
+
+    private final class FakeScheduler: NotificationScheduling {
+        var allowed = true
+        var scheduled: [(id: String, body: String, date: Date)] = []
+        var cancelled: [String] = []
+
+        func requestAuthorization() async -> Bool { allowed }
+        func schedule(id: String, title: String, body: String, at date: Date) async { scheduled.append((id, body, date)) }
+        func deliver(id: String, title: String, body: String) async {}
+        func cancel(id: String) { cancelled.append(id) }
+    }
+
+    func testARenewalReminderTheEveningBefore() async throws {
+        let repository = try gymHistory()
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let scheduler = FakeScheduler()
+        let service = RenewalReminderService(settings: settings, repository: repository, scheduler: scheduler, calendar: calendar)
+        let now = date(3, 10)
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { now })
+        model.reload()
+        let gym = try XCTUnwrap(model.recurring.first)
+
+        scheduler.allowed = false
+        let refused = await service.setReminder(true, for: gym, now: now)
+        XCTAssertFalse(refused)
+        XCTAssertFalse(service.isOn(for: gym))
+
+        scheduler.allowed = true
+        let on = await service.setReminder(true, for: gym, now: now)
+        XCTAssertTrue(on)
+        XCTAssertEqual(scheduler.scheduled.map(\.id), [RenewalReminderService.notificationID(gym)])
+        XCTAssertEqual(scheduler.scheduled.first?.date, calendar.date(from: DateComponents(year: 2024, month: 3, day: 31, hour: 18)),
+                       "18:00 the day before 1 April")
+        XCTAssertTrue(scheduler.scheduled.first?.body.contains("£24.99") == true)
+
+        await service.update(now: now)
+        XCTAssertEqual(scheduler.scheduled.count, 1, "Nothing changed: not rescheduled")
+
+        await service.setReminder(false, for: gym, now: now)
+        XCTAssertTrue(scheduler.cancelled.contains(RenewalReminderService.notificationID(gym)))
+        XCTAssertFalse(service.isOn(for: gym))
+
+        XCTAssertNil(RenewalReminderPlan.make(for: gym, now: date(3, 31, 19), calendar: calendar), "Too late")
+    }
+
 
     func testBudgetAmountsShowAsTyped() {
         XCTAssertEqual(BudgetEditorView.text(for: 15_000), "150")

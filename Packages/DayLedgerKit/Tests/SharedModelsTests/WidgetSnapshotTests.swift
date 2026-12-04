@@ -45,6 +45,35 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertFalse(a.hasSameContent(as: b))
     }
 
+    func testBudgetsAreKeptButDontCountAsAWidgetChange() throws {
+        let statuses = [BudgetStatus(category: .groceries, limitMinor: 20_000, spentMinor: 5_000)]
+        let budgets = try XCTUnwrap(WidgetSnapshot.Budgets(month: date(1, 0), statuses: statuses))
+        XCTAssertNil(WidgetSnapshot.Budgets(month: date(1, 0), statuses: []))
+        let a = WidgetSnapshot.make(from: [tx("1", 500, date(6, 9))], now: date(6, 12), calendar: calendar,
+                                    hasBankConnection: true, needsReconnect: false)
+        var b = a
+        b.budgets = budgets
+        XCTAssertFalse(a.hasSameContent(as: b), "Saved, so Siri sees the new budgets")
+        XCTAssertTrue(a.widgetLooksTheSame(as: b), "But the widget needn't reload")
+        b.totalSpentMinor = 1
+        XCTAssertFalse(a.widgetLooksTheSame(as: b))
+
+        let decoded = try JSONDecoder().decode(WidgetSnapshot.self, from: JSONEncoder().encode(b))
+        XCTAssertEqual(decoded.budgets?.statuses, statuses)
+        // A category this version doesn't know is skipped rather than failing the whole file.
+        var future = budgets
+        future.entries.append(.init(category: "pets", limitMinor: 1_000, spentMinor: 0))
+        XCTAssertEqual(future.statuses, statuses)
+    }
+
+    func testSnapshotsWrittenBeforeBudgetsStillLoad() throws {
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(WidgetSnapshot.placeholder)) as? [String: Any])
+        json["budgets"] = nil
+        let decoded = try JSONDecoder().decode(WidgetSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(decoded.budgets)
+        XCTAssertEqual(decoded.totalSpentMinor, WidgetSnapshot.placeholder.totalSpentMinor)
+    }
+
     func testStoreRoundTrip() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("snapshot-\(UUID().uuidString).json")
         let store = WidgetSnapshotStore(fileURL: url)

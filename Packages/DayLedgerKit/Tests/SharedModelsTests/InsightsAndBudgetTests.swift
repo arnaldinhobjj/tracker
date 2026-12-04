@@ -191,6 +191,30 @@ final class RecurringPaymentTests: XCTestCase {
         XCTAssertNil(found.first?.priceRiseMinor)
     }
 
+    func testYearlyCosts() {
+        let day = date(2024, 1, 1)
+        let netflix = RecurringPayment(merchant: "Netflix", category: .subscriptions, cadence: .monthly, amountMinor: 1_099,
+                                       occurrences: 3, lastPaid: day, nextExpected: day)
+        let cleaner = RecurringPayment(merchant: "Cleaner", category: .home, cadence: .weekly, amountMinor: 3_000,
+                                       occurrences: 4, lastPaid: day, nextExpected: day)
+        let prime = RecurringPayment(merchant: "Amazon Prime", category: .subscriptions, cadence: .yearly, amountMinor: 9_500,
+                                     occurrences: 2, lastPaid: day, nextExpected: day)
+        XCTAssertEqual([netflix, cleaner, prime].map(\.yearlyCostMinor), [13_188, 156_000, 9_500])
+        XCTAssertEqual(RecurringPaymentDetector.yearlyTotalMinor([netflix, cleaner, prime]), 178_688)
+        XCTAssertEqual(RecurringPaymentDetector.yearlyByCategory([netflix, cleaner, prime]),
+                       [CategorySpend(category: .home, amountMinor: 156_000), CategorySpend(category: .subscriptions, amountMinor: 22_688)])
+    }
+
+    func testDailyAllowanceForTheRestOfTheMonth() {
+        let april = SpendingInsights.month(containing: date(2024, 4, 10), calendar: calendar)
+        // 21 April to 30 April: 10 days, today included.
+        XCTAssertEqual(BudgetCalculator.dailyAllowanceMinor(remainingMinor: 10_000, month: april, now: date(2024, 4, 21), calendar: calendar), 1_000)
+        XCTAssertEqual(BudgetCalculator.dailyAllowanceMinor(remainingMinor: 1_000, month: april, now: date(2024, 4, 30), calendar: calendar), 1_000, "Last day")
+        XCTAssertNil(BudgetCalculator.dailyAllowanceMinor(remainingMinor: 0, month: april, now: date(2024, 4, 21), calendar: calendar))
+        XCTAssertNil(BudgetCalculator.dailyAllowanceMinor(remainingMinor: -500, month: april, now: date(2024, 4, 21), calendar: calendar), "Over")
+        XCTAssertNil(BudgetCalculator.dailyAllowanceMinor(remainingMinor: 1_000, month: april, now: date(2024, 5, 1), calendar: calendar))
+    }
+
     func testMonthEndProjectionAfterTheFirstWeek() throws {
         let april = SpendingInsights.month(containing: date(2024, 4, 10), calendar: calendar)
         // Halfway through a 30-day month.
@@ -374,5 +398,85 @@ final class MonthlyTrendTests: XCTestCase {
         XCTAssertEqual(SpendingInsights.averageMinor(months, excluding: april.start), 20_000, "Empty and current months left out")
         XCTAssertEqual(SpendingInsights.averageMinor(months), 15_000)
         XCTAssertNil(SpendingInsights.averageMinor([]))
+    }
+}
+
+final class AmountQueryTests: XCTestCase {
+    func testAmountsAndComparisons() {
+        XCTAssertEqual(AmountQuery("12.99"), AmountQuery(comparison: .equal, amountMinor: 1_299))
+        XCTAssertEqual(AmountQuery("£12.99"), AmountQuery(comparison: .equal, amountMinor: 1_299))
+        XCTAssertEqual(AmountQuery("12"), AmountQuery(comparison: .equal, amountMinor: 1_200))
+        XCTAssertEqual(AmountQuery(">50"), AmountQuery(comparison: .greater, amountMinor: 5_000))
+        XCTAssertEqual(AmountQuery(">= £1,000"), AmountQuery(comparison: .greaterOrEqual, amountMinor: 100_000))
+        XCTAssertEqual(AmountQuery("< 5"), AmountQuery(comparison: .less, amountMinor: 500))
+        XCTAssertEqual(AmountQuery("<=9.5"), AmountQuery(comparison: .lessOrEqual, amountMinor: 950))
+        for text in ["Tesco", "", ">", "12.999", "1.2.3", "£", "-5", "12 pounds"] {
+            XCTAssertNil(AmountQuery(text), text)
+        }
+    }
+
+    func testMatching() {
+        let tx = BankTransaction(id: "1", accountID: "a", merchant: "Tesco", rawDescription: "TESCO", amountMinor: 1_299,
+                                 direction: .debit, bankCategory: "PURCHASE", category: .groceries, timestamp: Date(),
+                                 hasTime: true, isPending: false)
+        XCTAssertTrue(AmountQuery("12.99")!.matches(tx))
+        XCTAssertFalse(AmountQuery("13")!.matches(tx))
+        XCTAssertTrue(AmountQuery(">10")!.matches(tx))
+        XCTAssertFalse(AmountQuery(">12.99")!.matches(tx))
+        XCTAssertTrue(AmountQuery(">=12.99")!.matches(tx))
+        XCTAssertTrue(AmountQuery("<20")!.matches(tx))
+    }
+}
+
+final class BudgetSummaryTests: XCTestCase {
+    func testAllBudgetsTogether() throws {
+        XCTAssertNil(BudgetSummary([]))
+        let summary = try XCTUnwrap(BudgetSummary([
+            BudgetStatus(category: .groceries, limitMinor: 30_000, spentMinor: 10_000),
+            BudgetStatus(category: .eatingOut, limitMinor: 10_000, spentMinor: 9_000),
+            BudgetStatus(category: .coffee, limitMinor: 2_000, spentMinor: 2_500),
+            BudgetStatus(category: .shopping, limitMinor: 5_000, spentMinor: -1_000),
+        ]))
+        XCTAssertEqual(summary.limitMinor, 47_000)
+        XCTAssertEqual(summary.spentMinor, 21_500, "Shopping's refund doesn't count against the others")
+        XCTAssertEqual(summary.remainingMinor, 25_500)
+        XCTAssertEqual(summary.nearLimitCount, 1)
+        XCTAssertEqual(summary.overCount, 1)
+    }
+}
+
+final class AverageBudgetTests: XCTestCase {
+    func testBudgetsFromTheLastThreeFullMonths() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        func day(_ month: Int, _ day: Int) -> Date { calendar.date(from: DateComponents(year: 2024, month: month, day: day, hour: 12))! }
+        func tx(_ pence: Int, _ at: Date, _ category: SpendCategory, direction: TransactionDirection = .debit,
+                bankCategory: String = "PURCHASE") -> BankTransaction {
+            BankTransaction(id: UUID().uuidString, accountID: "a", merchant: "M", rawDescription: "M", amountMinor: pence,
+                            direction: direction, bankCategory: bankCategory, category: category, timestamp: at, hasTime: true,
+                            isPending: false)
+        }
+        let transactions = [
+            tx(99_000, day(1, 20), .groceries),          // Too long ago: only Feb-Apr count.
+            tx(20_000, day(2, 10), .groceries),
+            tx(25_000, day(3, 10), .groceries),
+            tx(30_100, day(4, 10), .groceries),
+            tx(1_000, day(4, 12), .groceries, direction: .credit, bankCategory: "REFUND"),
+            tx(3_000, day(3, 5), .coffee),               // Only in one month, still averaged over three.
+            tx(500_000, day(4, 1), .income, direction: .credit, bankCategory: "CREDIT"),
+            tx(50_000, day(4, 2), .transfer, bankCategory: "TRANSFER"),
+            tx(77_700, day(5, 2), .groceries),           // This month: still going.
+        ]
+        let may = SpendingInsights.month(containing: day(5, 15), calendar: calendar)
+
+        let budgets = BudgetCalculator.averageBudgets(from: transactions, before: may, calendar: calendar)
+        // (200 + 250 + 291) / 3 = 247 -> 250; coffee 30 / 3 = 10.
+        XCTAssertEqual(budgets, [.groceries: 25_000, .coffee: 1_000])
+
+        // Only one month of history: averaged over that month, rounded up to £5.
+        let june = SpendingInsights.month(containing: day(6, 15), calendar: calendar)
+        XCTAssertEqual(BudgetCalculator.averageBudgets(from: [tx(12_345, day(5, 3), .shopping)], before: june, calendar: calendar),
+                       [.shopping: 12_500])
+        XCTAssertEqual(BudgetCalculator.averageBudgets(from: [], before: june, calendar: calendar), [:])
     }
 }

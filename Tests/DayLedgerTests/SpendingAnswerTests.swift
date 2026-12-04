@@ -438,3 +438,59 @@ final class LargePaymentAlertTests: XCTestCase {
         XCTAssertTrue(settings.largePaymentAlertsSent.isEmpty)
     }
 }
+
+final class BudgetLeftAnswerTests: XCTestCase {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar
+    }
+
+    private func date(_ month: Int, _ day: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2024, month: month, day: day, hour: 12))!
+    }
+
+    private func snapshot(_ statuses: [BudgetStatus], month: Int = 3, connected: Bool = true) -> WidgetSnapshot {
+        WidgetSnapshot(day: calendar.startOfDay(for: date(3, 10)), generatedAt: date(3, 10), totalSpentMinor: 0, transactionCount: 0,
+                       latest: [], hasBankConnection: connected, needsReconnect: false,
+                       budgets: WidgetSnapshot.Budgets(month: date(month, 1), statuses: statuses))
+    }
+
+    func testAllBudgetsTogetherAndOneCategory() {
+        let statuses = [BudgetStatus(category: .groceries, limitMinor: 20_000, spentMinor: 12_550),
+                        BudgetStatus(category: .eatingOut, limitMinor: 5_000, spentMinor: 6_000)]
+        let now = date(3, 20)
+
+        let all = BudgetLeftAnswer(snapshot: snapshot(statuses), category: nil, now: now, calendar: calendar)
+        XCTAssertEqual(all.remainingMinor, 6_450)
+        XCTAssertEqual(all.text, "You have £64.50 left of your £250.00 budgets this month. One category is over its budget.")
+
+        let groceries = BudgetLeftAnswer(snapshot: snapshot(statuses), category: .groceries, now: now, calendar: calendar)
+        XCTAssertEqual(groceries.remainingMinor, 7_450)
+        XCTAssertEqual(groceries.text, "You have £74.50 left of your £200.00 Groceries budget this month.")
+
+        let eatingOut = BudgetLeftAnswer(snapshot: snapshot(statuses), category: .eatingOut, now: now, calendar: calendar)
+        XCTAssertEqual(eatingOut.remainingMinor, -1_000)
+        XCTAssertEqual(eatingOut.text, "You're £10.00 over your £50.00 Eating out budget this month.")
+
+        let coffee = BudgetLeftAnswer(snapshot: snapshot(statuses), category: .coffee, now: now, calendar: calendar)
+        XCTAssertEqual(coffee.text, "You haven't set a budget for Coffee.")
+    }
+
+    func testNothingToAnswerFrom() {
+        let now = date(3, 20)
+        let statuses = [BudgetStatus(category: .groceries, limitMinor: 20_000, spentMinor: 30_000)]
+        XCTAssertEqual(BudgetLeftAnswer(snapshot: snapshot(statuses), category: nil, now: now, calendar: calendar).text,
+                       "You're £100.00 over your £200.00 budgets this month.")
+        XCTAssertTrue(BudgetLeftAnswer(snapshot: nil, category: nil, now: now, calendar: calendar).text.contains("Connect a bank"))
+        XCTAssertTrue(BudgetLeftAnswer(snapshot: snapshot([]), category: nil, now: now, calendar: calendar).text.contains("haven't set any budgets"))
+        let lastMonths = BudgetLeftAnswer(snapshot: snapshot(statuses, month: 2), category: nil, now: now, calendar: calendar)
+        XCTAssertEqual(lastMonths.remainingMinor, 0)
+        XCTAssertTrue(lastMonths.text.contains("up to date"), "February's figures aren't March's")
+    }
+
+    func testEveryBudgetCategoryCanBeAskedAbout() {
+        XCTAssertEqual(BudgetCategoryOption.allCases.map(\.spendCategory), BudgetCalculator.budgetableCategories)
+        XCTAssertEqual(BudgetCategoryOption.allCases.count, BudgetCategoryOption.caseDisplayRepresentations.count)
+    }
+}

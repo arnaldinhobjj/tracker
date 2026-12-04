@@ -46,6 +46,7 @@ final class AppEnvironment {
     let weeklySummary: WeeklySummaryService
     static let newerCategoriesKey = "migrations.newerCategoriesSorted"
     let largePaymentAlerts: LargePaymentAlertService
+    let renewalReminders: RenewalReminderService
     let budgetAlerts: BudgetAlertService
     let appLock: AppLock
     /// Runs every sync in a fixed order and merges overlapping requests.
@@ -77,13 +78,15 @@ final class AppEnvironment {
         self.isUITesting = isUITesting
         transactionRepository = TransactionRepository(container: modelContainer)
         transactionSync = TransactionSyncService(bank: bankService, repository: transactionRepository, defaults: defaults)
+        let settings = AppSettings(defaults: defaults)
+        self.settings = settings
         widgetPublisher = WidgetPublisher(
             // The developer account shows mock data, which must not reach the real widget.
             store: isUITesting || developerUser != nil ? nil : WidgetSnapshotStore(appGroupID: configuration.appGroupID),
             repository: transactionRepository,
-            bank: bankService
+            bank: bankService,
+            budgets: { settings.categoryBudgets }
         )
-        settings = AppSettings(defaults: defaults)
         transactionRepository.rules = MerchantCategoryRules(settings: settings)
         // Once, after updating to the version with Subscriptions, Car and Home.
         if !defaults.bool(forKey: Self.newerCategoriesKey) {
@@ -144,6 +147,7 @@ final class AppEnvironment {
         budgetAlerts = BudgetAlertService(settings: settings, repository: transactionRepository, scheduler: notifications)
         weeklySummary = WeeklySummaryService(settings: settings, repository: transactionRepository, scheduler: notifications)
         largePaymentAlerts = LargePaymentAlertService(settings: settings, repository: transactionRepository, scheduler: notifications)
+        renewalReminders = RenewalReminderService(settings: settings, repository: transactionRepository, scheduler: notifications)
         // The lock cover lives in its own window above sheets and alerts.
         let lock = AppLock(settings: settings, authenticator: SystemDeviceAuthenticator())
         let lockWindow = AppLockWindow()
@@ -164,7 +168,7 @@ final class AppEnvironment {
         // remove it from the Keychain.
         try? secureStore.remove(SecureStoreKey.aiAPIKey(provider: "anthropic"))
 
-        coordinator = SyncCoordinator(perform: { [transactionSync, locationLogging, retention, widgetPublisher, dailySummary, weeklySummary, budgetAlerts, largePaymentAlerts, calendarSync, subscriptions, cloudSync, account] step in
+        coordinator = SyncCoordinator(perform: { [transactionSync, locationLogging, retention, widgetPublisher, dailySummary, weeklySummary, budgetAlerts, largePaymentAlerts, renewalReminders, calendarSync, subscriptions, cloudSync, account] step in
             switch step {
             case .bank: _ = await transactionSync.sync()
             case .places: await locationLogging.resolvePending()
@@ -175,6 +179,7 @@ final class AppEnvironment {
                 await weeklySummary.update()
                 await budgetAlerts.check()
                 await largePaymentAlerts.check()
+                await renewalReminders.update()
             case .calendar: await calendarSync.sync()
             case .entitlement: if account.isSignedIn { await subscriptions.refreshEntitlement() }
             case .cloud: await cloudSync.sync()

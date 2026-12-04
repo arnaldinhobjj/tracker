@@ -37,9 +37,47 @@ public struct BudgetStatus: Hashable, Sendable, Identifiable {
     }
 }
 
+/// All of this month's budgets together, for Today.
+public struct BudgetSummary: Hashable, Sendable {
+    public var limitMinor: Int
+    public var spentMinor: Int
+    public var nearLimitCount: Int
+    public var overCount: Int
+
+    /// Left across all budgets; negative when over in total.
+    public var remainingMinor: Int { limitMinor - spentMinor }
+
+    public init(limitMinor: Int, spentMinor: Int, nearLimitCount: Int, overCount: Int) {
+        self.limitMinor = limitMinor
+        self.spentMinor = spentMinor
+        self.nearLimitCount = nearLimitCount
+        self.overCount = overCount
+    }
+
+    /// Nil without any budget.
+    public init?(_ statuses: [BudgetStatus]) {
+        guard !statuses.isEmpty else { return nil }
+        limitMinor = statuses.reduce(0) { $0 + $1.limitMinor }
+        // A category with refunds counts as nothing spent, not as money back for the others.
+        spentMinor = statuses.reduce(0) { $0 + max(0, $1.spentMinor) }
+        nearLimitCount = statuses.filter { $0.level == .nearLimit }.count
+        overCount = statuses.filter { $0.level == .over }.count
+    }
+}
+
 public enum BudgetCalculator {
     /// From this share of a budget on, the category is shown as close to its limit.
     public static let nearLimitFraction = 0.8
+
+    /// What can be spent each day for the rest of `month` (today included) to stay within the
+    /// budget. Nil with nothing left, or when `now` isn't in the month.
+    public static func dailyAllowanceMinor(remainingMinor: Int, month: DateInterval, now: Date,
+                                           calendar: Calendar = .current) -> Int? {
+        guard remainingMinor > 0, now >= month.start, now < month.end else { return nil }
+        let today = calendar.startOfDay(for: now)
+        let daysLeft = max(1, calendar.dateComponents([.day], from: today, to: month.end).day ?? 1)
+        return remainingMinor / daysLeft
+    }
 
     /// Categories a budget can be set for: the ones that count as spending.
     public static let budgetableCategories: [SpendCategory] = SpendCategory.allCases.filter { $0 != .transfer && $0 != .income }
@@ -146,5 +184,38 @@ public enum BudgetAlertPlanner {
                 return BudgetAlert(status: status, level: .over)
             }
         }
+    }
+}
+
+extension BudgetCalculator {
+    /// Budgets that suggestions round up to (£5).
+    public static let averageRoundingMinor = 500
+
+    /// Budgets from past spending: each category's average over the `months` full months before
+    /// `month`, rounded up to the next £5. Only months with any transactions count (a month before
+    /// DayLedger had a bank isn't a month of spending nothing). Categories with no net spending
+    /// are left out, as are transfers and income.
+    public static func averageBudgets(from transactions: [BankTransaction], before month: DateInterval,
+                                      months: Int = 3, calendar: Calendar = .current) -> [SpendCategory: Int] {
+        var totals: [SpendCategory: Int] = [:]
+        var counted = 0
+        var current = month
+        for _ in 0..<max(0, months) {
+            current = SpendingInsights.previousMonth(before: current, calendar: calendar)
+            let inMonth = transactions.filter { $0.timestamp >= current.start && $0.timestamp < current.end }
+            guard !inMonth.isEmpty else { continue }
+            counted += 1
+            for spend in SpendingInsights.byCategory(inMonth) where budgetableCategories.contains(spend.category) {
+                totals[spend.category, default: 0] += spend.amountMinor
+            }
+        }
+        guard counted > 0 else { return [:] }
+        var budgets: [SpendCategory: Int] = [:]
+        for (category, total) in totals {
+            let average = Double(total) / Double(counted)
+            let rounded = Int((average / Double(averageRoundingMinor)).rounded(.up)) * averageRoundingMinor
+            if rounded > 0 { budgets[category] = rounded }
+        }
+        return budgets
     }
 }

@@ -13,11 +13,16 @@ final class InsightsViewModel {
     /// Last month over the same number of days (the whole month when looking at a past month).
     private(set) var previousTotalMinor = 0
     private(set) var byCategory: [CategorySpend] = []
+    /// Each category over the comparison period (the same days of last month, or the whole month
+    /// before for a past month).
+    private(set) var previousByCategory: [SpendCategory: Int] = [:]
     private(set) var daily: [DailySpend] = []
     private(set) var budgets: [BudgetStatus] = []
     private(set) var hasTransactions = false
     /// Subscriptions and other regular payments found in the last ~13 months of history.
     private(set) var recurring: [RecurringPayment] = []
+    /// Regular payments the user hid, so they can be shown again.
+    private(set) var hiddenRecurring: [RecurringPayment] = []
     /// The six months ending with the one shown, oldest first.
     private(set) var trend: [MonthlySpend] = []
     /// Average of those months, leaving out the current month while it's still going.
@@ -76,12 +81,16 @@ final class InsightsViewModel {
 
         let previous = SpendingInsights.previousMonth(before: month, calendar: calendar)
         let previousTransactions = repository.transactions(from: previous.start, to: previous.end)
+        let comparison: [BankTransaction]
         if isCurrentMonth {
             let daysSoFar = (calendar.dateComponents([.day], from: month.start, to: calendar.startOfDay(for: now())).day ?? 0) + 1
-            previousTotalMinor = SpendingInsights.netSpendMinor(previousTransactions, firstDays: daysSoFar, of: previous, calendar: calendar)
+            comparison = SpendingInsights.transactions(previousTransactions, firstDays: daysSoFar, of: previous, calendar: calendar)
         } else {
-            previousTotalMinor = SpendingCalculator.netSpendMinor(previousTransactions)
+            comparison = previousTransactions
         }
+        previousTotalMinor = SpendingCalculator.netSpendMinor(comparison)
+        previousByCategory = Dictionary(SpendingInsights.byCategory(comparison).map { ($0.category, $0.amountMinor) },
+                                        uniquingKeysWith: +)
 
         projectedTotalMinor = isCurrentMonth
             ? SpendingInsights.projectedMonthEndMinor(spentMinor: totalMinor, month: month, now: now()) : nil
@@ -96,13 +105,55 @@ final class InsightsViewModel {
 
         // Long enough to see a yearly payment twice.
         let historyStart = calendar.date(byAdding: .day, value: -400, to: now()) ?? now()
-        recurring = RecurringPaymentDetector.detect(in: repository.transactions(from: historyStart, to: now().addingTimeInterval(86_400)),
+        let found = RecurringPaymentDetector.detect(in: repository.transactions(from: historyStart, to: now().addingTimeInterval(86_400)),
                                                     now: now(), calendar: calendar)
+        recurring = found.filter { !settings.hiddenRegularPayments.contains($0.id) }
+        hiddenRecurring = found.filter { settings.hiddenRegularPayments.contains($0.id) }
     }
+
+    /// How much more (positive) or less a category is than over the comparison period. Nil when
+    /// there was nothing in it then, or the difference is under £1.
+    func changeMinor(for spend: CategorySpend) -> Int? {
+        guard let before = previousByCategory[spend.category], before > 0 else { return nil }
+        let change = spend.amountMinor - before
+        return abs(change) < 100 ? nil : change
+    }
+
+    /// "£X a day" for the rest of this month; nil for past months or with nothing left.
+    func dailyAllowanceMinor(for status: BudgetStatus) -> Int? {
+        guard isCurrentMonth else { return nil }
+        return BudgetCalculator.dailyAllowanceMinor(remainingMinor: status.remainingMinor, month: month, now: now(), calendar: calendar)
+    }
+
+    /// Hides a payment that isn't regular or has stopped (shown again with `show`).
+    func hide(_ payment: RecurringPayment) {
+        settings.hiddenRegularPayments.insert(payment.id)
+        settings.renewalReminders.remove(payment.id)
+        reload()
+    }
+
+    func show(_ payment: RecurringPayment) {
+        settings.hiddenRegularPayments.remove(payment.id)
+        reload()
+    }
+
+    var recurringYearlyTotalMinor: Int { RecurringPaymentDetector.yearlyTotalMinor(recurring) }
 
     var recurringMonthlyTotalMinor: Int {
         RecurringPaymentDetector.monthlyTotalMinor(recurring)
     }
+
+    /// Each category's average spending over the last three full months, rounded up to £5: a
+    /// starting point for budgets, worked out on this iPhone.
+    func averageBudgets() -> [SpendCategory: Int] {
+        let thisMonth = SpendingInsights.month(containing: now(), calendar: calendar)
+        var start = thisMonth
+        for _ in 0..<Self.averageBudgetMonths { start = SpendingInsights.previousMonth(before: start, calendar: calendar) }
+        return BudgetCalculator.averageBudgets(from: repository.transactions(from: start.start, to: thisMonth.start),
+                                               before: thisMonth, months: Self.averageBudgetMonths, calendar: calendar)
+    }
+
+    static let averageBudgetMonths = 3
 
     /// Replaces every budget (categories left out have none).
     func setBudgets(_ budgets: [SpendCategory: Int]) {

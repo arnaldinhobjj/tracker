@@ -167,7 +167,13 @@ public enum SpendingInsights {
     /// same stretch of last month).
     public static func netSpendMinor(_ transactions: [BankTransaction], firstDays dayCount: Int, of month: DateInterval,
                                      calendar: Calendar = .current) -> Int {
+        SpendingCalculator.netSpendMinor(self.transactions(transactions, firstDays: dayCount, of: month, calendar: calendar))
+    }
+
+    /// The transactions in the first `dayCount` days of `month`.
+    public static func transactions(_ transactions: [BankTransaction], firstDays dayCount: Int, of month: DateInterval,
+                                    calendar: Calendar = .current) -> [BankTransaction] {
         let end = min(calendar.date(byAdding: .day, value: dayCount, to: month.start) ?? month.end, month.end)
-        return SpendingCalculator.netSpendMinor(transactions.filter { $0.timestamp >= month.start && $0.timestamp < end })
+        return transactions.filter { $0.timestamp >= month.start && $0.timestamp < end }
     }
 }
