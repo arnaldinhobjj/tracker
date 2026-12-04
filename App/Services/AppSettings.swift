@@ -1,3 +1,4 @@
+import AIKit
 import AccountKit
 import CalendarKit
 import Foundation
@@ -65,6 +66,12 @@ final class AppSettings {
         didSet { defaults.set(BudgetCalculator.encode(categoryBudgets), forKey: Keys.budgets) }
     }
 
+    /// The latest monthly review written by DayLedger AI, so it's written once per month. Kept on
+    /// this iPhone, like the budgets.
+    var aiMonthlyReview: MonthlyReview? {
+        didSet { defaults.set(aiMonthlyReview.flatMap { try? JSONEncoder().encode($0) }, forKey: Keys.aiMonthlyReview) }
+    }
+
     /// Ask for Face ID (or the passcode) to open DayLedger. Kept on this iPhone.
     var appLockEnabled: Bool {
         didSet { defaults.set(appLockEnabled, forKey: Keys.appLock) }
@@ -103,6 +110,7 @@ final class AppSettings {
         static let visitSync = "settings.visitSync"
         static let budgets = "settings.categoryBudgets"
         static let appLock = "settings.appLock"
+        static let aiMonthlyReview = "settings.aiMonthlyReview"
         static let budgetAlerts = "settings.budgetAlerts"
         static let budgetAlertsSent = "settings.budgetAlertsSent"
         static let dailySummary = "settings.dailySummary"
@@ -167,6 +175,7 @@ final class AppSettings {
         appLockEnabled = defaults.object(forKey: Keys.appLock) as? Bool ?? false
         budgetAlertsSent = Set(defaults.stringArray(forKey: Keys.budgetAlertsSent) ?? [])
         categoryBudgets = BudgetCalculator.decode(defaults.dictionary(forKey: Keys.budgets) as? [String: Int] ?? [:])
+        aiMonthlyReview = defaults.data(forKey: Keys.aiMonthlyReview).flatMap { try? JSONDecoder().decode(MonthlyReview.self, from: $0) }
         dataRetention = defaults.string(forKey: Keys.retention).flatMap(DataRetention.init(rawValue:)) ?? .forever
         if let raw = defaults.string(forKey: Keys.calendarDestination), let kind = CalendarDestinationKind(rawValue: raw) {
             calendarDestination = kind
@@ -188,6 +197,7 @@ final class AppSettings {
         visitSyncEnabled = false
         dataRetention = .forever
         categoryBudgets = [:]
+        aiMonthlyReview = nil
         dailySummaryEnabled = false
         dailySummaryMinutes = 20 * 60
         budgetAlertsEnabled = false

@@ -5,6 +5,8 @@ import SwiftUI
 /// Insights tab: a month of spending at a glance, and monthly budgets per category.
 struct InsightsView: View {
     @State var model: InsightsViewModel
+    let assistant: SpendingAssistant
+    let environment: AppEnvironment
     @State private var isEditingBudgets = false
 
     var body: some View {
@@ -14,6 +16,8 @@ struct InsightsView: View {
                     monthPicker
                     summary
                 }
+
+                SpendingAISection(assistant: assistant, environment: environment)
 
                 if model.hasTransactions {
                     Section("Spending by day") {
@@ -80,7 +84,7 @@ struct InsightsView: View {
             .navigationTitle("Insights")
             .onAppear { model.reload() }
             .sheet(isPresented: $isEditingBudgets, onDismiss: { model.reload() }) {
-                BudgetEditorView(model: model)
+                BudgetEditorView(model: model, assistant: assistant)
             }
         }
     }

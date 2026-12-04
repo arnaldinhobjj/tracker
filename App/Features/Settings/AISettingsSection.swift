@@ -1,7 +1,8 @@
 import AIKit
 import SwiftUI
 
-/// Opt-in AI suggestions (DayLedger Pro), run on the DayLedger backend.
+/// Opt-in DayLedger AI (DayLedger Pro), run on the DayLedger backend: event suggestions from your
+/// routine (Suggest tab) and questions, a monthly review and suggestions about your spending (Insights).
 struct AISettingsSection: View {
     let environment: AppEnvironment
     @Bindable var settings: AppSettings
@@ -15,17 +16,17 @@ struct AISettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("AI suggestions", isOn: $settings.aiAssistantEnabled)
+            Toggle("DayLedger AI", isOn: $settings.aiAssistantEnabled)
                 .accessibilityIdentifier("aiToggle")
                 .disabled(!isPro && !settings.aiAssistantEnabled)
             if !isPro {
-                Button("AI suggestions need DayLedger Pro") { environment.requestPro() }
+                Button("DayLedger AI needs DayLedger Pro") { environment.requestPro() }
                     .disabled(environment.proAccess == .unavailable)
             }
 
             if settings.aiAssistantEnabled, let provider {
                 LabeledContent("Provider", value: provider.displayName)
-                Button("Preview what would be sent") {
+                Button("Preview what Suggest sends") {
                     Task {
                         let (summary, _) = await assistant.buildSummary()
                         let encoder = JSONEncoder()
@@ -35,9 +36,9 @@ struct AISettingsSection: View {
                 }
             }
         } header: {
-            Text("AI suggestions")
+            Text("DayLedger AI")
         } footer: {
-            Text("Optional, part of DayLedger Pro. When you tap \"Suggest\", an anonymised summary goes through DayLedger's server to Anthropic's Claude: never bank credentials, account details, coordinates, addresses, individual transactions or event titles. DayLedger stores neither the summary nor the answer, only a daily request count. Suggestions are added to your calendar only after you approve them.")
+            Text("Optional, part of DayLedger Pro. Only when you ask (Suggest, or DayLedger AI in Insights), an anonymised summary goes through DayLedger's server to Anthropic's Claude: monthly totals per category, budgets, named places and usual times, or merchant names you choose to sort. Never bank credentials, account details, coordinates, addresses, individual transactions or event titles. DayLedger stores neither the summary nor the answer, only a daily request count. Nothing changes until you approve it.")
         }
         .sheet(isPresented: Binding(get: { previewJSON != nil }, set: { if !$0 { previewJSON = nil } })) {
             NavigationStack {

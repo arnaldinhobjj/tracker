@@ -123,7 +123,7 @@ struct UserFacingError: Equatable, Identifiable {
     static func ai(_ error: AIError) -> UserFacingError {
         switch error {
         case .notEntitled:
-            return UserFacingError(title: String(localized: "Part of DayLedger Pro"), message: String(localized: "AI suggestions need DayLedger Pro and an internet connection."))
+            return UserFacingError(title: String(localized: "Part of DayLedger Pro"), message: String(localized: "DayLedger AI needs DayLedger Pro and an internet connection."))
         case .dailyLimitReached(let message):
             return UserFacingError(title: String(localized: "Daily limit reached"), message: message)
         case .rateLimited:
@@ -131,11 +131,11 @@ struct UserFacingError: Equatable, Identifiable {
         case .overloaded:
             return UserFacingError(title: String(localized: "AI service busy"), message: String(localized: "The provider is overloaded. Try again shortly."), action: .retry)
         case .refused:
-            return UserFacingError(title: String(localized: "No suggestions"), message: String(localized: "The AI declined this request. Nothing was changed."), action: .retry)
+            return UserFacingError(title: String(localized: "No answer"), message: String(localized: "The AI declined this request. Nothing was changed."), action: .retry)
         case .truncated:
             return UserFacingError(title: String(localized: "Response cut off"), message: String(localized: "The AI's answer was incomplete. Try again."), action: .retry)
         case .invalidResponse(let detail):
-            return UserFacingError(title: String(localized: "Couldn't read suggestions"), message: detail, action: .retry)
+            return UserFacingError(title: String(localized: "Couldn't read the AI's answer"), message: detail, action: .retry)
         case .providerError(let status, let message):
             return UserFacingError(title: String(localized: "AI provider error (\(status))"), message: message, action: .retry)
         case .offline:

@@ -1,3 +1,4 @@
+import AIKit
 import AuthenticationServices
 import SwiftUI
 
@@ -7,6 +8,7 @@ struct RootView: View {
     let environment: AppEnvironment
     @State private var today: TodayViewModel
     @State private var insights: InsightsViewModel
+    @State private var spendingAssistant: SpendingAssistant
     @State private var bankModel: BankConnectionViewModel
     @State private var assistant: AssistantViewModel
     @State private var selectedTab = Tab.today
@@ -21,6 +23,12 @@ struct RootView: View {
             sync: environment.transactionSync
         ))
         _insights = State(initialValue: InsightsViewModel(repository: environment.transactionRepository, settings: environment.settings))
+        _spendingAssistant = State(initialValue: SpendingAssistant(
+            repository: environment.transactionRepository,
+            settings: environment.settings,
+            provider: environment.aiProviders.first as? SpendingAIProvider,
+            canUseAI: { [environment] in environment.proAccess == .available }
+        ))
         _bankModel = State(initialValue: BankConnectionViewModel(bank: environment.bankService, sync: environment.transactionSync))
         _assistant = State(initialValue: AssistantViewModel(environment: environment))
     }
@@ -35,7 +43,7 @@ struct RootView: View {
                 .tabItem { Label("Today", systemImage: "sterlingsign.circle") }
                 .tag(Tab.today)
 
-            InsightsView(model: insights)
+            InsightsView(model: insights, assistant: spendingAssistant, environment: environment)
                 .tabItem { Label("Insights", systemImage: "chart.bar.xaxis") }
                 .tag(Tab.insights)
 
@@ -50,6 +58,13 @@ struct RootView: View {
             SettingsView(environment: environment, bankModel: bankModel, assistant: assistant, onDataErased: dataErased)
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(Tab.settings)
+        }
+        .onAppear {
+            spendingAssistant.onTransactionsChanged = { [today, insights, environment] in
+                today.reloadFromCache()
+                insights.reload()
+                Task { await environment.coordinator.request([.widget, .calendar, .cloud]) }
+            }
         }
         // Siri, Shortcuts or a notification asked for a tab.
         .onChange(of: AppNavigation.shared.requestedTab, initial: true) { _, tab in

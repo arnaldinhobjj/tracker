@@ -1,6 +1,11 @@
 // POST /functions/v1/ai-suggest  (requires the user's JWT; DayLedger Pro only)
-// Body: {"summary": <the app's anonymised RoutineSummary>}
-// Returns {"text": "<the model's JSON proposals>"}; the app validates every proposal itself.
+// Body: {"kind"?: "routine" | "question" | "monthlyReview" | "budgets" | "categories", ...}
+//   routine (or no kind, older apps): {"summary": <anonymised RoutineSummary>}
+//   question: {"summary": <anonymised SpendingSummary>, "question": "<at most 300 characters>"}
+//   monthlyReview: {"summary": <SpendingSummary>, "month": "YYYY-MM"}
+//   budgets: {"summary": <SpendingSummary>}
+//   categories: {"merchants": [<at most 40 names>], "categories": [<allowed category names>]}
+// Returns {"text": "<the model's JSON answer>"}; the app validates everything that comes back.
 // Uses DayLedger's Anthropic key (ANTHROPIC_API_KEY), limited per user per day (AI_DAILY_LIMIT).
 // Nothing is stored except the per-day request count.
 // App Attest (APP_ATTEST_MODE): requests carry an assertion over the body from a genuine install.
