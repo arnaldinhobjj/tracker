@@ -87,6 +87,7 @@
 		AE3C980139C46D7D7796051E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 729C82223F0FEA1490B97F2D /* PrivacyInfo.xcprivacy */; };
 		B1FB04B41B437490986CB693 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76DA3A7F1999BD0455A85F96 /* RootView.swift */; };
 		B25756B39C05B190F451D76A /* ExportSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 754860EE8F1DDE91BBEA8D59 /* ExportSettingsSection.swift */; };
+		B37747DCB6CED81815B14FD3 /* RenewalReminderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0A837C8F27275C89CE2950 /* RenewalReminderService.swift */; };
 		BD8D35D938CBA4BB7C994F59 /* LocationLoggingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA204CCFA01BA039DD1254CA /* LocationLoggingService.swift */; };
 		BF36D6DCF6396C0BD0E785C3 /* RecurringPaymentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23BAA82B1C4B4969BD936E1 /* RecurringPaymentsView.swift */; };
 		C0AA6A328635AC345EFE17E3 /* BudgetEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 104D3474E840DB7D7786632B /* BudgetEditorView.swift */; };
@@ -236,6 +237,7 @@
 		BC7855C109CA947560F6C882 /* AccountSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSettingsSection.swift; sourceTree = "<group>"; };
 		BE1BEDC569F2E4EFBAAABAE3 /* WeeklySummaryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklySummaryService.swift; sourceTree = "<group>"; };
 		BEC8D6D1821B63AF7E9889B1 /* BackgroundRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundRefresh.swift; sourceTree = "<group>"; };
+		CD0A837C8F27275C89CE2950 /* RenewalReminderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenewalReminderService.swift; sourceTree = "<group>"; };
 		CEAC528800969BC163066304 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CFDC8C5E949A9E294DE775AC /* PersistenceMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceMigrationTests.swift; sourceTree = "<group>"; };
 		D3BA7A6E88F7C7C0BE02DD6F /* AccountController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountController.swift; sourceTree = "<group>"; };
@@ -460,6 +462,7 @@
 				BA204CCFA01BA039DD1254CA /* LocationLoggingService.swift */,
 				F8C083E84DD4FE311C0D4FCB /* MerchantCategoryRules.swift */,
 				73E8304C94421CBFB0345496 /* MetricsReporter.swift */,
+				CD0A837C8F27275C89CE2950 /* RenewalReminderService.swift */,
 				AF0CDF81ABCF854C2341BC1B /* RetentionService.swift */,
 				930CB5B0944A4F667774EB90 /* SubscriptionManager.swift */,
 				A8C219160CC83242F2ACD80C /* SyncCoordinator.swift */,
@@ -808,6 +811,7 @@
 				71BA8EDB47081E38BEC4DB06 /* PrivacyView.swift in Sources */,
 				02F18B0B4E1D4608995C73EE /* RecoveryKeyViews.swift in Sources */,
 				BF36D6DCF6396C0BD0E785C3 /* RecurringPaymentsView.swift in Sources */,
+				B37747DCB6CED81815B14FD3 /* RenewalReminderService.swift in Sources */,
 				A56EF2B5D1D628F0B84CEF88 /* RetentionService.swift in Sources */,
 				2FC2E2EE5D3E61E5DDE45D93 /* RetentionSettingsSection.swift in Sources */,
 				B1FB04B41B437490986CB693 /* RootView.swift in Sources */,
