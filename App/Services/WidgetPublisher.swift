@@ -20,16 +20,21 @@ final class WidgetPublisher {
         self.reload = reload
     }
 
-    @discardableResult
-    func publish(now: Date = Date()) -> Bool {
-        guard let store else { return false }
+    /// Today's spending as the widget (and Siri, and the daily summary) show it.
+    func snapshot(now: Date = Date()) -> WidgetSnapshot {
         let connections = bank.connections()
-        let snapshot = WidgetSnapshot.make(
+        return WidgetSnapshot.make(
             from: repository.transactions(on: now),
             now: now,
             hasBankConnection: !connections.isEmpty,
             needsReconnect: connections.contains { $0.needsReconnect }
         )
+    }
+
+    @discardableResult
+    func publish(now: Date = Date()) -> Bool {
+        guard let store else { return false }
+        let snapshot = snapshot(now: now)
         if let previous = store.load(), previous.hasSameContent(as: snapshot) {
             return false
         }

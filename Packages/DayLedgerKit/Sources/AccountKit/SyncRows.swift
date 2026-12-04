@@ -31,9 +31,12 @@ public struct TransactionSyncContent: Codable, Equatable, Sendable {
     public var occurredAt: Date
     public var hasTime: Bool
     public var isPending: Bool
+    /// `SpendCategory` raw value the user chose (then `category` is the same); nil when automatic.
+    /// Absent in rows written by earlier versions, and ignored by them.
+    public var userCategory: String?
 
     public init(accountID: String, merchant: String, rawDescription: String, amountMinor: Int, currency: String, direction: String,
-                bankCategory: String, category: String, occurredAt: Date, hasTime: Bool, isPending: Bool) {
+                bankCategory: String, category: String, occurredAt: Date, hasTime: Bool, isPending: Bool, userCategory: String? = nil) {
         self.accountID = accountID
         self.merchant = merchant
         self.rawDescription = rawDescription
@@ -45,6 +48,7 @@ public struct TransactionSyncContent: Codable, Equatable, Sendable {
         self.occurredAt = occurredAt
         self.hasTime = hasTime
         self.isPending = isPending
+        self.userCategory = userCategory
     }
 }
 

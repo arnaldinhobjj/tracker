@@ -25,7 +25,12 @@ public struct BankTransaction: Codable, Hashable, Identifiable, Sendable {
     public var direction: TransactionDirection
     /// The aggregator's own category, e.g. TrueLayer's "PURCHASE" or "TRANSFER".
     public var bankCategory: String
+    /// The category shown and counted: the user's choice when they made one, otherwise the
+    /// automatic one.
     public var category: SpendCategory
+    /// The category the user chose, which bank refreshes don't change. Nil: automatic.
+    /// (Optional, so JSON from earlier versions still decodes.)
+    public var userCategory: SpendCategory?
     public var timestamp: Date
     /// `false` when the bank only supplied a date (settled transactions often have no time).
     public var hasTime: Bool
@@ -43,7 +48,8 @@ public struct BankTransaction: Codable, Hashable, Identifiable, Sendable {
         category: SpendCategory,
         timestamp: Date,
         hasTime: Bool,
-        isPending: Bool
+        isPending: Bool,
+        userCategory: SpendCategory? = nil
     ) {
         self.id = id
         self.accountID = accountID
@@ -53,7 +59,8 @@ public struct BankTransaction: Codable, Hashable, Identifiable, Sendable {
         self.currency = currency
         self.direction = direction
         self.bankCategory = bankCategory
-        self.category = category
+        self.category = userCategory ?? category
+        self.userCategory = userCategory
         self.timestamp = timestamp
         self.hasTime = hasTime
         self.isPending = isPending

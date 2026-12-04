@@ -568,3 +568,19 @@ final class SyncedSettingsRetentionTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(SyncedSettings.self, from: JSONEncoder().encode(settings)), settings)
     }
 }
+
+final class TransactionUserCategoryTests: XCTestCase {
+    func testTheChosenCategoryIsOptionalInTheEncryptedContent() throws {
+        let older = #"{"accountID":"a","merchant":"Tesco","rawDescription":"TESCO","amountMinor":100,"currency":"GBP","direction":"debit","bankCategory":"PURCHASE","category":"groceries","occurredAt":0,"hasTime":true,"isPending":false}"#
+        XCTAssertNil(try JSONDecoder().decode(TransactionSyncContent.self, from: Data(older.utf8)).userCategory,
+                     "Content from earlier versions reads as automatic")
+
+        let content = TransactionSyncContent(accountID: "a", merchant: "Amazon", rawDescription: "AMZN", amountMinor: 2_000, currency: "GBP",
+                                             direction: "debit", bankCategory: "PURCHASE", category: "groceries", occurredAt: Date(timeIntervalSince1970: 0),
+                                             hasTime: true, isPending: false, userCategory: "groceries")
+        let key = SyncKey.generate()
+        let userID = UUID()
+        let row = try TransactionSyncRow(userID: userID, id: "1", content: content).sealing(with: key)
+        XCTAssertEqual(try row.opening(with: key).content?.userCategory, "groceries")
+    }
+}

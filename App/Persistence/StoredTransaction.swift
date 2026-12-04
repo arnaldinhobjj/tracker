@@ -25,6 +25,9 @@ final class StoredTransaction {
     /// True while this row has local changes the cloud doesn't have yet. Kept alongside the dates
     /// so the rows to upload can be fetched with a predicate (SchemaV2).
     var needsCloudPush: Bool = true
+    /// The category the user chose (then `categoryRaw` is the same), kept when the bank sends the
+    /// transaction again. Nil: automatic (SchemaV3).
+    var userCategoryRaw: String?
 
     init(_ transaction: BankTransaction, updatedAt: Date = Date()) {
         id = transaction.id
@@ -36,6 +39,7 @@ final class StoredTransaction {
         directionRaw = transaction.direction.rawValue
         bankCategory = transaction.bankCategory
         categoryRaw = transaction.category.rawValue
+        userCategoryRaw = transaction.userCategory?.rawValue
         timestamp = transaction.timestamp
         hasTime = transaction.hasTime
         isPending = transaction.isPending
@@ -50,6 +54,7 @@ final class StoredTransaction {
         directionRaw = transaction.direction.rawValue
         bankCategory = transaction.bankCategory
         categoryRaw = transaction.category.rawValue
+        userCategoryRaw = transaction.userCategory?.rawValue
         timestamp = transaction.timestamp
         hasTime = transaction.hasTime
         isPending = transaction.isPending
@@ -70,7 +75,8 @@ final class StoredTransaction {
             category: SpendCategory(rawValue: categoryRaw) ?? .other,
             timestamp: timestamp,
             hasTime: hasTime,
-            isPending: isPending
+            isPending: isPending,
+            userCategory: userCategoryRaw.flatMap(SpendCategory.init(rawValue:))
         )
     }
 }

@@ -1,0 +1,151 @@
+import Foundation
+
+/// A payment that repeats on a schedule: a subscription, a membership, a bill.
+public struct RecurringPayment: Hashable, Sendable, Identifiable {
+    public enum Cadence: String, Sendable, Hashable, CaseIterable {
+        case weekly, monthly, yearly
+
+        /// Typical days between payments.
+        var days: Int {
+            switch self {
+            case .weekly: return 7
+            case .monthly: return 30
+            case .yearly: return 365
+            }
+        }
+
+        /// Gaps (in days) that still count as this cadence: banks post a day or two late, and
+        /// months differ in length.
+        var allowedGaps: ClosedRange<Int> {
+            switch self {
+            case .weekly: return 6...8
+            case .monthly: return 26...35
+            case .yearly: return 350...380
+            }
+        }
+
+        /// How many payments are needed before it's called recurring.
+        var minimumOccurrences: Int {
+            switch self {
+            case .weekly: return 3
+            case .monthly, .yearly: return 2
+            }
+        }
+    }
+
+    public var merchant: String
+    public var category: SpendCategory
+    public var cadence: Cadence
+    /// The latest amount (in minor units): what the next payment will most likely be.
+    public var amountMinor: Int
+    public var occurrences: Int
+    public var lastPaid: Date
+    public var nextExpected: Date
+
+    public var id: String { "\(merchant.lowercased())|\(cadence.rawValue)" }
+
+    public init(merchant: String, category: SpendCategory, cadence: Cadence, amountMinor: Int, occurrences: Int,
+                lastPaid: Date, nextExpected: Date) {
+        self.merchant = merchant
+        self.category = category
+        self.cadence = cadence
+        self.amountMinor = amountMinor
+        self.occurrences = occurrences
+        self.lastPaid = lastPaid
+        self.nextExpected = nextExpected
+    }
+
+    /// Roughly what it costs per month, for totals (a yearly £120 is £10, a weekly £5 is £21.67).
+    public var monthlyCostMinor: Int {
+        switch cadence {
+        case .monthly: return amountMinor
+        case .weekly: return Int((Double(amountMinor) * 52 / 12).rounded())
+        case .yearly: return Int((Double(amountMinor) / 12).rounded())
+        }
+    }
+}
+
+/// Finds recurring payments in transaction history: the same merchant charging about the same
+/// amount (within 15%, so price rises still count) at a regular interval.
+public enum RecurringPaymentDetector {
+    /// Amounts within this fraction of each other count as "the same" payment.
+    static let amountTolerance = 0.15
+
+    /// Recurring payments still active at `now` (not overdue by more than half a cycle plus a
+    /// few days), soonest next payment first.
+    public static func detect(in transactions: [BankTransaction], now: Date, calendar: Calendar = .current) -> [RecurringPayment] {
+        let payments = transactions.filter { SpendingCalculator.isSpend($0) && !$0.isPending }
+        let byMerchant = Dictionary(grouping: payments) { merchantKey($0.merchant) }
+
+        var found: [RecurringPayment] = []
+        for (_, merchantPayments) in byMerchant {
+            // A merchant can have more than one plan (e.g. two subscriptions): cluster by amount.
+            for cluster in clusters(merchantPayments.sorted { $0.timestamp < $1.timestamp }) {
+                if let payment = recurring(cluster, now: now, calendar: calendar) {
+                    found.append(payment)
+                }
+            }
+        }
+        return found.sorted { $0.nextExpected != $1.nextExpected ? $0.nextExpected < $1.nextExpected : $0.merchant < $1.merchant }
+    }
+
+    /// "NETFLIX.COM" and "Netflix" are the same merchant.
+    static func merchantKey(_ merchant: String) -> String {
+        let tokens = MerchantNameNormaliser.tokens(merchant)
+        return tokens.isEmpty ? merchant.lowercased() : tokens.joined(separator: " ")
+    }
+
+    /// Groups payments (oldest first) whose amounts are within the tolerance of the group's latest.
+    static func clusters(_ payments: [BankTransaction]) -> [[BankTransaction]] {
+        var groups: [[BankTransaction]] = []
+        for payment in payments {
+            if let index = groups.firstIndex(where: { isSimilar($0.last!.amountMinor, payment.amountMinor) }) {
+                groups[index].append(payment)
+            } else {
+                groups.append([payment])
+            }
+        }
+        return groups
+    }
+
+    static func isSimilar(_ a: Int, _ b: Int) -> Bool {
+        let larger = max(a, b)
+        guard larger > 0 else { return true }
+        return Double(abs(a - b)) / Double(larger) <= amountTolerance
+    }
+
+    /// The cadence that every gap between payments fits, if any. One payment per day at most
+    /// (a merchant charging twice on a day is two purchases, not a schedule).
+    static func recurring(_ payments: [BankTransaction], now: Date, calendar: Calendar) -> RecurringPayment? {
+        var days: [Date] = []
+        for payment in payments {
+            let day = calendar.startOfDay(for: payment.timestamp)
+            if days.last != day { days.append(day) }
+        }
+        guard days.count >= 2, let latest = payments.last, let last = days.last else { return nil }
+        let gaps = zip(days, days.dropFirst()).compactMap { calendar.dateComponents([.day], from: $0, to: $1).day }
+
+        for cadence in RecurringPayment.Cadence.allCases where days.count >= cadence.minimumOccurrences {
+            guard gaps.allSatisfy({ cadence.allowedGaps.contains($0) }) else { continue }
+            let next: Date?
+            switch cadence {
+            case .weekly: next = calendar.date(byAdding: .day, value: 7, to: last)
+            case .monthly: next = calendar.date(byAdding: .month, value: 1, to: last)
+            case .yearly: next = calendar.date(byAdding: .year, value: 1, to: last)
+            }
+            guard let next else { return nil }
+            // Stopped: no payment for well over a cycle.
+            let grace = cadence.days / 2 + 3
+            guard let cutoff = calendar.date(byAdding: .day, value: grace, to: next), now <= cutoff else { return nil }
+            return RecurringPayment(merchant: latest.merchant, category: latest.category, cadence: cadence,
+                                    amountMinor: latest.amountMinor, occurrences: days.count, lastPaid: latest.timestamp,
+                                    nextExpected: next)
+        }
+        return nil
+    }
+
+    /// Total monthly cost of `payments`.
+    public static func monthlyTotalMinor(_ payments: [RecurringPayment]) -> Int {
+        payments.reduce(0) { $0 + $1.monthlyCostMinor }
+    }
+}

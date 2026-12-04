@@ -39,6 +39,58 @@ final class DayLedgerUITests: XCTestCase {
     }
 
     @MainActor
+    func testInsightsShowsTheMonthAndBudgetsCanBeSet() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
+
+        app.tabBars.buttons["Insights"].tap()
+        XCTAssertTrue(app.staticTexts["monthTotal"].waitForExistence(timeout: 5))
+
+        app.buttons["editBudgets"].tap()
+        let coffee = app.textFields["budget.coffee"]
+        XCTAssertTrue(coffee.waitForExistence(timeout: 5))
+        coffee.tap()
+        coffee.typeText("2")
+        app.buttons["saveBudgets"].tap()
+
+        // Today's mock coffee is £3.40, over a £2 budget.
+        let budget = app.descendants(matching: .any)["budgetRow"].firstMatch
+        XCTAssertTrue(budget.waitForExistence(timeout: 5))
+        XCTAssertTrue((budget.value as? String)?.contains("over") == true, "Budget was \(String(describing: budget.value))")
+    }
+
+    @MainActor
+    func testATransactionsCategoryCanBeChanged() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
+
+        let allTransactions = app.buttons["allTransactions"]
+        scroll(app, until: allTransactions)
+        allTransactions.tap()
+        XCTAssertTrue(app.navigationBars["All transactions"].waitForExistence(timeout: 5))
+        // Yesterday's gym payment is only in the history (Today's rows can still be in the tree
+        // behind this screen, so match by content rather than the row identifier).
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'PureGym'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+        row.tap()
+
+        XCTAssertTrue(app.navigationBars["Transaction"].waitForExistence(timeout: 5), app.debugDescription)
+        // A navigation-link picker's row is a cell or a button depending on the iOS version.
+        let category = app.descendants(matching: .any)["transactionCategory"].firstMatch
+        XCTAssertTrue(category.waitForExistence(timeout: 5), app.debugDescription)
+        category.tap()
+        // None of the mock transactions is a bill.
+        let bills = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Bills'")).firstMatch
+        XCTAssertTrue(bills.waitForExistence(timeout: 5), app.debugDescription)
+        bills.tap()
+        XCTAssertTrue(app.buttons["Use the automatic category"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testPlacesTabExplainsLocationIsOff() {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestMockData"]
@@ -68,7 +120,7 @@ final class DayLedgerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
 
         var problems: [String] = []
-        for tab in ["Today", "Places", "Suggest", "Settings"] {
+        for tab in ["Today", "Insights", "Places", "Suggest", "Settings"] {
             let tabButton = app.tabBars.buttons[tab]
             tabButton.tap()
             // Audit the settled screen: during the tab transition content is dimmed, which the

@@ -4,7 +4,10 @@ import UIKit
 
 struct TodayView: View {
     @State var model: TodayViewModel
+    let repository: TransactionRepository
     var connectBank: () -> Void
+    /// A transaction's category was changed (refresh other screens and sync).
+    var onTransactionChanged: @MainActor () -> Void = {}
 
     var body: some View {
         NavigationStack {
@@ -43,13 +46,37 @@ struct TodayView: View {
                                 .foregroundStyle(.secondary)
                         } else {
                             ForEach(model.transactions) { transaction in
-                                TransactionRow(transaction: transaction)
+                                NavigationLink(value: transaction) {
+                                    TransactionRow(transaction: transaction)
+                                }
+                                .accessibilityIdentifier("transactionRow")
                             }
                         }
                     }
                 }
+
+                Section {
+                    // Value-based like the transaction rows: a view-destination link here would sit
+                    // outside the stack's path, and the history's own value links wouldn't push.
+                    NavigationLink(value: TodayDestination.history) {
+                        Label("All transactions", systemImage: "list.bullet.rectangle")
+                    }
+                    .accessibilityIdentifier("allTransactions")
+                }
             }
             .navigationTitle("Today")
+            .navigationDestination(for: TodayDestination.self) { destination in
+                switch destination {
+                case .history:
+                    HistoryView(model: HistoryViewModel(repository: repository))
+                }
+            }
+            .navigationDestination(for: BankTransaction.self) { transaction in
+                TransactionDetailView(model: TransactionDetailModel(transaction: transaction, repository: repository) {
+                    model.reloadFromCache()
+                    onTransactionChanged()
+                })
+            }
             .refreshable { await model.refresh() }
             .task { await model.onAppear() }
             .overlay(alignment: .top) {
@@ -116,4 +143,9 @@ struct ErrorBanner: View {
         .padding(.vertical, 4)
         .accessibilityIdentifier("errorBanner")
     }
+}
+
+/// Screens pushed from Today other than a transaction.
+enum TodayDestination: Hashable {
+    case history
 }

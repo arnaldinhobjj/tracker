@@ -52,6 +52,38 @@ final class PersistenceMigrationTests: XCTestCase {
         XCTAssertTrue(transactions.pendingDeletions().isEmpty, "The new entity exists and is empty")
     }
 
+    func testAStoreWrittenByVersion2MigratesWithAutomaticCategories() throws {
+        let url = try makeStoreURL()
+        do {
+            let v2 = Schema(versionedSchema: SchemaV2.self)
+            let container = try ModelContainer(for: v2, configurations: ModelConfiguration(schema: v2, url: url))
+            let context = ModelContext(container)
+            context.insert(SchemaV2.StoredTransaction(
+                id: "t1", accountID: "a", merchant: "Tesco", rawDescription: "TESCO", amountMinor: 1_287, currency: "GBP",
+                directionRaw: "debit", bankCategory: "PURCHASE", categoryRaw: "groceries", timestamp: Date(), hasTime: true,
+                isPending: false, updatedAt: Date(timeIntervalSince1970: 1_000), cloudSyncedAt: Date(timeIntervalSince1970: 2_000),
+                needsCloudPush: false))
+            context.insert(SchemaV2.StoredVisit(id: "v1", arrival: Date(), departure: nil, latitude: 51.5, longitude: -0.1,
+                                                isNamedPlace: true, isResolved: true, updatedAt: nil, cloudSyncedAt: nil))
+            let deleted = BankTransaction(id: "t0", accountID: "a", merchant: "Pret", rawDescription: "PRET", amountMinor: 500,
+                                          direction: .debit, bankCategory: "PURCHASE", category: .coffee, timestamp: Date(),
+                                          hasTime: true, isPending: true)
+            context.insert(SchemaV2.StoredPendingDeletion(id: "t0", transactionData: try JSONEncoder().encode(deleted), deletedAt: Date()))
+            try context.save()
+        }
+
+        let (container, result) = PersistenceController.open(at: url)
+
+        XCTAssertEqual(result, .opened)
+        let transactions = TransactionRepository(container: container)
+        let migrated = try XCTUnwrap(transactions.transaction(id: "t1"))
+        XCTAssertEqual(migrated.category, .groceries)
+        XCTAssertNil(migrated.userCategory, "Every existing category is automatic")
+        XCTAssertTrue(transactions.cloudDirty().isEmpty, "Upload state carried over")
+        XCTAssertEqual(transactions.pendingDeletions().map(\.transaction.id), ["t0"], "Deletions waiting for the cloud are kept")
+        XCTAssertEqual(VisitRepository(container: container).allVisits().count, 1)
+    }
+
     func testAnUnreadableStoreIsMovedAsideAndReplaced() throws {
         let url = try makeStoreURL()
         let garbage = Data("not a database".utf8)

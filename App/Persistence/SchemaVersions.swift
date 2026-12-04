@@ -84,15 +84,109 @@ enum SchemaV1: VersionedSchema {
 
 /// Sprint 2: `needsCloudPush` on transactions and visits (found with a predicate instead of
 /// loading every row on each sync) and `StoredPendingDeletion` (replaces the list in UserDefaults).
-/// The current models are the top-level types.
+/// Frozen copy of the models as shipped up to and including Sprint 6.
 enum SchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
+    static var models: [any PersistentModel.Type] { [StoredTransaction.self, StoredVisit.self, StoredPendingDeletion.self] }
+
+    @Model
+    final class StoredTransaction {
+        @Attribute(.unique) var id: String
+        var accountID: String
+        var merchant: String
+        var rawDescription: String
+        var amountMinor: Int
+        var currency: String
+        var directionRaw: String
+        var bankCategory: String
+        var categoryRaw: String
+        var timestamp: Date
+        var hasTime: Bool
+        var isPending: Bool
+        var updatedAt: Date
+        var cloudSyncedAt: Date?
+        var needsCloudPush: Bool = true
+
+        init(id: String, accountID: String, merchant: String, rawDescription: String, amountMinor: Int, currency: String,
+             directionRaw: String, bankCategory: String, categoryRaw: String, timestamp: Date, hasTime: Bool, isPending: Bool,
+             updatedAt: Date, cloudSyncedAt: Date?, needsCloudPush: Bool) {
+            self.id = id
+            self.accountID = accountID
+            self.merchant = merchant
+            self.rawDescription = rawDescription
+            self.amountMinor = amountMinor
+            self.currency = currency
+            self.directionRaw = directionRaw
+            self.bankCategory = bankCategory
+            self.categoryRaw = categoryRaw
+            self.timestamp = timestamp
+            self.hasTime = hasTime
+            self.isPending = isPending
+            self.updatedAt = updatedAt
+            self.cloudSyncedAt = cloudSyncedAt
+            self.needsCloudPush = needsCloudPush
+        }
+    }
+
+    @Model
+    final class StoredVisit {
+        @Attribute(.unique) var id: String
+        var arrival: Date
+        var departure: Date?
+        var latitude: Double
+        var longitude: Double
+        var placeName: String?
+        var placeCategory: String?
+        var isNamedPlace: Bool
+        var isResolved: Bool
+        var calendarEventID: String?
+        var calendarContentHash: String?
+        var calendarSyncedAt: Date?
+        var updatedAt: Date?
+        var cloudSyncedAt: Date?
+        var needsCloudPush: Bool = true
+
+        init(id: String, arrival: Date, departure: Date?, latitude: Double, longitude: Double, isNamedPlace: Bool, isResolved: Bool,
+             updatedAt: Date?, cloudSyncedAt: Date?) {
+            self.id = id
+            self.arrival = arrival
+            self.departure = departure
+            self.latitude = latitude
+            self.longitude = longitude
+            self.isNamedPlace = isNamedPlace
+            self.isResolved = isResolved
+            self.updatedAt = updatedAt
+            self.cloudSyncedAt = cloudSyncedAt
+        }
+    }
+
+    @Model
+    final class StoredPendingDeletion {
+        @Attribute(.unique) var id: String
+        var transactionData: Data
+        var deletedAt: Date
+
+        init(id: String, transactionData: Data, deletedAt: Date) {
+            self.id = id
+            self.transactionData = transactionData
+            self.deletedAt = deletedAt
+        }
+    }
+}
+
+/// Feature release: `userCategoryRaw` on transactions (a category the user chose, kept when the
+/// bank sends the transaction again). The current models are the top-level types.
+enum SchemaV3: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(3, 0, 0) }
     static var models: [any PersistentModel.Type] { [StoredTransaction.self, StoredVisit.self, StoredPendingDeletion.self] }
 }
 
 enum DayLedgerMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
-    static var stages: [MigrationStage] { [v1ToV2] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self, SchemaV3.self] }
+    static var stages: [MigrationStage] { [v1ToV2, v2ToV3] }
+
+    /// A new optional column: nothing to fill in (every existing category is automatic).
+    static var v2ToV3: MigrationStage { .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self) }
 
     /// Adds the new columns and entity (lightweight), then sets `needsCloudPush` from what V1 knew:
     /// a row needs uploading when it changed after it last matched the cloud, or never did.
@@ -101,10 +195,10 @@ enum DayLedgerMigrationPlan: SchemaMigrationPlan {
         toVersion: SchemaV2.self,
         willMigrate: nil,
         didMigrate: { context in
-            for transaction in try context.fetch(FetchDescriptor<StoredTransaction>()) {
+            for transaction in try context.fetch(FetchDescriptor<SchemaV2.StoredTransaction>()) {
                 transaction.needsCloudPush = CloudMerge.isDirty(updatedAt: transaction.updatedAt, syncedAt: transaction.cloudSyncedAt)
             }
-            for visit in try context.fetch(FetchDescriptor<StoredVisit>()) {
+            for visit in try context.fetch(FetchDescriptor<SchemaV2.StoredVisit>()) {
                 visit.needsCloudPush = CloudMerge.isDirty(updatedAt: visit.updatedAt, syncedAt: visit.cloudSyncedAt)
             }
             try context.save()

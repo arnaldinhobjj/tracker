@@ -1,0 +1,132 @@
+import SharedModels
+import SwiftUI
+
+/// All transactions, grouped by day, searchable and filterable by category. Tapping one opens it
+/// to change its category (the destination is declared by the navigation stack's root, Today).
+struct HistoryView: View {
+    @State var model: HistoryViewModel
+
+    var body: some View {
+        List {
+            if model.days.isEmpty {
+                ContentUnavailableView {
+                    Label(model.isFiltering ? "No matching transactions" : "No transactions yet",
+                          systemImage: model.isFiltering ? "magnifyingglass" : "list.bullet.rectangle")
+                } description: {
+                    if model.isFiltering {
+                        Text("Try another search or category.")
+                    }
+                }
+            }
+            ForEach(model.days) { day in
+                Section {
+                    ForEach(day.transactions) { transaction in
+                        NavigationLink(value: transaction) {
+                            TransactionRow(transaction: transaction)
+                        }
+                        .accessibilityIdentifier("historyRow")
+                    }
+                } header: {
+                    HStack {
+                        Text(day.day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        Spacer()
+                        Text(MoneyFormatting.string(minorUnits: day.spentMinor))
+                            .monospacedDigit()
+                            .accessibilityLabel(Text("Spent \(MoneyFormatting.string(minorUnits: day.spentMinor))"))
+                    }
+                }
+            }
+            if model.isTruncated {
+                Text("Showing the latest \(HistoryViewModel.limit). Search to find older transactions.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("All transactions")
+        .searchable(text: $model.search, prompt: Text("Merchant or category"))
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Category", selection: $model.category) {
+                        Text("All categories").tag(SpendCategory?.none)
+                        ForEach(SpendCategory.allCases, id: \.self) { category in
+                            Label(category.displayName, systemImage: category.symbolName).tag(Optional(category))
+                        }
+                    }
+                } label: {
+                    Image(systemName: model.category == nil
+                          ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                        .accessibilityLabel(Text("Filter by category"))
+                        .accessibilityValue(Text(model.category?.displayName ?? String(localized: "All categories")))
+                }
+                .accessibilityIdentifier("categoryFilter")
+            }
+        }
+        // Also after coming back from a transaction whose category changed.
+        .onAppear { model.reload() }
+    }
+}
+
+/// A transaction's details, and its category (the user's choice is kept when the bank refreshes).
+struct TransactionDetailView: View {
+    @State var model: TransactionDetailModel
+    @State private var includeSameMerchant = false
+
+    var body: some View {
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(model.transaction.merchant)
+                        .font(.title2.weight(.semibold))
+                    Text(MoneyFormatting.signedString(for: model.transaction))
+                        .font(.title3.monospacedDigit())
+                }
+                .padding(.vertical, 4)
+                .accessibilityElement(children: .combine)
+                LabeledContent("Date", value: dateText)
+                if model.transaction.isPending {
+                    LabeledContent("Status", value: String(localized: "Pending"))
+                }
+                LabeledContent("On your statement", value: model.transaction.rawDescription)
+            }
+
+            Section {
+                Picker("Category", selection: Binding(
+                    get: { model.transaction.category },
+                    set: { model.setCategory($0, includingSameMerchant: includeSameMerchant) }
+                )) {
+                    ForEach(SpendCategory.allCases, id: \.self) { category in
+                        Label(category.displayName, systemImage: category.symbolName).tag(category)
+                    }
+                }
+                .pickerStyle(.navigationLink)
+                .accessibilityIdentifier("transactionCategory")
+                if model.sameMerchantCount > 0 {
+                    Toggle(isOn: $includeSameMerchant) {
+                        Text("Also change \(model.sameMerchantCount) other \(model.transaction.merchant) transactions")
+                    }
+                }
+                if model.isCategoryChosenByUser {
+                    Button("Use the automatic category") {
+                        model.setCategory(nil, includingSameMerchant: includeSameMerchant)
+                    }
+                }
+            } header: {
+                Text("Category")
+            } footer: {
+                Text("Your choice is kept when your bank updates the transaction, and syncs to your other devices if you use cloud sync.")
+            }
+        }
+        .navigationTitle("Transaction")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert(item: $model.error) { error in
+            Alert(title: Text(error.title), message: Text(error.message))
+        }
+    }
+
+    private var dateText: String {
+        model.transaction.hasTime
+            ? model.transaction.timestamp.formatted(date: .long, time: .shortened)
+            : model.transaction.timestamp.formatted(date: .long, time: .omitted)
+    }
+}

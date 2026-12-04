@@ -2,10 +2,11 @@ import AuthenticationServices
 import SwiftUI
 
 struct RootView: View {
-    enum Tab: Hashable { case today, places, suggestions, settings }
+    enum Tab: Hashable { case today, insights, places, suggestions, settings }
 
     let environment: AppEnvironment
     @State private var today: TodayViewModel
+    @State private var insights: InsightsViewModel
     @State private var bankModel: BankConnectionViewModel
     @State private var assistant: AssistantViewModel
     @State private var selectedTab = Tab.today
@@ -19,15 +20,24 @@ struct RootView: View {
             bank: environment.bankService,
             sync: environment.transactionSync
         ))
+        _insights = State(initialValue: InsightsViewModel(repository: environment.transactionRepository, settings: environment.settings))
         _bankModel = State(initialValue: BankConnectionViewModel(bank: environment.bankService, sync: environment.transactionSync))
         _assistant = State(initialValue: AssistantViewModel(environment: environment))
     }
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            TodayView(model: today, connectBank: connectBank)
+            TodayView(model: today, repository: environment.transactionRepository, connectBank: connectBank) {
+                insights.reload()
+                // Categories affect the widget, which visits a payment is matched to, and the account.
+                Task { await environment.coordinator.request([.widget, .calendar, .cloud]) }
+            }
                 .tabItem { Label("Today", systemImage: "sterlingsign.circle") }
                 .tag(Tab.today)
+
+            InsightsView(model: insights)
+                .tabItem { Label("Insights", systemImage: "chart.bar.xaxis") }
+                .tag(Tab.insights)
 
             PlacesView(environment: environment)
                 .tabItem { Label("Places", systemImage: "mappin.and.ellipse") }
@@ -41,6 +51,12 @@ struct RootView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(Tab.settings)
         }
+        // Siri, Shortcuts or a notification asked for a tab.
+        .onChange(of: AppNavigation.shared.requestedTab, initial: true) { _, tab in
+            guard let tab else { return }
+            selectedTab = tab
+            AppNavigation.shared.requestedTab = nil
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task { await today.onAppear() }
@@ -49,9 +65,11 @@ struct RootView: View {
         .onChange(of: environment.cloudSync.lastSync) { _, _ in
             // Pulled changes from another device.
             today.reloadFromCache()
+            insights.reload()
         }
         .onChange(of: bankModel.connections) { _, _ in
             today.reloadFromCache()
+            insights.reload()
             environment.widgetPublisher.publish()
         }
         .alert(item: $bankModel.error) { error in
@@ -69,6 +87,7 @@ struct RootView: View {
     private func dataErased() {
         bankModel.reload()
         today.reloadFromCache()
+        insights.showCurrentMonth()
         selectedTab = .today
     }
 }

@@ -49,7 +49,14 @@ struct TransactionRow: View {
     }
 
     private var subtitle: String {
-        let time = transaction.hasTime ? transaction.timestamp.formatted(date: .omitted, time: .shortened) : String(localized: "Today")
+        let time: String
+        if transaction.hasTime {
+            time = transaction.timestamp.formatted(date: .omitted, time: .shortened)
+        } else if Calendar.current.isDateInToday(transaction.timestamp) {
+            time = String(localized: "Today")
+        } else {
+            time = transaction.timestamp.formatted(.dateTime.day().month())
+        }
         return "\(time) · \(transaction.category.displayName)"
     }
 }

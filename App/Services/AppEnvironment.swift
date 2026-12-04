@@ -42,6 +42,7 @@ final class AppEnvironment {
     let cloudSync: CloudSyncService
     /// Deletes history older than the user's retention period, here and in the account.
     let retention: RetentionService
+    let dailySummary: DailySummaryService
     /// Runs every sync in a fixed order and merges overlapping requests.
     let coordinator: SyncCoordinator
     /// PostgREST / Edge Functions for the signed-in user. Nil without a backend (not configured,
@@ -122,6 +123,8 @@ final class AppEnvironment {
         cloudSync = CloudSyncService(rest: rest, keys: SyncKeyManager(store: syncKeyStore), transactions: transactionRepository,
                                      visits: visitRepository, settings: settings, defaults: defaults)
         retention = RetentionService(settings: settings, transactions: transactionRepository, visits: visitRepository)
+        dailySummary = DailySummaryService(settings: settings, scheduler: SystemNotificationScheduler(),
+                                           snapshot: { [widgetPublisher] in widgetPublisher.snapshot() })
 
         // DayLedger Pro's suggestions run on the backend with DayLedger's own key.
         aiProviders = [
@@ -135,12 +138,14 @@ final class AppEnvironment {
         // remove it from the Keychain.
         try? secureStore.remove(SecureStoreKey.aiAPIKey(provider: "anthropic"))
 
-        coordinator = SyncCoordinator(perform: { [transactionSync, locationLogging, retention, widgetPublisher, calendarSync, subscriptions, cloudSync, account] step in
+        coordinator = SyncCoordinator(perform: { [transactionSync, locationLogging, retention, widgetPublisher, dailySummary, calendarSync, subscriptions, cloudSync, account] step in
             switch step {
             case .bank: _ = await transactionSync.sync()
             case .places: await locationLogging.resolvePending()
             case .retention: retention.applyUnlessManagedByCloudSync()
-            case .widget: widgetPublisher.publish()
+            case .widget:
+                widgetPublisher.publish()
+                await dailySummary.update()
             case .calendar: await calendarSync.sync()
             case .entitlement: if account.isSignedIn { await subscriptions.refreshEntitlement() }
             case .cloud: await cloudSync.sync()

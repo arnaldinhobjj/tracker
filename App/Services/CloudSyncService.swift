@@ -564,7 +564,7 @@ extension TransactionSyncRow {
             accountID: transaction.accountID, merchant: transaction.merchant, rawDescription: transaction.rawDescription,
             amountMinor: transaction.amountMinor, currency: transaction.currency, direction: transaction.direction.rawValue,
             bankCategory: transaction.bankCategory, category: transaction.category.rawValue, occurredAt: transaction.timestamp,
-            hasTime: transaction.hasTime, isPending: transaction.isPending
+            hasTime: transaction.hasTime, isPending: transaction.isPending, userCategory: transaction.userCategory?.rawValue
         ), deletedAt: deletedAt)
     }
 
@@ -575,7 +575,8 @@ extension TransactionSyncRow {
                                amountMinor: content.amountMinor, currency: content.currency,
                                direction: TransactionDirection(rawValue: content.direction) ?? .debit, bankCategory: content.bankCategory,
                                category: SpendCategory(rawValue: content.category) ?? .other, timestamp: content.occurredAt,
-                               hasTime: content.hasTime, isPending: content.isPending)
+                               hasTime: content.hasTime, isPending: content.isPending,
+                               userCategory: content.userCategory.flatMap(SpendCategory.init(rawValue:)))
     }
 }
 
