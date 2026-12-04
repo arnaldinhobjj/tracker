@@ -4,7 +4,9 @@ import {
   type AIConfig,
   ANTHROPIC_URL,
   anthropicRequest,
+  buildTask,
   interpretAnthropicResponse,
+  MAX_MERCHANTS,
   parseSummary,
   stableStringify,
   suggest,
@@ -196,4 +198,127 @@ Deno.test("an unreachable provider is reported as busy", async () => {
     HttpError,
   );
   assertEquals(error.status, 503);
+});
+
+// --- Spending requests -----------------------------------------------------------------------
+
+const spending = {
+  today: "2024-03-06",
+  currency: "GBP",
+  months: [
+    {
+      month: "2024-02",
+      isPartial: false,
+      totalGBP: 812,
+      categories: [{ category: "groceries", amountGBP: 300 }, {
+        category: "eatingOut",
+        amountGBP: 140,
+      }],
+    },
+    {
+      month: "2024-03",
+      isPartial: true,
+      totalGBP: 120,
+      categories: [{ category: "groceries", amountGBP: 70 }],
+    },
+  ],
+  budgets: [{ category: "eatingOut", monthlyGBP: 100 }],
+};
+
+function bodyOf(init: RequestInit) {
+  return JSON.parse(String(init.body));
+}
+
+Deno.test("a question sends the summary and the question, with its own prompt and schema", async () => {
+  const seen: { init?: RequestInit } = {};
+  await suggest(
+    "u",
+    { kind: "question", summary: spending, question: "  How much on eating out last month?  " },
+    config,
+    deps({}, seen),
+  );
+  const sent = bodyOf(seen.init!);
+  assertStringIncludes(sent.system, "money assistant");
+  assertStringIncludes(sent.messages[0].content, "My question: How much on eating out last month?");
+  assertStringIncludes(sent.messages[0].content, '"amountGBP": 140');
+  assertEquals(sent.output_config.format.schema.required, ["answer"]);
+});
+
+Deno.test("spending summaries keep only their known fields", () => {
+  const task = buildTask({
+    kind: "budgets",
+    summary: {
+      ...spending,
+      accountNumber: "12345678",
+      months: [{ ...spending.months[0], iban: "GB00" }],
+    },
+  });
+  assert(!task.user.includes("12345678"));
+  assert(!task.user.includes("GB00"));
+  assertStringIncludes(task.system, "Suggest a monthly budget");
+});
+
+Deno.test("invalid spending requests are refused before anything is counted", async () => {
+  const cases: Record<string, unknown>[] = [
+    { kind: "question", summary: spending },
+    { kind: "question", summary: spending, question: "   " },
+    { kind: "question", summary: spending, question: "x".repeat(301) },
+    { kind: "monthlyReview", summary: spending, month: "2023-12" },
+    { kind: "monthlyReview", summary: spending, month: "March" },
+    {
+      kind: "budgets",
+      summary: { ...spending, months: [{ ...spending.months[0], totalGBP: -1 }] },
+    },
+    { kind: "budgets", summary: { ...spending, months: Array(14).fill(spending.months[0]) } },
+    { kind: "categories", merchants: [], categories: ["groceries"] },
+    {
+      kind: "categories",
+      merchants: Array(MAX_MERCHANTS + 1).fill("Tesco"),
+      categories: ["groceries"],
+    },
+    { kind: "categories", merchants: ["Tesco"], categories: [] },
+    { kind: "chat", prompt: "write me a poem" },
+  ];
+  for (const body of cases) {
+    let counted = false;
+    const error = await assertRejects(
+      () =>
+        suggest(
+          "u",
+          body,
+          config,
+          deps({
+            consumeQuota: () => {
+              counted = true;
+              return Promise.resolve(true);
+            },
+          }),
+        ),
+      HttpError,
+    );
+    assertEquals(error.status, 400, JSON.stringify(body).slice(0, 80));
+    assert(!counted);
+  }
+});
+
+Deno.test("the monthly review names the month; categories are limited to the allowed list", () => {
+  const review = buildTask({ kind: "monthlyReview", summary: spending, month: "2024-02" });
+  assertStringIncludes(review.user, "Review 2024-02.");
+  assertEquals(review.schema.required, ["headline", "points"]);
+
+  const categories = buildTask({
+    kind: "categories",
+    merchants: ["PURE GYM", "Deliveroo"],
+    categories: ["eatingOut", "health"],
+  });
+  const items = (categories.schema as {
+    properties: { suggestions: { items: { properties: { category: { enum: string[] } } } } };
+  }).properties.suggestions.items.properties.category.enum;
+  assertEquals(items, ["eatingOut", "health"]);
+  assertStringIncludes(categories.user, "PURE GYM");
+});
+
+Deno.test("requests without a kind are routine suggestions (older app versions)", () => {
+  assertEquals(buildTask({ summary }).effort, "medium");
+  assertEquals(buildTask({ kind: "routine", summary }).effort, "medium");
 });

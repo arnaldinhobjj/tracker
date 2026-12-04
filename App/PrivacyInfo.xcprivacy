@@ -5,7 +5,9 @@
 	the README ("Privacy and security"). Collected data only exists for users who create an account:
 	  - email address and user ID: the DayLedger account (Supabase Auth)
 	  - purchase history: the DayLedger Pro subscription status
-	  - other financial info: synced transactions (end-to-end encrypted; declared conservatively)
+	  - other financial info: synced transactions (end-to-end encrypted; declared conservatively),
+	    and the anonymised spending summary (monthly totals per category, budgets) or merchant names
+	    the user chooses to send to DayLedger AI (relayed to Anthropic, not stored by DayLedger)
 	  - precise location: synced visits, only with visit sync on (end-to-end encrypted; declared
 	    conservatively)
 	  - coarse location: named places in the anonymised summary sent for AI suggestions (relayed

@@ -4,15 +4,42 @@ import SwiftUI
 /// Monthly limits per category. An empty field means no budget for that category.
 struct BudgetEditorView: View {
     let model: InsightsViewModel
+    /// DayLedger AI, to suggest budgets (only offered when it's available).
+    var assistant: SpendingAssistant?
 
     @Environment(\.dismiss) private var dismiss
     @State private var texts: [SpendCategory: String] = [:]
     @State private var hasLoaded = false
+    /// Why DayLedger AI suggested each budget (shown until the editor closes).
+    @State private var reasons: [SpendCategory: String] = [:]
     @FocusState private var focused: SpendCategory?
 
     var body: some View {
         NavigationStack {
             Form {
+                if let assistant, assistant.isAvailable {
+                    Section {
+                        Button {
+                            Task { await suggest(using: assistant) }
+                        } label: {
+                            HStack {
+                                Label("Suggest budgets from my spending", systemImage: "sparkles")
+                                if assistant.isSuggestingBudgets {
+                                    Spacer()
+                                    ProgressView()
+                                }
+                            }
+                        }
+                        .disabled(!assistant.canSuggestBudgets)
+                        .accessibilityIdentifier("suggestBudgets")
+                    } footer: {
+                        if !reasons.isEmpty {
+                            Text("Suggestions are filled in below. Change any of them, then Save.")
+                        } else if assistant.summary().finishedMonths.isEmpty {
+                            Text("DayLedger AI needs a full month of spending to suggest budgets.")
+                        }
+                    }
+                }
                 Section {
                     ForEach(BudgetCalculator.budgetableCategories, id: \.self) { category in
                         row(for: category)
@@ -20,6 +47,9 @@ struct BudgetEditorView: View {
                 } footer: {
                     Text("Budgets reset at the start of each month and are kept on this iPhone.")
                 }
+            }
+            .alert(item: Binding(get: { assistant?.error }, set: { assistant?.error = $0 })) { error in
+                Alert(title: Text(error.title), message: Text(error.message))
             }
             .navigationTitle("Monthly budgets")
             .navigationBarTitleDisplayMode(.inline)
@@ -57,6 +87,11 @@ struct BudgetEditorView: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(category.displayName)
+                    if let reason = reasons[category], !reason.isEmpty {
+                        Text(reason)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     if isInvalid {
                         Text("Enter an amount in pounds, like 150 or 12.50")
                             .font(.caption)
@@ -66,6 +101,16 @@ struct BudgetEditorView: View {
             } icon: {
                 Image(systemName: category.symbolName)
             }
+        }
+    }
+
+    /// Fills in the suggested budgets (other categories are left as they are). Nothing is saved
+    /// until Save.
+    private func suggest(using assistant: SpendingAssistant) async {
+        let suggestions = await assistant.suggestBudgets()
+        for suggestion in suggestions {
+            texts[suggestion.category] = Self.text(for: suggestion.amountMinor)
+            reasons[suggestion.category] = suggestion.reason
         }
     }
 

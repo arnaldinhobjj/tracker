@@ -1,5 +1,6 @@
 import Foundation
 import Networking
+import SharedModels
 
 /// DayLedger Pro's AI suggestions, through the `ai-suggest` Edge Function. The function holds
 /// DayLedger's Anthropic key, builds the prompt and enforces a daily limit; the app sends only
@@ -25,17 +26,22 @@ public struct BackendAIProvider: AIProvider {
     }
 
     public func proposeEvents(for summary: RoutineSummary, parser: ProposalParser) async throws -> ProposalParseResult {
-        let body = try JSONEncoder().encode(["summary": summary])
+        try parser.parse(try await request(["summary": summary]))
+    }
+
+    /// Sends a request body and returns the model's JSON text.
+    private func request(_ body: some Encodable) async throws -> String {
+        let encoded = try JSONEncoder().encode(body)
         let data: Data
         do {
-            data = try await send(body)
+            data = try await send(encoded)
         } catch let error as NetworkError {
             throw Self.map(error)
         }
         guard let response = try? JSONDecoder().decode(Response.self, from: data) else {
             throw AIError.invalidResponse("Unexpected response from DayLedger's AI service.")
         }
-        return try parser.parse(response.text)
+        return response.text
     }
 
     /// Error bodies are `{"error": "<code>", "message": "<text>"}`.
@@ -59,5 +65,43 @@ public struct BackendAIProvider: AIProvider {
             default: return .network(String(describing: error))
             }
         }
+    }
+}
+
+// MARK: - Spending
+
+extension BackendAIProvider: SpendingAIProvider {
+    struct SummaryRequest: Encodable {
+        let kind: String
+        let summary: SpendingSummary
+        var question: String?
+        var month: String?
+    }
+
+    struct CategoriesRequest: Encodable {
+        let kind = "categories"
+        let merchants: [String]
+        let categories: [String]
+    }
+
+    public func answer(_ question: String, summary: SpendingSummary) async throws -> String {
+        let question = String(question.trimmingCharacters(in: .whitespacesAndNewlines).prefix(SpendingAILimits.maxQuestionLength))
+        return try SpendingAnswerParser.answer(try await request(SummaryRequest(kind: "question", summary: summary, question: question)))
+    }
+
+    public func review(month: String, summary: SpendingSummary) async throws -> MonthlyReview {
+        try SpendingAnswerParser.review(try await request(SummaryRequest(kind: "monthlyReview", summary: summary, month: month)), month: month)
+    }
+
+    public func suggestBudgets(summary: SpendingSummary) async throws -> [BudgetSuggestion] {
+        try SpendingAnswerParser.budgets(try await request(SummaryRequest(kind: "budgets", summary: summary)))
+    }
+
+    public func suggestCategories(for merchants: [String]) async throws -> [CategorySuggestion] {
+        let merchants = Array(merchants.prefix(SpendingAILimits.maxMerchants))
+        guard !merchants.isEmpty else { return [] }
+        let categories = SpendingAnswerParser.sortableCategories.map(\.displayName)
+        let text = try await request(CategoriesRequest(merchants: merchants, categories: categories))
+        return try SpendingAnswerParser.categories(text, merchants: merchants)
     }
 }

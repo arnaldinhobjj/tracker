@@ -141,7 +141,7 @@ Audit + idempotency log of every verified notification (`notification_type`, `su
 | column | type | notes |
 |---|---|---|
 | day | date | UTC day |
-| requests | integer | AI suggestion requests that day |
+| requests | integer | DayLedger AI requests that day (all kinds) |
 
 Service role only (RLS on, no policies, no client grants). Erased with the account (cascade).
 `public.consume_ai_quota(p_user_id uuid, p_limit int) returns boolean` atomically counts one
@@ -215,13 +215,26 @@ Request: `{"grant_type":"authorization_code","code":"..."}` or
   when TrueLayer can't be reached or fails.
 
 ### `POST ai-suggest` (requires user JWT; DayLedger Pro)
-Request: `{"summary": <RoutineSummary>}` (the anonymised summary the app shows in "Preview what
-would be sent"; ≤ 32 KiB). The function keeps only the summary's known fields, with bounded sizes,
-so it can't be used as a general prompt proxy; builds the prompt; and calls Anthropic with
-`ANTHROPIC_API_KEY`. Nothing is stored except the per-day count.
+Request (≤ 32 KiB), by `kind`:
 
-- 200: `{"text": "<the model's JSON: {\"proposals\":[…]}>"}`. The app validates every proposal.
-- 400 `invalid_summary`, 413 `summary_too_large`
+| `kind` | Body | Answer JSON (`text`) |
+| --- | --- | --- |
+| `routine` (or absent: app versions before DayLedger AI for spending) | `{"summary": <RoutineSummary>}` | `{"proposals":[{title,start,durationMinutes,reason,confidence}]}` |
+| `question` | `{"summary": <SpendingSummary>, "question": "<1–300 chars>"}` | `{"answer": "…"}` |
+| `monthlyReview` | `{"summary": <SpendingSummary>, "month": "YYYY-MM"}` (a month in the summary) | `{"headline": "…", "points": ["…"]}` |
+| `budgets` | `{"summary": <SpendingSummary>}` | `{"budgets":[{category, monthlyGBP, reason}]}` |
+| `categories` | `{"merchants": [≤ 40 names], "categories": [≤ 20 allowed names]}` | `{"suggestions":[{merchant, category}]}` (category limited to the allowed names) |
+
+`SpendingSummary` is `{today, currency, months: [≤ 13 {month: "YYYY-MM", isPartial, totalGBP,
+categories: [≤ 20 {category, amountGBP}]}], budgets: [≤ 20 {category, monthlyGBP}]}` (whole
+pounds). The function keeps only each kind's known fields, with bounded sizes, so it can't be used
+as a general prompt proxy; builds that kind's prompt and JSON schema; and calls Anthropic with
+`ANTHROPIC_API_KEY`. Every kind counts against the same daily limit. Nothing is stored except the
+per-day count.
+
+- 200: `{"text": "<the model's JSON, as above>"}`. The app validates everything in it.
+- 400 `invalid_summary` (routine) / `invalid_request` (other kinds, or an unknown `kind`),
+  413 `summary_too_large`
 - 403 `not_entitled` (no active subscription)
 - 429 `daily_limit` (`AI_DAILY_LIMIT` requests per user per UTC day; the request is counted
   before calling Anthropic)

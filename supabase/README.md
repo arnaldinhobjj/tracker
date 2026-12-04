@@ -16,7 +16,7 @@ supabase/
     app-store-notifications/          POST, no JWT: App Store Server Notifications V2
     delete-account/                   POST, user JWT: delete the auth user (cascades)
     truelayer-token/                  POST, anon key: TrueLayer code exchange / refresh with the client secret
-    ai-suggest/                       POST, user JWT + Pro: AI event suggestions (Anthropic), daily limit
+    ai-suggest/                       POST, user JWT + Pro: DayLedger AI (routine, spending questions, review, budgets, categories), daily limit
     app-attest/                       POST, anon key: register an App Attest key (challenge, attestation)
     _shared/                          JWS verification, App Store Server API, status mapping, …
 ```

@@ -196,6 +196,27 @@ export function userMessage(summary: RoutineSummary): string {
 }
 
 export function anthropicRequest(summary: RoutineSummary, config: AIConfig): RequestInit {
+  return taskRequest(routineTask(summary), config);
+}
+
+/** One kind of request: its prompt, the user message and the JSON schema of the answer. */
+export interface AITask {
+  system: string;
+  user: string;
+  schema: Record<string, unknown>;
+  effort: "low" | "medium";
+}
+
+export function routineTask(summary: RoutineSummary): AITask {
+  return {
+    system: SYSTEM_PROMPT,
+    user: userMessage(summary),
+    schema: RESPONSE_SCHEMA,
+    effort: "medium",
+  };
+}
+
+export function taskRequest(task: AITask, config: AIConfig): RequestInit {
   return {
     method: "POST",
     headers: {
@@ -207,9 +228,9 @@ export function anthropicRequest(summary: RoutineSummary, config: AIConfig): Req
     body: JSON.stringify({
       model: config.model,
       max_tokens: 16_000,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: userMessage(summary) }],
-      output_config: { effort: "medium", format: { type: "json_schema", schema: RESPONSE_SCHEMA } },
+      system: task.system,
+      messages: [{ role: "user", content: task.user }],
+      output_config: { effort: task.effort, format: { type: "json_schema", schema: task.schema } },
       // If a safety classifier declines, Anthropic retries on a fallback model in the same call.
       fallbacks: "default",
     }),
@@ -248,6 +269,236 @@ export function interpretAnthropicResponse(status: number, payload: unknown): st
   return text;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Spending: questions, the monthly review, budget suggestions and categories for unsorted
+// merchants. The app sends an anonymised spending summary (whole pounds per category per month,
+// never transactions, accounts or balances) or, for categories, just the merchant names the user
+// has seen and chosen to send. Every field is re-validated here, as for the routine.
+// ---------------------------------------------------------------------------------------------
+
+export type AIKind = "routine" | "question" | "monthlyReview" | "budgets" | "categories";
+
+export interface SpendingSummary {
+  today: string;
+  currency: string;
+  months: {
+    month: string;
+    isPartial: boolean;
+    totalGBP: number;
+    categories: { category: string; amountGBP: number }[];
+  }[];
+  budgets: { category: string; monthlyGBP: number }[];
+}
+
+const MAX_GBP = 10_000_000;
+export const MAX_QUESTION_LENGTH = 300;
+export const MAX_MERCHANTS = 40;
+
+function badField(field: string): never {
+  throw new HttpError(400, "invalid_request", `The request has an invalid ${field}.`);
+}
+
+function bool(value: unknown, field: string): boolean {
+  if (typeof value !== "boolean") badField(field);
+  return value;
+}
+
+function monthKey(value: unknown, field: string): string {
+  const text = str(value, field, 7);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(text)) badField(field);
+  return text;
+}
+
+export function parseSpendingSummary(raw: unknown): SpendingSummary {
+  const s = obj(raw, "summary");
+  return {
+    today: str(s.today, "today", 40),
+    currency: str(s.currency, "currency", 3),
+    months: list(s.months, "months", 13).map((rawMonth) => {
+      const m = obj(rawMonth, "month");
+      return {
+        month: monthKey(m.month, "month"),
+        isPartial: bool(m.isPartial, "isPartial"),
+        totalGBP: int(m.totalGBP, "month total", 0, MAX_GBP),
+        categories: list(m.categories, "categories", 20).map((rawCategory) => {
+          const c = obj(rawCategory, "category");
+          return {
+            category: str(c.category, "category name", 40),
+            amountGBP: int(c.amountGBP, "category amount", 0, MAX_GBP),
+          };
+        }),
+      };
+    }),
+    budgets: list(s.budgets, "budgets", 20).map((rawBudget) => {
+      const b = obj(rawBudget, "budget");
+      return {
+        category: str(b.category, "budget category", 40),
+        monthlyGBP: int(b.monthlyGBP, "budget amount", 0, MAX_GBP),
+      };
+    }),
+  };
+}
+
+const SPENDING_CONTEXT =
+  `You are the money assistant inside DayLedger, a UK personal spending app. \
+You receive an anonymised summary of the user's spending: net spend in whole pounds per category \
+for each month (the current month has "isPartial": true and is only month-to-date), plus any \
+monthly budgets they have set. Transfers between their own accounts and income are not spending \
+and are not included. You cannot see individual transactions, merchants, accounts or balances.
+
+Write in plain, friendly British English, use £ amounts, and keep it short. Only state figures \
+you can work out from the summary; never invent merchants, dates or transactions. You give \
+general information about the user's own spending, not regulated financial advice.`;
+
+export const QUESTION_PROMPT = `${SPENDING_CONTEXT}
+
+Answer the user's question from the summary in at most four sentences. If the summary can't \
+answer it (for example it asks about a specific shop, a single day, or anything other than their \
+spending), say briefly what you can't see and what you can tell them instead.`;
+
+export const REVIEW_PROMPT = `${SPENDING_CONTEXT}
+
+Write a review of the month named in the request, comparing it with the months before it. \
+\`headline\` is one sentence with the month's total and how it compares with their usual month. \
+\`points\` are two to five short sentences: the biggest changes by category (up or down, with \
+amounts), any budget that was exceeded or nearly reached, and one practical, specific suggestion. \
+If there are no earlier months to compare with, say so and describe the month on its own.`;
+
+export const BUDGETS_PROMPT = `${SPENDING_CONTEXT}
+
+Suggest a monthly budget for each category with regular spending, based on the finished months \
+(ignore the partial month). Make each budget realistic: close to their typical month, rounded to \
+a sensible whole number of pounds, slightly below it where spending looks discretionary and has \
+been rising. Leave out categories with little or occasional spending. \`reason\` is one short \
+sentence based on the figures.`;
+
+export const CATEGORIES_PROMPT = `You sort bank transaction merchant names into spending \
+categories for DayLedger, a UK personal spending app. For each merchant name, choose the most \
+likely category from the allowed list. If a name is ambiguous, looks like a person's name, or you \
+don't recognise it, leave it out rather than guess. Use each merchant name exactly as given.`;
+
+const QUESTION_SCHEMA = {
+  type: "object",
+  properties: { answer: { type: "string" } },
+  required: ["answer"],
+  additionalProperties: false,
+};
+
+const REVIEW_SCHEMA = {
+  type: "object",
+  properties: {
+    headline: { type: "string" },
+    points: { type: "array", items: { type: "string" } },
+  },
+  required: ["headline", "points"],
+  additionalProperties: false,
+};
+
+const BUDGETS_SCHEMA = {
+  type: "object",
+  properties: {
+    budgets: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          category: { type: "string" },
+          monthlyGBP: { type: "integer" },
+          reason: { type: "string" },
+        },
+        required: ["category", "monthlyGBP", "reason"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["budgets"],
+  additionalProperties: false,
+};
+
+function categoriesSchema(categories: string[]): Record<string, unknown> {
+  return {
+    type: "object",
+    properties: {
+      suggestions: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            merchant: { type: "string" },
+            category: { type: "string", enum: categories },
+          },
+          required: ["merchant", "category"],
+          additionalProperties: false,
+        },
+      },
+    },
+    required: ["suggestions"],
+    additionalProperties: false,
+  };
+}
+
+function summaryText(summary: SpendingSummary): string {
+  return `My spending summary:\n\n${stableStringify(summary)}`;
+}
+
+/** Validates the request body and builds the task for its kind. Throws 400 for anything else. */
+export function buildTask(body: Record<string, unknown>): AITask {
+  const kind = body.kind ?? "routine";
+  switch (kind) {
+    case "routine":
+      return routineTask(parseSummary(body));
+    case "question": {
+      const summary = parseSpendingSummary(body.summary);
+      const question = str(body.question, "question", MAX_QUESTION_LENGTH).trim();
+      if (!question) badField("question");
+      return {
+        system: QUESTION_PROMPT,
+        user: `${summaryText(summary)}\n\nMy question: ${question}`,
+        schema: QUESTION_SCHEMA,
+        effort: "low",
+      };
+    }
+    case "monthlyReview": {
+      const summary = parseSpendingSummary(body.summary);
+      const month = monthKey(body.month, "month");
+      if (!summary.months.some((m) => m.month === month)) badField("month");
+      return {
+        system: REVIEW_PROMPT,
+        user: `${summaryText(summary)}\n\nReview ${month}.`,
+        schema: REVIEW_SCHEMA,
+        effort: "low",
+      };
+    }
+    case "budgets": {
+      const summary = parseSpendingSummary(body.summary);
+      return {
+        system: BUDGETS_PROMPT,
+        user: `${summaryText(summary)}\n\nSuggest monthly budgets.`,
+        schema: BUDGETS_SCHEMA,
+        effort: "low",
+      };
+    }
+    case "categories": {
+      const merchants = list(body.merchants, "merchants", MAX_MERCHANTS)
+        .map((m) => str(m, "merchant", 80));
+      const categories = list(body.categories, "categories", 20)
+        .map((c) => str(c, "category", 40));
+      if (merchants.length === 0) badField("merchants");
+      if (categories.length === 0) badField("categories");
+      return {
+        system: CATEGORIES_PROMPT,
+        user: `Allowed categories: ${categories.join(", ")}\n\nMerchant names:\n${
+          stableStringify(merchants)
+        }`,
+        schema: categoriesSchema(categories),
+        effort: "low",
+      };
+    }
+    default:
+      badField("kind");
+  }
+}
+
 export interface SuggestDeps {
   isEntitled(userId: string): Promise<boolean>;
   /** Counts one request for today; false when the daily limit is already reached. */
@@ -262,21 +513,22 @@ export async function suggest(
   config: AIConfig,
   deps: SuggestDeps,
 ): Promise<string> {
-  const summary = parseSummary(body);
+  // Validated before anything is counted or sent.
+  const task = buildTask(body);
   if (!(await deps.isEntitled(userId))) {
-    throw new HttpError(403, "not_entitled", "AI suggestions are part of DayLedger Pro.");
+    throw new HttpError(403, "not_entitled", "DayLedger AI is part of DayLedger Pro.");
   }
   if (!(await deps.consumeQuota(userId, config.dailyLimit))) {
     throw new HttpError(
       429,
       "daily_limit",
-      `You've reached today's limit of ${config.dailyLimit} suggestion requests. Try again tomorrow.`,
+      `You've reached today's limit of ${config.dailyLimit} AI requests. Try again tomorrow.`,
     );
   }
   let response: Response;
   try {
     response = await deps.fetch(ANTHROPIC_URL, {
-      ...anthropicRequest(summary, config),
+      ...taskRequest(task, config),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
   } catch {
