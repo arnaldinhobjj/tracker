@@ -461,7 +461,7 @@ final class AverageBudgetTests: XCTestCase {
             tx(20_000, day(2, 10), .groceries),
             tx(25_000, day(3, 10), .groceries),
             tx(30_100, day(4, 10), .groceries),
-            tx(1_000, day(4, 12), .groceries, direction: .credit, bankCategory: "REFUND"),
+            tx(1_000, day(4, 12), .groceries, direction: .credit),  // A refund (a credit on a purchase).
             tx(3_000, day(3, 5), .coffee),               // Only in one month, still averaged over three.
             tx(500_000, day(4, 1), .income, direction: .credit, bankCategory: "CREDIT"),
             tx(50_000, day(4, 2), .transfer, bankCategory: "TRANSFER"),
