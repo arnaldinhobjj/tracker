@@ -40,11 +40,56 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var latest: [Item]
     public var hasBankConnection: Bool
     public var needsReconnect: Bool
+    /// This month's budgets and what's been spent against them, for Siri. Nil without budgets
+    /// (and in snapshots written by versions before budgets were included).
+    public var budgets: Budgets?
+
+    /// Budgets as they stood when the snapshot was written.
+    public struct Budgets: Codable, Equatable, Sendable {
+        public struct Entry: Codable, Equatable, Sendable {
+            /// `SpendCategory` raw value (kept as text so a newer category doesn't stop an older
+            /// app reading the file).
+            public var category: String
+            public var limitMinor: Int
+            public var spentMinor: Int
+
+            public init(category: String, limitMinor: Int, spentMinor: Int) {
+                self.category = category
+                self.limitMinor = limitMinor
+                self.spentMinor = spentMinor
+            }
+        }
+
+        /// Start of the month the figures are for.
+        public var month: Date
+        public var entries: [Entry]
+
+        public init(month: Date, entries: [Entry]) {
+            self.month = month
+            self.entries = entries
+        }
+
+        public init?(month: Date, statuses: [BudgetStatus]) {
+            guard !statuses.isEmpty else { return nil }
+            self.init(month: month, entries: statuses.map {
+                Entry(category: $0.category.rawValue, limitMinor: $0.limitMinor, spentMinor: $0.spentMinor)
+            })
+        }
+
+        /// The budgets as statuses (any category this version doesn't know is left out).
+        public var statuses: [BudgetStatus] {
+            entries.compactMap { entry in
+                SpendCategory(rawValue: entry.category).map {
+                    BudgetStatus(category: $0, limitMinor: entry.limitMinor, spentMinor: entry.spentMinor)
+                }
+            }
+        }
+    }
 
     public static let maxItems = 3
 
     public init(day: Date, generatedAt: Date, totalSpentMinor: Int, currency: String = "GBP", transactionCount: Int,
-                latest: [Item], hasBankConnection: Bool, needsReconnect: Bool) {
+                latest: [Item], hasBankConnection: Bool, needsReconnect: Bool, budgets: Budgets? = nil) {
         self.day = day
         self.generatedAt = generatedAt
         self.totalSpentMinor = totalSpentMinor
@@ -53,11 +98,12 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         self.latest = latest
         self.hasBankConnection = hasBankConnection
         self.needsReconnect = needsReconnect
+        self.budgets = budgets
     }
 
     /// Builds a snapshot for the day containing `now`.
     public static func make(from transactions: [BankTransaction], now: Date, calendar: Calendar = .current,
-                            hasBankConnection: Bool, needsReconnect: Bool) -> WidgetSnapshot {
+                            hasBankConnection: Bool, needsReconnect: Bool, budgets: Budgets? = nil) -> WidgetSnapshot {
         let today = SpendingCalculator.transactions(transactions, on: now, calendar: calendar)
         let items = today.prefix(maxItems).map { transaction in
             Item(
@@ -79,7 +125,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
             transactionCount: today.count,
             latest: Array(items),
             hasBankConnection: hasBankConnection,
-            needsReconnect: needsReconnect
+            needsReconnect: needsReconnect,
+            budgets: budgets
         )
     }
 
@@ -93,6 +140,15 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         empty.transactionCount = 0
         empty.latest = []
         return empty
+    }
+
+    /// Whether the widget would look the same: everything but `generatedAt` and the budgets
+    /// (which only Siri reads, so a change there is saved without reloading the widget).
+    public func widgetLooksTheSame(as other: WidgetSnapshot) -> Bool {
+        var a = self, b = other
+        a.budgets = nil
+        b.budgets = nil
+        return a.hasSameContent(as: b)
     }
 
     /// Ignores `generatedAt`, so rewriting identical data doesn't trigger a widget reload.

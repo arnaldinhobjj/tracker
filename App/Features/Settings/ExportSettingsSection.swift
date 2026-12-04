@@ -7,24 +7,37 @@ import UniformTypeIdentifiers
 struct ExportSettingsSection: View {
     let environment: AppEnvironment
 
+    @State private var period: ExportPeriod = .everything
     @State private var document: CSVDocument?
     @State private var filename = ""
     @State private var result: UserFacingError?
 
     var body: some View {
         Section {
+            Picker("Period", selection: $period) {
+                ForEach(ExportPeriod.allCases, id: \.self) { period in
+                    Text(period.title).tag(period)
+                }
+            }
+            .accessibilityIdentifier("exportPeriod")
             Button("Export transactions (CSV)", systemImage: "square.and.arrow.up") {
-                export(name: "transactions", csv: CSVExport.transactions(environment.transactionRepository.allStored().map(\.domain)))
+                let interval = period.interval(now: Date())
+                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                    .filter { ExportPeriod.includes($0.timestamp, in: interval) }
+                export(name: "transactions", csv: CSVExport.transactions(transactions))
             }
             .accessibilityIdentifier("exportTransactions")
             Button("Export visits (CSV)", systemImage: "square.and.arrow.up") {
-                export(name: "visits", csv: CSVExport.visits(environment.visitRepository.allVisits().map(\.domain)))
+                let interval = period.interval(now: Date())
+                let visits = environment.visitRepository.allVisits().map(\.domain)
+                    .filter { ExportPeriod.includes($0.arrival, in: interval) }
+                export(name: "visits", csv: CSVExport.visits(visits))
             }
             .accessibilityIdentifier("exportVisits")
         } header: {
             Text("Export")
         } footer: {
-            Text("Everything stored on this iPhone, as a spreadsheet file. The file isn't encrypted: keep it somewhere safe.")
+            Text("What's stored on this iPhone for the period you choose, as a spreadsheet file. The file isn't encrypted: keep it somewhere safe.")
         }
         .fileExporter(isPresented: Binding(get: { document != nil }, set: { if !$0 { document = nil } }),
                       document: document, contentType: .commaSeparatedText, defaultFilename: filename) { outcome in
@@ -41,6 +54,39 @@ struct ExportSettingsSection: View {
     private func export(name: String, csv: String) {
         filename = CSVDocument.filename(name, on: Date())
         document = CSVDocument(text: csv)
+    }
+}
+
+/// Which part of the history to export.
+enum ExportPeriod: CaseIterable, Hashable {
+    case thisMonth, lastMonth, last12Months, everything
+
+    var title: String {
+        switch self {
+        case .thisMonth: String(localized: "This month")
+        case .lastMonth: String(localized: "Last month")
+        case .last12Months: String(localized: "Last 12 months")
+        case .everything: String(localized: "Everything")
+        }
+    }
+
+    /// Nil for everything. "Last 12 months" is the current month and the 11 before it.
+    func interval(now: Date, calendar: Calendar = .current) -> DateInterval? {
+        let current = SpendingInsights.month(containing: now, calendar: calendar)
+        switch self {
+        case .thisMonth: return current
+        case .lastMonth: return SpendingInsights.previousMonth(before: current, calendar: calendar)
+        case .last12Months:
+            let start = calendar.date(byAdding: .month, value: -11, to: current.start) ?? current.start
+            return DateInterval(start: start, end: current.end)
+        case .everything: return nil
+        }
+    }
+
+    /// Start included, end not (a payment at midnight on the 1st is in the new month).
+    static func includes(_ date: Date, in interval: DateInterval?) -> Bool {
+        guard let interval else { return true }
+        return date >= interval.start && date < interval.end
     }
 }
 

@@ -64,6 +64,15 @@ public struct RecurringPayment: Hashable, Sendable, Identifiable {
         return amountMinor - previousAmountMinor
     }
 
+    /// What it costs over a year: 12 monthly payments, 52 weekly ones or the yearly one.
+    public var yearlyCostMinor: Int {
+        switch cadence {
+        case .monthly: return amountMinor * 12
+        case .weekly: return amountMinor * 52
+        case .yearly: return amountMinor
+        }
+    }
+
     /// Roughly what it costs per month, for totals (a yearly £120 is £10, a weekly £5 is £21.67).
     public var monthlyCostMinor: Int {
         switch cadence {
@@ -169,5 +178,16 @@ public enum RecurringPaymentDetector {
     /// Total monthly cost of `payments`.
     public static func monthlyTotalMinor(_ payments: [RecurringPayment]) -> Int {
         payments.reduce(0) { $0 + $1.monthlyCostMinor }
+    }
+
+    public static func yearlyTotalMinor(_ payments: [RecurringPayment]) -> Int {
+        payments.reduce(0) { $0 + $1.yearlyCostMinor }
+    }
+
+    /// What each category's regular payments cost a year, most expensive first.
+    public static func yearlyByCategory(_ payments: [RecurringPayment]) -> [CategorySpend] {
+        Dictionary(payments.map { ($0.category, $0.yearlyCostMinor) }, uniquingKeysWith: +)
+            .map { CategorySpend(category: $0.key, amountMinor: $0.value) }
+            .sorted { $0.amountMinor != $1.amountMinor ? $0.amountMinor > $1.amountMinor : $0.category.rawValue < $1.category.rawValue }
     }
 }

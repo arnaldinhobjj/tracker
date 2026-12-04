@@ -75,10 +75,12 @@ struct DataEraser {
         for key in environment.defaults.dictionaryRepresentation().keys {
             environment.defaults.removeObject(forKey: key)
         }
+        environment.renewalReminders.cancelAll()
         environment.settings.resetToDefaults()
         // The summaries are now off: remove the ones already scheduled.
         await environment.dailySummary.update()
         await environment.weeklySummary.update()
+        await environment.renewalReminders.update()
 
         // 6. The account no longer exists: forget it on this device, including its end-to-end
         //    sync key (removed from iCloud Keychain, so from the user's other devices too).
@@ -130,10 +132,12 @@ struct DataEraser {
         for key in defaults.dictionaryRepresentation().keys {
             defaults.removeObject(forKey: key)
         }
+        environment.renewalReminders.cancelAll()
         environment.settings.resetToDefaults()
         // The summaries are now off: remove the ones already scheduled.
         await environment.dailySummary.update()
         await environment.weeklySummary.update()
+        await environment.renewalReminders.update()
         return true
     }
 }

@@ -10,13 +10,16 @@ final class WidgetPublisher {
     private let store: WidgetSnapshotStore?
     private let repository: TransactionRepository
     private let bank: BankService
+    private let budgets: () -> [SpendCategory: Int]
     private let reload: () -> Void
 
     init(store: WidgetSnapshotStore?, repository: TransactionRepository, bank: BankService,
+         budgets: @escaping () -> [SpendCategory: Int] = { [:] },
          reload: @escaping () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.widgetKind) }) {
         self.store = store
         self.repository = repository
         self.bank = bank
+        self.budgets = budgets
         self.reload = reload
     }
 
@@ -27,19 +30,32 @@ final class WidgetPublisher {
             from: repository.transactions(on: now),
             now: now,
             hasBankConnection: !connections.isEmpty,
-            needsReconnect: connections.contains { $0.needsReconnect }
+            needsReconnect: connections.contains { $0.needsReconnect },
+            budgets: budgetSnapshot(now: now)
         )
+    }
+
+    /// This month's budgets and spending against them, for Siri's "budget left".
+    private func budgetSnapshot(now: Date) -> WidgetSnapshot.Budgets? {
+        let limits = budgets()
+        guard !limits.isEmpty else { return nil }
+        let month = SpendingInsights.month(containing: now)
+        let spending = SpendingInsights.byCategory(repository.transactions(from: month.start, to: month.end))
+        return WidgetSnapshot.Budgets(month: month.start, statuses: BudgetCalculator.statuses(budgets: limits, spending: spending))
     }
 
     @discardableResult
     func publish(now: Date = Date()) -> Bool {
         guard let store else { return false }
         let snapshot = snapshot(now: now)
-        if let previous = store.load(), previous.hasSameContent(as: snapshot) {
+        let previous = store.load()
+        if let previous, previous.hasSameContent(as: snapshot) {
             return false
         }
         do {
             try store.save(snapshot)
+            // Only the budgets changed: Siri reads the file, the widget needn't reload.
+            if let previous, previous.widgetLooksTheSame(as: snapshot) { return false }
             reload()
             return true
         } catch {

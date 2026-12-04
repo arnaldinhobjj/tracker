@@ -20,7 +20,9 @@ struct RootView: View {
         _today = State(initialValue: TodayViewModel(
             repository: environment.transactionRepository,
             bank: environment.bankService,
-            sync: environment.transactionSync
+            sync: environment.transactionSync,
+            hiddenRegularPayments: { [settings = environment.settings] in settings.hiddenRegularPayments },
+            budgets: { [settings = environment.settings] in settings.categoryBudgets }
         ))
         _insights = State(initialValue: InsightsViewModel(repository: environment.transactionRepository, settings: environment.settings))
         _spendingAssistant = State(initialValue: SpendingAssistant(

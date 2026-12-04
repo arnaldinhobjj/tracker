@@ -1,32 +1,103 @@
 import SharedModels
 import SwiftUI
 
-/// Subscriptions and other payments that repeat, with what they cost a month.
+/// Subscriptions and other payments that repeat: what they cost a month and a year, a reminder
+/// the day before any of them, and hiding ones that aren't regular (or have stopped).
 struct RecurringPaymentsView: View {
-    let payments: [RecurringPayment]
-    let monthlyTotalMinor: Int
+    let model: InsightsViewModel
+    let reminders: RenewalReminderService
+    @State private var reminderRefused = false
 
     var body: some View {
         List {
             Section {
-                LabeledContent("Per month, about", value: MoneyFormatting.string(minorUnits: monthlyTotalMinor))
-                LabeledContent("Per year, about", value: MoneyFormatting.string(minorUnits: monthlyTotalMinor * 12))
+                LabeledContent("Per month, about", value: MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor))
+                LabeledContent("Per year", value: MoneyFormatting.string(minorUnits: model.recurringYearlyTotalMinor))
+                    .accessibilityIdentifier("recurringYearlyTotal")
             } footer: {
-                Text("Worked out on this iPhone from payments to the same merchant, of about the same amount, at a regular interval. Weekly and yearly payments are converted to a monthly cost.")
+                Text("Worked out on this iPhone from payments to the same merchant, of about the same amount, at a regular interval.")
             }
 
-            Section("Next payment first") {
-                ForEach(payments) { payment in
-                    RecurringPaymentRow(payment: payment)
+            let byCategory = RecurringPaymentDetector.yearlyByCategory(model.recurring)
+            if byCategory.count > 1 {
+                Section("A year, by category") {
+                    ForEach(byCategory) { spend in
+                        LabeledContent {
+                            Text(MoneyFormatting.string(minorUnits: spend.amountMinor)).monospacedDigit()
+                        } label: {
+                            Label(spend.category.displayName, systemImage: spend.category.symbolName)
+                        }
+                    }
+                }
+            }
+
+            Section {
+                ForEach(model.recurring) { payment in
+                    RecurringPaymentRow(payment: payment, showsYearlyCost: true,
+                                        hasReminder: reminders.isOn(for: payment))
+                        .swipeActions(edge: .trailing) {
+                            Button("Hide", systemImage: "eye.slash") { hide(payment) }
+                                .tint(.gray)
+                        }
+                        .swipeActions(edge: .leading) {
+                            reminderButton(for: payment)
+                        }
+                        .contextMenu {
+                            reminderButton(for: payment)
+                            Button("Hide", systemImage: "eye.slash") { hide(payment) }
+                        }
+                }
+            } header: {
+                Text("Next payment first")
+            } footer: {
+                if reminderRefused {
+                    Text("Notifications are off for DayLedger. Turn them on in the Settings app → DayLedger → Notifications.")
+                } else {
+                    Text("Swipe right for a reminder the day before a payment, or left to hide one that isn't regular or has stopped.")
+                }
+            }
+
+            if !model.hiddenRecurring.isEmpty {
+                Section("Hidden") {
+                    ForEach(model.hiddenRecurring) { payment in
+                        HStack {
+                            Text(payment.merchant)
+                            Spacer()
+                            Button("Show") { model.show(payment) }
+                                .buttonStyle(.borderless)
+                        }
+                        .accessibilityIdentifier("hiddenRecurringPayment")
+                    }
                 }
             }
         }
         .navigationTitle("Regular payments")
     }
+
+    @ViewBuilder
+    private func reminderButton(for payment: RecurringPayment) -> some View {
+        let isOn = reminders.isOn(for: payment)
+        Button(isOn ? "No reminder" : "Remind me", systemImage: isOn ? "bell.slash" : "bell") {
+            Task {
+                let result = await reminders.setReminder(!isOn, for: payment)
+                reminderRefused = !isOn && !result
+            }
+        }
+        .tint(.indigo)
+    }
+
+    private func hide(_ payment: RecurringPayment) {
+        if reminders.isOn(for: payment) {
+            Task { await reminders.setReminder(false, for: payment) }
+        }
+        model.hide(payment)
+    }
 }
 
 struct RecurringPaymentRow: View {
     let payment: RecurringPayment
+    var showsYearlyCost = false
+    var hasReminder = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -38,8 +109,20 @@ struct RecurringPaymentRow: View {
                 Text("\(cadenceText) · next \(payment.nextExpected.formatted(.dateTime.day().month()))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if showsYearlyCost && payment.cadence != .yearly {
+                    Text("\(MoneyFormatting.string(minorUnits: payment.yearlyCostMinor)) a year")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 8)
+            if hasReminder {
+                Image(systemName: "bell.fill")
+                    .font(.caption)
+                    .foregroundStyle(.indigo)
+                    .accessibilityLabel("Reminder on")
+                    .accessibilityIdentifier("renewalReminderOn")
+            }
             VStack(alignment: .trailing, spacing: 2) {
                 Text(MoneyFormatting.string(minorUnits: payment.amountMinor))
                     .monospacedDigit()

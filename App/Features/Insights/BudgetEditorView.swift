@@ -13,6 +13,9 @@ struct BudgetEditorView: View {
     /// Why DayLedger AI suggested each budget (shown until the editor closes).
     @State private var reasons: [SpendCategory: String] = [:]
     @FocusState private var focused: SpendCategory?
+    /// Each category's recent average, worked out when the editor opens.
+    @State private var averages: [SpendCategory: Int] = [:]
+    @State private var filledFromAverage = false
 
     var body: some View {
         NavigationStack {
@@ -37,6 +40,22 @@ struct BudgetEditorView: View {
                             Text("Suggestions are filled in below. Change any of them, then Save.")
                         } else if assistant.summary().finishedMonths.isEmpty {
                             Text("DayLedger AI needs a full month of spending to suggest budgets.")
+                        }
+                    }
+                }
+                if !averages.isEmpty {
+                    Section {
+                        Button {
+                            fillFromAverages()
+                        } label: {
+                            Label("Fill in from my average spending", systemImage: "equal.circle")
+                        }
+                        .accessibilityIdentifier("fillBudgetsFromAverage")
+                    } footer: {
+                        if filledFromAverage {
+                            Text("Each category's average over the last \(InsightsViewModel.averageBudgetMonths) full months, rounded up to £5. Change any of them, then Save.")
+                        } else {
+                            Text("Uses each category's average over the last \(InsightsViewModel.averageBudgetMonths) full months. Worked out on this iPhone.")
                         }
                     }
                 }
@@ -69,6 +88,7 @@ struct BudgetEditorView: View {
                 for (category, amount) in model.settings.categoryBudgets {
                     texts[category] = Self.text(for: amount)
                 }
+                averages = model.averageBudgets()
             }
         }
     }
@@ -112,6 +132,16 @@ struct BudgetEditorView: View {
             texts[suggestion.category] = Self.text(for: suggestion.amountMinor)
             reasons[suggestion.category] = suggestion.reason
         }
+    }
+
+    /// Fills in each category that has an average (others are left as they are). Nothing is
+    /// saved until Save.
+    private func fillFromAverages() {
+        for (category, amount) in averages {
+            texts[category] = Self.text(for: amount)
+            reasons[category] = nil
+        }
+        filledFromAverage = true
     }
 
     private func isInvalid(_ text: String?) -> Bool {
