@@ -44,8 +44,8 @@ final class TransactionRepository {
     /// Upserts fetched transactions. Pending transactions for refreshed accounts are replaced
     /// wholesale, because banks drop a pending item (and issue a new ID) when it settles.
     func apply(_ fetched: [BankTransaction], refreshedAccountIDs: Set<String>, now: Date = Date()) throws {
-        // Categories the user chose for pending payments, so the settled payment (a new ID) keeps it.
-        var chosenForPending: [PendingKey: SpendCategory] = [:]
+        // What the user changed on pending payments, so the settled payment (a new ID) keeps it.
+        var editsForPending: [PendingKey: UserEdits] = [:]
         if !refreshedAccountIDs.isEmpty {
             let accountIDs = Array(refreshedAccountIDs)
             let stalePending = FetchDescriptor<StoredTransaction>(
@@ -53,8 +53,9 @@ final class TransactionRepository {
             )
             var removed: [BankTransaction] = []
             for item in try context.fetch(stalePending) {
-                if let chosen = item.userCategoryRaw.flatMap(SpendCategory.init(rawValue:)) {
-                    chosenForPending[PendingKey(item.domain)] = chosen
+                let edits = UserEdits(item)
+                if !edits.isEmpty {
+                    editsForPending[PendingKey(item.domain)] = edits
                 }
                 removed.append(item.domain)
                 context.delete(item)
@@ -69,23 +70,41 @@ final class TransactionRepository {
 
         for var transaction in fetched {
             if let stored = byID[transaction.id] {
-                // The bank doesn't know about a category the user chose: keep it.
-                if let chosen = stored.userCategoryRaw.flatMap(SpendCategory.init(rawValue:)) {
-                    transaction.userCategory = chosen
-                    transaction.category = chosen
-                }
+                // The bank doesn't know about the user's category, note or exclusion: keep them.
+                UserEdits(stored).apply(to: &transaction)
                 stored.update(from: transaction, at: now)
             } else {
-                if let chosen = chosenForPending[PendingKey(transaction)] {
-                    transaction.userCategory = chosen
-                    transaction.category = chosen
-                }
+                editsForPending[PendingKey(transaction)]?.apply(to: &transaction)
                 let stored = StoredTransaction(transaction, updatedAt: now)
                 context.insert(stored)
                 byID[transaction.id] = stored
             }
         }
         try context.save()
+    }
+
+    /// What the user changed on a transaction that the bank doesn't know about.
+    private struct UserEdits {
+        var category: SpendCategory?
+        var note: String?
+        var isExcludedFromSpending: Bool
+
+        init(_ stored: StoredTransaction) {
+            category = stored.userCategoryRaw.flatMap(SpendCategory.init(rawValue:))
+            note = stored.note
+            isExcludedFromSpending = stored.isExcludedFromSpending
+        }
+
+        var isEmpty: Bool { category == nil && note == nil && !isExcludedFromSpending }
+
+        func apply(to transaction: inout BankTransaction) {
+            if let category {
+                transaction.userCategory = category
+                transaction.category = category
+            }
+            transaction.note = note
+            transaction.isExcludedFromSpending = isExcludedFromSpending
+        }
     }
 
     /// Identifies a payment across its pending and settled versions (which have different IDs).
@@ -134,6 +153,7 @@ final class TransactionRepository {
         return transaction.merchant.range(of: query, options: options) != nil
             || transaction.rawDescription.range(of: query, options: options) != nil
             || transaction.category.displayName.range(of: query, options: options) != nil
+            || transaction.note?.range(of: query, options: options) != nil
     }
 
     func transaction(id: String) -> BankTransaction? {
@@ -176,6 +196,20 @@ final class TransactionRepository {
             item.updatedAt = now
             item.needsCloudPush = true
         }
+        try context.save()
+    }
+
+    /// Saves the user's note (blank removes it) and whether the transaction counts as spending.
+    /// The change syncs like any other edit.
+    func setNote(_ note: String?, excludedFromSpending: Bool, forTransactionID id: String, now: Date = Date()) throws {
+        guard let item = stored(id: id) else { return }
+        let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let newNote = (trimmed?.isEmpty ?? true) ? nil : trimmed
+        guard item.note != newNote || item.isExcludedFromSpending != excludedFromSpending else { return }
+        item.note = newNote
+        item.isExcludedFromSpending = excludedFromSpending
+        item.updatedAt = now
+        item.needsCloudPush = true
         try context.save()
     }
 

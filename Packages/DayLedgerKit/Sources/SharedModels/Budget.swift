@@ -98,3 +98,53 @@ public enum BudgetCalculator {
         return minor > 0 ? minor : nil
     }
 }
+
+/// A budget notification: a category reached 80% of its budget, or went over.
+public struct BudgetAlert: Hashable, Sendable {
+    public var status: BudgetStatus
+    /// `.nearLimit` or `.over`.
+    public var level: BudgetStatus.Level
+
+    public init(status: BudgetStatus, level: BudgetStatus.Level) {
+        self.status = status
+        self.level = level
+    }
+}
+
+/// Which budget alerts to send now: each category alerts at most once per level per month, and
+/// a category that went straight past its budget only gets the "over" alert.
+public enum BudgetAlertPlanner {
+    /// "2024-07", identifying the month the alerts belong to.
+    public static func monthKey(for date: Date, calendar: Calendar = .current) -> String {
+        let components = calendar.dateComponents([.year, .month], from: date)
+        return String(format: "%04d-%02d", components.year ?? 0, components.month ?? 0)
+    }
+
+    /// The record kept for an alert that was sent, e.g. "2024-07|eatingOut|over".
+    public static func key(_ category: SpendCategory, _ level: BudgetStatus.Level, month: String) -> String {
+        let name: String
+        switch level {
+        case .onTrack: name = "onTrack"
+        case .nearLimit: name = "nearLimit"
+        case .over: name = "over"
+        }
+        return "\(month)|\(category.rawValue)|\(name)"
+    }
+
+    /// Alerts not yet sent this month, in the order of `statuses`.
+    public static func due(statuses: [BudgetStatus], alreadySent: Set<String>, month: String) -> [BudgetAlert] {
+        statuses.compactMap { status in
+            switch status.level {
+            case .onTrack:
+                return nil
+            case .nearLimit:
+                guard !alreadySent.contains(key(status.category, .nearLimit, month: month)),
+                      !alreadySent.contains(key(status.category, .over, month: month)) else { return nil }
+                return BudgetAlert(status: status, level: .nearLimit)
+            case .over:
+                guard !alreadySent.contains(key(status.category, .over, month: month)) else { return nil }
+                return BudgetAlert(status: status, level: .over)
+            }
+        }
+    }
+}

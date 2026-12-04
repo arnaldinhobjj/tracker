@@ -28,6 +28,10 @@ final class StoredTransaction {
     /// The category the user chose (then `categoryRaw` is the same), kept when the bank sends the
     /// transaction again. Nil: automatic (SchemaV3).
     var userCategoryRaw: String?
+    /// The user's note (SchemaV4).
+    var note: String?
+    /// The user left this out of spending (SchemaV4).
+    var isExcludedFromSpending: Bool = false
 
     init(_ transaction: BankTransaction, updatedAt: Date = Date()) {
         id = transaction.id
@@ -40,6 +44,8 @@ final class StoredTransaction {
         bankCategory = transaction.bankCategory
         categoryRaw = transaction.category.rawValue
         userCategoryRaw = transaction.userCategory?.rawValue
+        note = transaction.note
+        isExcludedFromSpending = transaction.isExcludedFromSpending
         timestamp = transaction.timestamp
         hasTime = transaction.hasTime
         isPending = transaction.isPending
@@ -55,6 +61,8 @@ final class StoredTransaction {
         bankCategory = transaction.bankCategory
         categoryRaw = transaction.category.rawValue
         userCategoryRaw = transaction.userCategory?.rawValue
+        note = transaction.note
+        isExcludedFromSpending = transaction.isExcludedFromSpending
         timestamp = transaction.timestamp
         hasTime = transaction.hasTime
         isPending = transaction.isPending
@@ -76,7 +84,9 @@ final class StoredTransaction {
             timestamp: timestamp,
             hasTime: hasTime,
             isPending: isPending,
-            userCategory: userCategoryRaw.flatMap(SpendCategory.init(rawValue:))
+            userCategory: userCategoryRaw.flatMap(SpendCategory.init(rawValue:)),
+            note: note,
+            isExcludedFromSpending: isExcludedFromSpending
         )
     }
 }

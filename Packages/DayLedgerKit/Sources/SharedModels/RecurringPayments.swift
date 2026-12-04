@@ -89,6 +89,17 @@ public enum RecurringPaymentDetector {
         return found.sorted { $0.nextExpected != $1.nextExpected ? $0.nextExpected < $1.nextExpected : $0.merchant < $1.merchant }
     }
 
+    /// Payments expected from the start of today up to `days` days ahead, soonest first (one
+    /// already overdue isn't listed: it may have stopped, or the bank hasn't sent it yet).
+    public static func upcoming(_ payments: [RecurringPayment], now: Date, withinDays days: Int = 7,
+                                calendar: Calendar = .current) -> [RecurringPayment] {
+        let today = calendar.startOfDay(for: now)
+        guard let end = calendar.date(byAdding: .day, value: days + 1, to: today) else { return [] }
+        return payments
+            .filter { $0.nextExpected >= today && $0.nextExpected < end }
+            .sorted { $0.nextExpected != $1.nextExpected ? $0.nextExpected < $1.nextExpected : $0.merchant < $1.merchant }
+    }
+
     /// "NETFLIX.COM" and "Netflix" are the same merchant.
     static func merchantKey(_ merchant: String) -> String {
         let tokens = MerchantNameNormaliser.tokens(merchant)

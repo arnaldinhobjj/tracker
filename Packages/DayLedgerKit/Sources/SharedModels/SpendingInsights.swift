@@ -29,6 +29,20 @@ public struct DailySpend: Hashable, Sendable, Identifiable {
     }
 }
 
+/// Net spend over one calendar month.
+public struct MonthlySpend: Hashable, Sendable, Identifiable {
+    /// Start of the month.
+    public var month: Date
+    public var amountMinor: Int
+
+    public var id: Date { month }
+
+    public init(month: Date, amountMinor: Int) {
+        self.month = month
+        self.amountMinor = amountMinor
+    }
+}
+
 /// Summaries for the Insights screen. Uses the same rules as the Today total
 /// (`SpendingCalculator`): debits count except transfers, refunds reduce spending.
 public enum SpendingInsights {
@@ -88,6 +102,28 @@ public enum SpendingInsights {
             day = next
         }
         return days
+    }
+
+    /// Net spend for `count` months ending with `last` (oldest first), each month starting at
+    /// its first day. Months with no spending are zero.
+    public static func monthly(_ transactions: [BankTransaction], count: Int, endingWith last: DateInterval,
+                               calendar: Calendar = .current) -> [MonthlySpend] {
+        var months: [DateInterval] = [last]
+        while months.count < count {
+            months.insert(previousMonth(before: months[0], calendar: calendar), at: 0)
+        }
+        return months.map { month in
+            MonthlySpend(month: month.start, amountMinor: SpendingCalculator.netSpendMinor(
+                transactions.filter { $0.timestamp >= month.start && $0.timestamp < month.end }))
+        }
+    }
+
+    /// The average of the months that have any spending, leaving out `excluding` (the month still
+    /// in progress, which would pull the average down). Nil with none to average.
+    public static func averageMinor(_ months: [MonthlySpend], excluding: Date? = nil) -> Int? {
+        let counted = months.filter { $0.amountMinor != 0 && $0.month != excluding }
+        guard !counted.isEmpty else { return nil }
+        return Int((Double(counted.reduce(0) { $0 + $1.amountMinor }) / Double(counted.count)).rounded())
     }
 
     /// Net spend over the first `dayCount` days of `month` (to compare this month so far with the

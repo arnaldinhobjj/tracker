@@ -62,6 +62,19 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertTrue(model.isCurrentMonth, "Never past this month")
     }
 
+    func testSixMonthTrendAveragesFinishedMonths() throws {
+        let (model, _) = try makeModel(now: date(3, 4, 18))
+        XCTAssertEqual(model.trend.count, 6)
+        XCTAssertEqual(model.trend.first?.month, calendar.date(from: DateComponents(year: 2023, month: 10, day: 1)),
+                       "October to March")
+        XCTAssertEqual(model.trend.suffix(2).map(\.amountMinor), [8_000, 3_900])
+        XCTAssertEqual(model.trendAverageMinor, 8_000, "March is still going, so only February counts")
+
+        model.showPreviousMonth()
+        XCTAssertEqual(model.trend.last?.amountMinor, 8_000, "Ends with the month shown")
+        XCTAssertEqual(model.trendAverageMinor, 8_000)
+    }
+
     func testBudgetsAreSavedOnThisDeviceAndTracked() throws {
         let (model, settings) = try makeModel(now: date(3, 4, 18))
         model.setBudgets([.eatingOut: 2_000, .groceries: 10_000, .coffee: 0])

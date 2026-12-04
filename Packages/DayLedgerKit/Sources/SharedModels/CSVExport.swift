@@ -3,7 +3,8 @@ import Foundation
 /// Spreadsheet-friendly CSV (RFC 4180) of transactions and visits, for the user's own records.
 public enum CSVExport {
     public static let transactionHeader = ["Date", "Time", "Merchant", "Statement description", "Amount", "Currency",
-                                           "Direction", "Category", "Category chosen by you", "Bank category", "Pending", "Account"]
+                                           "Direction", "Category", "Category chosen by you", "Bank category", "Pending", "Account",
+                                           "Counted in spending", "Note"]
     public static let visitHeader = ["Arrival", "Departure", "Minutes", "Place", "Place type", "Latitude", "Longitude"]
 
     /// Oldest first. Amounts are signed decimals (money out is negative), in the transaction's
@@ -23,6 +24,8 @@ public enum CSVExport {
                 text(transaction.bankCategory),
                 transaction.isPending ? "yes" : "no",
                 text(transaction.accountID),
+                transaction.isExcludedFromSpending ? "no" : "yes",
+                text(transaction.note ?? ""),
             ]
         }
         return document([transactionHeader] + rows)

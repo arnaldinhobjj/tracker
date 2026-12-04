@@ -84,6 +84,33 @@ final class PersistenceMigrationTests: XCTestCase {
         XCTAssertEqual(VisitRepository(container: container).allVisits().count, 1)
     }
 
+    func testAStoreWrittenByVersion3KeepsChosenCategoriesAndHasNoNotes() throws {
+        let url = try makeStoreURL()
+        do {
+            let v3 = Schema(versionedSchema: SchemaV3.self)
+            let container = try ModelContainer(for: v3, configurations: ModelConfiguration(schema: v3, url: url))
+            let context = ModelContext(container)
+            let transaction = SchemaV3.StoredTransaction(
+                id: "t1", accountID: "a", merchant: "Amazon", rawDescription: "AMAZON", amountMinor: 2_000, currency: "GBP",
+                directionRaw: "debit", bankCategory: "PURCHASE", categoryRaw: "groceries", timestamp: Date(), hasTime: true,
+                isPending: false, updatedAt: Date(timeIntervalSince1970: 1_000), cloudSyncedAt: Date(timeIntervalSince1970: 2_000),
+                needsCloudPush: false)
+            transaction.userCategoryRaw = "groceries"
+            context.insert(transaction)
+            try context.save()
+        }
+
+        let (container, result) = PersistenceController.open(at: url)
+
+        XCTAssertEqual(result, .opened)
+        let transactions = TransactionRepository(container: container)
+        let migrated = try XCTUnwrap(transactions.transaction(id: "t1"))
+        XCTAssertEqual(migrated.userCategory, .groceries, "The chosen category is kept")
+        XCTAssertNil(migrated.note)
+        XCTAssertFalse(migrated.isExcludedFromSpending, "Everything still counts")
+        XCTAssertTrue(transactions.cloudDirty().isEmpty, "Nothing to re-upload")
+    }
+
     func testAnUnreadableStoreIsMovedAsideAndReplaced() throws {
         let url = try makeStoreURL()
         let garbage = Data("not a database".utf8)

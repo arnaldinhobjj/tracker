@@ -31,6 +31,11 @@ public struct BankTransaction: Codable, Hashable, Identifiable, Sendable {
     /// The category the user chose, which bank refreshes don't change. Nil: automatic.
     /// (Optional, so JSON from earlier versions still decodes.)
     public var userCategory: SpendCategory?
+    /// The user's own note ("dinner with Sam"). Nil when there's none.
+    public var note: String?
+    /// The user left this out of spending totals and budgets (a reimbursed expense, a bill
+    /// someone else paid back). Only affects spending; the transaction is still listed.
+    public var isExcludedFromSpending: Bool
     public var timestamp: Date
     /// `false` when the bank only supplied a date (settled transactions often have no time).
     public var hasTime: Bool
@@ -49,7 +54,9 @@ public struct BankTransaction: Codable, Hashable, Identifiable, Sendable {
         timestamp: Date,
         hasTime: Bool,
         isPending: Bool,
-        userCategory: SpendCategory? = nil
+        userCategory: SpendCategory? = nil,
+        note: String? = nil,
+        isExcludedFromSpending: Bool = false
     ) {
         self.id = id
         self.accountID = accountID
@@ -61,9 +68,37 @@ public struct BankTransaction: Codable, Hashable, Identifiable, Sendable {
         self.bankCategory = bankCategory
         self.category = userCategory ?? category
         self.userCategory = userCategory
+        self.note = note
+        self.isExcludedFromSpending = isExcludedFromSpending
         self.timestamp = timestamp
         self.hasTime = hasTime
         self.isPending = isPending
+    }
+
+    // Decoding tolerates JSON written before notes and exclusions existed (pending deletions
+    // stored by earlier versions).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        accountID = try c.decode(String.self, forKey: .accountID)
+        merchant = try c.decode(String.self, forKey: .merchant)
+        rawDescription = try c.decode(String.self, forKey: .rawDescription)
+        amountMinor = try c.decode(Int.self, forKey: .amountMinor)
+        currency = try c.decode(String.self, forKey: .currency)
+        direction = try c.decode(TransactionDirection.self, forKey: .direction)
+        bankCategory = try c.decode(String.self, forKey: .bankCategory)
+        category = try c.decode(SpendCategory.self, forKey: .category)
+        userCategory = try c.decodeIfPresent(SpendCategory.self, forKey: .userCategory)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        isExcludedFromSpending = try c.decodeIfPresent(Bool.self, forKey: .isExcludedFromSpending) ?? false
+        timestamp = try c.decode(Date.self, forKey: .timestamp)
+        hasTime = try c.decode(Bool.self, forKey: .hasTime)
+        isPending = try c.decode(Bool.self, forKey: .isPending)
+    }
+
+    /// True when the user changed anything the bank doesn't know about.
+    public var hasUserEdits: Bool {
+        userCategory != nil || note != nil || isExcludedFromSpending
     }
 
     /// Signed amount in minor units: negative for money out.

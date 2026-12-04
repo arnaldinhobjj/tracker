@@ -1,6 +1,7 @@
 import Observation
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 @main
 @MainActor
@@ -13,6 +14,8 @@ struct DayLedgerApp: App {
         // task is handled by SwiftUI's `.backgroundTask` below.)
         BackgroundRefresh.registerProcessing()
         MetricsReporter.shared.start()
+        // Budget alerts and the daily summary also show while DayLedger is open.
+        UNUserNotificationCenter.current().delegate = ForegroundNotificationPresenter.shared
     }
 
     var body: some Scene {
@@ -29,6 +32,7 @@ struct DayLedgerApp: App {
         .modelContainer(root.environment.modelContainer)
         .onChange(of: scenePhase) { _, phase in
             let environment = root.environment
+            environment.appLock.sceneDidChange(to: phase)
             switch phase {
             case .active:
                 // Every launch, not only when going to the background, so refreshes keep coming

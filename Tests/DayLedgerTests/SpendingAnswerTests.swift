@@ -1,4 +1,5 @@
 import SharedModels
+import SwiftUI
 import XCTest
 @testable import DayLedger
 
@@ -38,6 +39,7 @@ final class DailySummaryTests: XCTestCase {
 
         func requestAuthorization() async -> Bool { allowed }
         func schedule(id: String, title: String, body: String, at date: Date) async { scheduled.append((id, body, date)) }
+        func deliver(id: String, title: String, body: String) async {}
         func cancel(id: String) { cancelled += 1 }
     }
 
@@ -100,5 +102,156 @@ final class DailySummaryTests: XCTestCase {
 
         await service.setEnabled(false)
         XCTAssertGreaterThan(scheduler.cancelled, 0, "Turning it off removes the scheduled one")
+    }
+}
+
+@MainActor
+final class BudgetAlertServiceTests: XCTestCase {
+    private final class RecordingScheduler: NotificationScheduling {
+        var allowed = true
+        var delivered: [(id: String, title: String, body: String)] = []
+
+        func requestAuthorization() async -> Bool { allowed }
+        func schedule(id: String, title: String, body: String, at date: Date) async {}
+        func deliver(id: String, title: String, body: String) async { delivered.append((id, title, body)) }
+        func cancel(id: String) {}
+    }
+
+    private func tx(_ id: String, _ pence: Int, _ category: SpendCategory) -> BankTransaction {
+        BankTransaction(id: id, accountID: "a", merchant: "M\(id)", rawDescription: "M", amountMinor: pence, direction: .debit,
+                        bankCategory: "PURCHASE", category: category, timestamp: Date(), hasTime: true, isPending: false)
+    }
+
+    func testAlertsAreSentOnceAndOnlyWhenOn() async throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        settings.categoryBudgets = [.eatingOut: 10_000, .groceries: 20_000]
+        let scheduler = RecordingScheduler()
+        let service = BudgetAlertService(settings: settings, repository: repository, scheduler: scheduler)
+        try repository.apply([tx("1", 8_500, .eatingOut), tx("2", 1_000, .groceries)], refreshedAccountIDs: [])
+
+        await service.check()
+        XCTAssertTrue(scheduler.delivered.isEmpty, "Off by default")
+
+        scheduler.allowed = false
+        let refused = await service.setEnabled(true)
+        XCTAssertFalse(refused)
+        XCTAssertFalse(settings.budgetAlertsEnabled)
+
+        scheduler.allowed = true
+        let enabled = await service.setEnabled(true)
+        XCTAssertTrue(enabled)
+        XCTAssertEqual(scheduler.delivered.map(\.title), ["Nearly at your Eating out budget"])
+        XCTAssertEqual(scheduler.delivered.first?.body, "£85.00 of £100.00 spent this month. £15.00 left.")
+
+        await service.check()
+        XCTAssertEqual(scheduler.delivered.count, 1, "Not repeated")
+
+        try repository.apply([tx("3", 2_000, .eatingOut)], refreshedAccountIDs: [])
+        await service.check()
+        XCTAssertEqual(scheduler.delivered.last?.title, "Over your Eating out budget")
+
+        // Left out of spending: a reimbursed dinner doesn't count towards the budget.
+        try repository.setNote(nil, excludedFromSpending: true, forTransactionID: "3")
+        settings.budgetAlertsSent = []
+        await service.check()
+        XCTAssertEqual(scheduler.delivered.last?.title, "Nearly at your Eating out budget")
+    }
+}
+
+@MainActor
+final class AppLockTests: XCTestCase {
+    private final class FakeAuthenticator: DeviceAuthenticating {
+        var available = true
+        var succeeds = true
+        var requests = 0
+
+        func canAuthenticate() -> Bool { available }
+        func authenticate(reason: String) async -> Bool {
+            requests += 1
+            return succeeds
+        }
+    }
+
+    private func makeSettings() -> AppSettings {
+        AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+    }
+
+    func testTurningTheLockOnNeedsAPasscodeAndConfirmation() async {
+        let settings = makeSettings()
+        let authenticator = FakeAuthenticator()
+        let lock = AppLock(settings: settings, authenticator: authenticator)
+        XCTAssertFalse(lock.isLocked, "Off by default")
+
+        authenticator.available = false
+        let unavailable = await lock.setEnabled(true)
+        XCTAssertEqual(unavailable, .unavailable)
+        authenticator.available = true
+        authenticator.succeeds = false
+        let cancelled = await lock.setEnabled(true)
+        XCTAssertEqual(cancelled, .notConfirmed)
+        XCTAssertFalse(settings.appLockEnabled)
+
+        authenticator.succeeds = true
+        let enabled = await lock.setEnabled(true)
+        XCTAssertEqual(enabled, .enabled)
+        XCTAssertTrue(settings.appLockEnabled)
+        XCTAssertFalse(lock.isLocked, "Not locked until the app goes to the background")
+    }
+
+    func testReportsEveryChangeSoTheLockWindowFollows() async {
+        let settings = makeSettings()
+        settings.appLockEnabled = true
+        let lock = AppLock(settings: settings, authenticator: FakeAuthenticator())
+        var changes = 0
+        lock.onChange = { changes += 1 }
+
+        lock.sceneDidChange(to: .background)
+        XCTAssertGreaterThan(changes, 0, "Going to the background shows the lock window")
+        let afterBackground = changes
+        await lock.unlock()
+        XCTAssertGreaterThan(changes, afterBackground, "Unlocking hides it")
+        XCTAssertFalse(lock.isLocked || lock.isCovered)
+    }
+
+    func testNotificationsShowWhileTheAppIsOpen() {
+        XCTAssertTrue(ForegroundNotificationPresenter.foregroundOptions.contains(.banner),
+                      "A budget alert sent while DayLedger is open is shown, not silently used up")
+        XCTAssertTrue(ForegroundNotificationPresenter.foregroundOptions.contains(.list))
+    }
+
+    func testLocksInTheBackgroundAndHidesInTheAppSwitcher() async {
+        let settings = makeSettings()
+        settings.appLockEnabled = true
+        let authenticator = FakeAuthenticator()
+        let lock = AppLock(settings: settings, authenticator: authenticator)
+        XCTAssertTrue(lock.isLocked, "Locked at launch")
+
+        authenticator.succeeds = false
+        await lock.unlock()
+        XCTAssertTrue(lock.isLocked)
+        authenticator.succeeds = true
+        await lock.unlock()
+        XCTAssertFalse(lock.isLocked)
+        XCTAssertFalse(lock.isCovered)
+
+        lock.sceneDidChange(to: .inactive)
+        XCTAssertTrue(lock.isCovered, "Hidden in the app switcher")
+        XCTAssertFalse(lock.isLocked)
+        lock.sceneDidChange(to: .active)
+        XCTAssertFalse(lock.isCovered)
+
+        lock.sceneDidChange(to: .background)
+        XCTAssertTrue(lock.isLocked)
+    }
+
+    func testTurningTheLockOffUnlocks() async {
+        let settings = makeSettings()
+        settings.appLockEnabled = true
+        let lock = AppLock(settings: settings, authenticator: FakeAuthenticator())
+        let result = await lock.setEnabled(false)
+        XCTAssertEqual(result, .disabled)
+        XCTAssertFalse(lock.isLocked)
+        XCTAssertFalse(settings.appLockEnabled)
     }
 }

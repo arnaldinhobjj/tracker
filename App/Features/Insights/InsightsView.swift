@@ -21,6 +21,18 @@ struct InsightsView: View {
                     }
                 }
 
+                if model.trend.contains(where: { $0.amountMinor != 0 }) {
+                    Section {
+                        trendChart
+                    } header: {
+                        Text("Last 6 months")
+                    } footer: {
+                        if let average = model.trendAverageMinor {
+                            Text("Average \(MoneyFormatting.string(minorUnits: average)) a month.")
+                        }
+                    }
+                }
+
                 Section {
                     if model.budgets.isEmpty {
                         Text("Set a monthly limit for a category to see how you're doing against it.")
@@ -141,6 +153,45 @@ struct InsightsView: View {
         }
         return model.isCurrentMonth ? String(localized: "\(percent) less than the same days last month")
                                     : String(localized: "\(percent) less than the month before")
+    }
+
+    private var trendChart: some View {
+        Chart {
+            ForEach(model.trend) { month in
+                BarMark(
+                    x: .value("Month", month.month, unit: .month),
+                    y: .value("Spent", Double(max(0, month.amountMinor)) / 100)
+                )
+                .foregroundStyle(month.month == model.month.start ? Color.accentColor : Color.accentColor.opacity(0.45))
+                .accessibilityLabel(Text(month.month.formatted(.dateTime.month(.wide).year())))
+                .accessibilityValue(Text(MoneyFormatting.string(minorUnits: month.amountMinor)))
+            }
+            if let average = model.trendAverageMinor {
+                RuleMark(y: .value("Average", Double(average) / 100))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(Text("Monthly average"))
+                    .accessibilityValue(Text(MoneyFormatting.string(minorUnits: average)))
+            }
+        }
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .month)) { _ in
+                AxisValueLabel(format: .dateTime.month(.abbreviated), centered: true)
+            }
+        }
+        .chartYAxis {
+            AxisMarks { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let pounds = value.as(Double.self) {
+                        Text(MoneyFormatting.string(minorUnits: Int(pounds * 100)))
+                    }
+                }
+            }
+        }
+        .frame(height: 160)
+        .padding(.vertical, 8)
+        .accessibilityIdentifier("trendChart")
     }
 
     private var dailyChart: some View {

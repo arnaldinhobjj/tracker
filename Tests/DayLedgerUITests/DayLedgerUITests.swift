@@ -48,7 +48,10 @@ final class DayLedgerUITests: XCTestCase {
         app.tabBars.buttons["Insights"].tap()
         XCTAssertTrue(app.staticTexts["monthTotal"].waitForExistence(timeout: 5))
 
-        app.buttons["editBudgets"].tap()
+        // Below the charts: scroll until the list has rendered it.
+        let editBudgets = app.buttons["editBudgets"]
+        scroll(app, until: editBudgets)
+        editBudgets.tap()
         let coffee = app.textFields["budget.coffee"]
         XCTAssertTrue(coffee.waitForExistence(timeout: 5))
         coffee.tap()

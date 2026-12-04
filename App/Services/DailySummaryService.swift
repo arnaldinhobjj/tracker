@@ -30,6 +30,8 @@ struct DailySummaryPlan: Equatable {
 protocol NotificationScheduling: AnyObject {
     func requestAuthorization() async -> Bool
     func schedule(id: String, title: String, body: String, at date: Date) async
+    /// Shows a notification now.
+    func deliver(id: String, title: String, body: String) async
     func cancel(id: String)
 }
 
@@ -56,8 +58,29 @@ final class SystemNotificationScheduler: NotificationScheduling {
         center.add(request) { _ in }
     }
 
+    func deliver(id: String, title: String, body: String) async {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil)) { _ in }
+    }
+
     func cancel(id: String) {
         center.removePendingNotificationRequests(withIdentifiers: [id])
+    }
+}
+
+/// iOS hides an app's notifications while it's in the foreground unless asked: show them as usual,
+/// so a budget alert sent during a refresh in the app isn't silently used up.
+final class ForegroundNotificationPresenter: NSObject, UNUserNotificationCenterDelegate, Sendable {
+    static let shared = ForegroundNotificationPresenter()
+
+    static let foregroundOptions: UNNotificationPresentationOptions = [.banner, .list, .sound]
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        Self.foregroundOptions
     }
 }
 

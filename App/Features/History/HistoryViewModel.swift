@@ -98,6 +98,33 @@ final class TransactionDetailModel {
         onChange()
     }
 
+    /// Whether this transaction counts towards spending and budgets.
+    var countsAsSpending: Bool { !transaction.isExcludedFromSpending }
+
+    /// Saves the note (blank removes it).
+    func saveNote(_ note: String) {
+        save(note: note, excluded: transaction.isExcludedFromSpending)
+    }
+
+    func setCountsAsSpending(_ counts: Bool) {
+        save(note: transaction.note, excluded: !counts)
+    }
+
+    private func save(note: String?, excluded: Bool) {
+        let before = transaction
+        do {
+            try repository.setNote(note, excludedFromSpending: excluded, forTransactionID: transaction.id)
+        } catch {
+            self.error = UserFacingError(title: String(localized: "Couldn't save the change"),
+                                         message: error.localizedDescription, action: .none)
+            return
+        }
+        if let updated = repository.transaction(id: transaction.id) {
+            transaction = updated
+        }
+        if transaction != before { onChange() }
+    }
+
     private func countSameMerchant() {
         sameMerchantCount = repository.otherTransactions(sameMerchantAs: transaction).count
     }
