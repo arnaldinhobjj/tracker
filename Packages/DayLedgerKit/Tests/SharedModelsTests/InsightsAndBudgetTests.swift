@@ -191,6 +191,16 @@ final class RecurringPaymentTests: XCTestCase {
         XCTAssertNil(found.first?.priceRiseMinor)
     }
 
+    func testMonthEndProjectionAfterTheFirstWeek() throws {
+        let april = SpendingInsights.month(containing: date(2024, 4, 10), calendar: calendar)
+        // Halfway through a 30-day month.
+        let halfway = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 4, day: 16, hour: 0)))
+        XCTAssertEqual(SpendingInsights.projectedMonthEndMinor(spentMinor: 50_000, month: april, now: halfway), 100_000)
+        XCTAssertNil(SpendingInsights.projectedMonthEndMinor(spentMinor: 50_000, month: april, now: date(2024, 4, 5)), "First week")
+        XCTAssertNil(SpendingInsights.projectedMonthEndMinor(spentMinor: 0, month: april, now: halfway))
+        XCTAssertNil(SpendingInsights.projectedMonthEndMinor(spentMinor: 50_000, month: april, now: date(2024, 5, 2)), "Month over")
+    }
+
     func testNoSpendDaysSkipUnknownDaysAndToday() {
         let days = (1...6).map { DailySpend(day: date(2024, 3, $0), amountMinor: [0, 500, 0, 0, -200, 0][$0 - 1]) }
         let summary = SpendingInsights.noSpendDays(days, since: date(2024, 3, 2), before: date(2024, 3, 6), calendar: calendar)

@@ -3,18 +3,30 @@ import Observation
 import SharedModels
 import SwiftUI
 
-/// How much you spend with one merchant: this month, the last 12 months, a month by month chart
-/// and the latest transactions. Opened from a transaction.
+/// How much you spend with one merchant (opened from a transaction) or in one category (opened
+/// from Insights): this month, the last 12 months, a month-by-month chart and the latest
+/// transactions, plus the top merchants for a category.
 @MainActor
 @Observable
-final class MerchantModel {
+final class SpendingHistoryModel {
+    enum Scope: Hashable {
+        case merchant(String)
+        case category(SpendCategory)
+    }
+
     struct Month: Identifiable, Equatable {
         var start: Date
         var amountMinor: Int
         var id: Date { start }
     }
 
-    let merchant: String
+    struct MerchantTotal: Identifiable, Equatable {
+        var merchant: String
+        var amountMinor: Int
+        var id: String { merchant }
+    }
+
+    let scope: Scope
     /// Oldest first, ending with this month.
     private(set) var months: [Month] = []
     private(set) var thisMonthMinor = 0
@@ -24,16 +36,19 @@ final class MerchantModel {
     /// Payments counted in spending over the last 12 months.
     private(set) var paymentCount = 0
     private(set) var recent: [BankTransaction] = []
+    /// For a category: where the money went over the 12 months, biggest first.
+    private(set) var topMerchants: [MerchantTotal] = []
 
     static let monthCount = 12
     static let recentCount = 20
+    static let topMerchantCount = 5
 
     private let repository: TransactionRepository
     private let calendar: Calendar
     private let now: () -> Date
 
-    init(merchant: String, repository: TransactionRepository, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
-        self.merchant = merchant
+    init(scope: Scope, repository: TransactionRepository, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+        self.scope = scope
         self.repository = repository
         self.calendar = calendar
         self.now = now
@@ -46,7 +61,17 @@ final class MerchantModel {
         while intervals.count < Self.monthCount {
             intervals.insert(SpendingInsights.previousMonth(before: intervals[0], calendar: calendar), at: 0)
         }
-        let transactions = repository.transactions(merchant: merchant, since: intervals[0].start)
+        let transactions: [BankTransaction]
+        // Months before this are "unknown", not "spent nothing".
+        let firstKnown: Date?
+        switch scope {
+        case .merchant(let merchant):
+            transactions = repository.transactions(merchant: merchant, since: intervals[0].start)
+            firstKnown = transactions.map(\.timestamp).min()
+        case .category(let category):
+            transactions = repository.transactions(from: intervals[0].start, to: current.end).filter { $0.category == category }
+            firstKnown = repository.earliestTransactionDate()
+        }
         // Signed, so a refund in a later month takes off the earlier purchase in the totals.
         let net = intervals.map { interval in
             SpendingCalculator.netSpendMinor(transactions.filter { $0.timestamp >= interval.start && $0.timestamp < interval.end })
@@ -56,8 +81,7 @@ final class MerchantModel {
         last12MonthsMinor = max(0, net.reduce(0, +))
         paymentCount = transactions.filter(SpendingCalculator.isSpend).count
 
-        // Months before the first payment aren't "spent nothing" with this merchant.
-        if let first = transactions.map(\.timestamp).min() {
+        if !transactions.isEmpty, let first = firstKnown {
             let firstMonth = SpendingInsights.month(containing: first, calendar: calendar).start
             let finished = zip(intervals, net).dropLast().filter { $0.0.start >= firstMonth }.map(\.1)
             monthlyAverageMinor = finished.isEmpty ? nil : max(0, finished.reduce(0, +)) / finished.count
@@ -65,11 +89,31 @@ final class MerchantModel {
             monthlyAverageMinor = nil
         }
         recent = Array(transactions.prefix(Self.recentCount))
+
+        if case .category = scope {
+            var totals: [String: Int] = [:]
+            for transaction in transactions {
+                totals[transaction.merchant, default: 0] += SpendingCalculator.netSpendMinor([transaction])
+            }
+            topMerchants = totals.filter { $0.value > 0 }
+                .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+                .prefix(Self.topMerchantCount)
+                .map { MerchantTotal(merchant: $0.key, amountMinor: $0.value) }
+        } else {
+            topMerchants = []
+        }
+    }
+
+    var title: String {
+        switch scope {
+        case .merchant(let merchant): merchant
+        case .category(let category): category.displayName
+        }
     }
 }
 
-struct MerchantView: View {
-    @State var model: MerchantModel
+struct SpendingHistoryView: View {
+    @State var model: SpendingHistoryModel
 
     var body: some View {
         List {
@@ -104,7 +148,18 @@ struct MerchantView: View {
                         }
                     }
                     .frame(height: 160)
-                    .accessibilityLabel("Spending with \(model.merchant) by month")
+                    .accessibilityLabel("Spending on \(model.title) by month")
+                }
+            }
+
+            if !model.topMerchants.isEmpty {
+                Section("Top merchants") {
+                    ForEach(model.topMerchants) { total in
+                        LabeledContent(total.merchant) {
+                            Text(MoneyFormatting.string(minorUnits: total.amountMinor)).monospacedDigit()
+                        }
+                        .accessibilityIdentifier("topMerchant")
+                    }
                 }
             }
 
@@ -120,7 +175,7 @@ struct MerchantView: View {
                 }
             }
         }
-        .navigationTitle(model.merchant)
+        .navigationTitle(model.title)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { model.reload() }
     }

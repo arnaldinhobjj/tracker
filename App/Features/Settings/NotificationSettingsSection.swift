@@ -1,3 +1,4 @@
+import SharedModels
 import SwiftUI
 
 /// Settings → Notifications: the daily and weekly spending summaries and budget alerts.
@@ -33,13 +34,29 @@ struct NotificationSettingsSection: View {
                 }
             }))
             .accessibilityIdentifier("budgetAlerts")
+            Toggle("Large payments", isOn: Binding(get: { settings.largePaymentAlertsEnabled }, set: { enabled in
+                Task {
+                    let isOn = await environment.largePaymentAlerts.setEnabled(enabled)
+                    wasRefused = enabled && !isOn
+                }
+            }))
+            .accessibilityIdentifier("largePaymentAlerts")
+            if settings.largePaymentAlertsEnabled {
+                Picker("Over", selection: Binding(get: { settings.largePaymentThresholdMinor },
+                                                  set: { environment.largePaymentAlerts.setThreshold($0) })) {
+                    ForEach(LargePaymentAlertService.thresholds, id: \.self) { minor in
+                        Text(MoneyFormatting.string(minorUnits: minor)).tag(minor)
+                    }
+                }
+                .accessibilityIdentifier("largePaymentThreshold")
+            }
         } header: {
             Text("Notifications")
         } footer: {
             if wasRefused {
                 Text("Notifications are off for DayLedger. Turn them on in the Settings app → DayLedger → Notifications.")
             } else {
-                Text("The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on Sunday evening and compares the week with the one before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights).")
+                Text("The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on Sunday evening and compares the week with the one before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). Large payments tells you about each payment over the amount you choose.")
             }
         }
     }

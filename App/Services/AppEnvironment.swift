@@ -44,6 +44,7 @@ final class AppEnvironment {
     let retention: RetentionService
     let dailySummary: DailySummaryService
     let weeklySummary: WeeklySummaryService
+    let largePaymentAlerts: LargePaymentAlertService
     let budgetAlerts: BudgetAlertService
     let appLock: AppLock
     /// Runs every sync in a fixed order and merges overlapping requests.
@@ -132,6 +133,7 @@ final class AppEnvironment {
                                            snapshot: { [widgetPublisher] in widgetPublisher.snapshot() })
         budgetAlerts = BudgetAlertService(settings: settings, repository: transactionRepository, scheduler: notifications)
         weeklySummary = WeeklySummaryService(settings: settings, repository: transactionRepository, scheduler: notifications)
+        largePaymentAlerts = LargePaymentAlertService(settings: settings, repository: transactionRepository, scheduler: notifications)
         // The lock cover lives in its own window above sheets and alerts.
         let lock = AppLock(settings: settings, authenticator: SystemDeviceAuthenticator())
         let lockWindow = AppLockWindow()
@@ -152,7 +154,7 @@ final class AppEnvironment {
         // remove it from the Keychain.
         try? secureStore.remove(SecureStoreKey.aiAPIKey(provider: "anthropic"))
 
-        coordinator = SyncCoordinator(perform: { [transactionSync, locationLogging, retention, widgetPublisher, dailySummary, weeklySummary, budgetAlerts, calendarSync, subscriptions, cloudSync, account] step in
+        coordinator = SyncCoordinator(perform: { [transactionSync, locationLogging, retention, widgetPublisher, dailySummary, weeklySummary, budgetAlerts, largePaymentAlerts, calendarSync, subscriptions, cloudSync, account] step in
             switch step {
             case .bank: _ = await transactionSync.sync()
             case .places: await locationLogging.resolvePending()
@@ -162,6 +164,7 @@ final class AppEnvironment {
                 await dailySummary.update()
                 await weeklySummary.update()
                 await budgetAlerts.check()
+                await largePaymentAlerts.check()
             case .calendar: await calendarSync.sync()
             case .entitlement: if account.isSignedIn { await subscriptions.refreshEntitlement() }
             case .cloud: await cloudSync.sync()

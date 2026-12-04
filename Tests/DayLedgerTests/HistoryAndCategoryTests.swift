@@ -285,7 +285,7 @@ final class MerchantCategoryRuleTests: XCTestCase {
 }
 
 @MainActor
-final class MerchantModelTests: XCTestCase {
+final class SpendingHistoryModelTests: XCTestCase {
     private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/London")!
@@ -317,7 +317,7 @@ final class MerchantModelTests: XCTestCase {
         ], refreshedAccountIDs: [])
         try repository.setNote("Work lunch", excludedFromSpending: true, forTransactionID: "shared")
 
-        let model = MerchantModel(merchant: "Pret", repository: repository, calendar: calendar, now: { self.date(2024, 3, 6) })
+        let model = SpendingHistoryModel(scope: .merchant("Pret"), repository: repository, calendar: calendar, now: { self.date(2024, 3, 6) })
 
         XCTAssertEqual(model.months.count, 12)
         XCTAssertEqual(model.months.first?.start, calendar.date(from: DateComponents(year: 2023, month: 4, day: 1)))
@@ -328,13 +328,36 @@ final class MerchantModelTests: XCTestCase {
         XCTAssertEqual(model.recent.map(\.id), ["4", "shared", "refund", "3", "2", "1"], "Newest first")
     }
 
+    func testACategoryAcrossMerchantsWithItsTopMerchants() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var tesco = tx("g1", "Tesco", 4_000, date(2024, 2, 10))
+        tesco.category = .groceries
+        var aldi = tx("g2", "Aldi", 2_500, date(2024, 3, 1))
+        aldi.category = .groceries
+        var tesco2 = tx("g3", "Tesco", 1_000, date(2024, 3, 4))
+        tesco2.category = .groceries
+        // The first transaction DayLedger has: January is known, with no groceries.
+        try repository.apply([tx("c1", "Pret", 300, date(2024, 1, 5)), tesco, aldi, tesco2], refreshedAccountIDs: [])
+
+        let model = SpendingHistoryModel(scope: .category(.groceries), repository: repository, calendar: calendar,
+                                         now: { self.date(2024, 3, 6) })
+        XCTAssertEqual(model.title, SpendCategory.groceries.displayName)
+        XCTAssertEqual(model.thisMonthMinor, 3_500)
+        XCTAssertEqual(model.last12MonthsMinor, 7_500)
+        XCTAssertEqual(model.monthlyAverageMinor, 4_000 / 2, "January (nothing on groceries) and February")
+        XCTAssertEqual(model.topMerchants, [.init(merchant: "Tesco", amountMinor: 5_000), .init(merchant: "Aldi", amountMinor: 2_500)])
+        XCTAssertEqual(model.recent.map(\.id), ["g3", "g2", "g1"])
+        XCTAssertTrue(SpendingHistoryModel(scope: .merchant("Tesco"), repository: repository, calendar: calendar,
+                                           now: { self.date(2024, 3, 6) }).topMerchants.isEmpty, "Only for a category")
+    }
+
     func testARefundInALaterMonthTakesOffTheTotals() throws {
         let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
         try repository.apply([
             tx("1", "Argos", 10_000, date(2024, 1, 10)),
             tx("refund", "Argos", 10_000, date(2024, 2, 3), direction: .credit),
         ], refreshedAccountIDs: [])
-        let model = MerchantModel(merchant: "Argos", repository: repository, calendar: calendar, now: { self.date(2024, 3, 6) })
+        let model = SpendingHistoryModel(scope: .merchant("Argos"), repository: repository, calendar: calendar, now: { self.date(2024, 3, 6) })
         XCTAssertEqual(model.last12MonthsMinor, 0)
         XCTAssertEqual(model.monthlyAverageMinor, 0)
         XCTAssertEqual(model.months.map(\.amountMinor).filter { $0 != 0 }, [10_000], "The chart shows January's purchase, no negative bar")
@@ -343,10 +366,10 @@ final class MerchantModelTests: XCTestCase {
     func testNoAverageUntilAMonthHasFinished() throws {
         let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
         try repository.apply([tx("1", "Pret", 400, date(2024, 3, 2))], refreshedAccountIDs: [])
-        let model = MerchantModel(merchant: "Pret", repository: repository, calendar: calendar, now: { self.date(2024, 3, 6) })
+        let model = SpendingHistoryModel(scope: .merchant("Pret"), repository: repository, calendar: calendar, now: { self.date(2024, 3, 6) })
         XCTAssertNil(model.monthlyAverageMinor)
         XCTAssertEqual(model.thisMonthMinor, 400)
-        XCTAssertTrue(MerchantModel(merchant: "Nobody", repository: repository, calendar: calendar,
+        XCTAssertTrue(SpendingHistoryModel(scope: .merchant("Nobody"), repository: repository, calendar: calendar,
                                     now: { self.date(2024, 3, 6) }).recent.isEmpty)
     }
 }

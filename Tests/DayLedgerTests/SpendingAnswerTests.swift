@@ -355,3 +355,86 @@ final class WeeklySummaryTests: XCTestCase {
         XCTAssertFalse(settings.weeklySummaryEnabled)
     }
 }
+
+@MainActor
+final class LargePaymentAlertTests: XCTestCase {
+    private final class RecordingScheduler: NotificationScheduling {
+        var allowed = true
+        var delivered: [(id: String, title: String, body: String)] = []
+
+        func requestAuthorization() async -> Bool { allowed }
+        func schedule(id: String, title: String, body: String, at date: Date) async {}
+        func deliver(id: String, title: String, body: String) async { delivered.append((id, title, body)) }
+        func cancel(id: String) {}
+    }
+
+    private func payment(_ id: String, _ merchant: String, _ pence: Int, hoursAgo: Double, pending: Bool = false,
+                         direction: TransactionDirection = .debit, category: SpendCategory = .shopping) -> BankTransaction {
+        BankTransaction(id: id, accountID: "a", merchant: merchant, rawDescription: merchant, amountMinor: pence, direction: direction,
+                        bankCategory: "PURCHASE", category: category, timestamp: Date().addingTimeInterval(-hoursAgo * 3_600),
+                        hasTime: true, isPending: pending)
+    }
+
+    private func make() -> (LargePaymentAlertService, AppSettings, TransactionRepository, RecordingScheduler) {
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        let scheduler = RecordingScheduler()
+        return (LargePaymentAlertService(settings: settings, repository: repository, scheduler: scheduler), settings, repository, scheduler)
+    }
+
+    func testEachNewLargePaymentOnceAndNotThoseAlreadyThere() async throws {
+        let (service, settings, repository, scheduler) = make()
+        XCTAssertFalse(settings.largePaymentAlertsEnabled, "Off by default")
+        XCTAssertEqual(settings.largePaymentThresholdMinor, 10_000)
+        try repository.apply([payment("old", "Currys", 40_000, hoursAgo: 5)], refreshedAccountIDs: [])
+
+        let enabled = await service.setEnabled(true)
+        XCTAssertTrue(enabled)
+        await service.check()
+        XCTAssertTrue(scheduler.delivered.isEmpty, "Already in DayLedger when turned on")
+
+        try repository.apply([
+            payment("p1", "IKEA", 12_500, hoursAgo: 1, pending: true),
+            payment("small", "Tesco", 9_999, hoursAgo: 1),
+            payment("in", "Employer", 200_000, hoursAgo: 1, direction: .credit, category: .income),
+            payment("move", "Savings", 50_000, hoursAgo: 1, category: .transfer),
+        ], refreshedAccountIDs: [])
+        await service.check()
+        XCTAssertEqual(scheduler.delivered.map(\.body), ["£125.00 at IKEA."], "Spending only, at or over £100")
+
+        // The pending payment settles with a new id: no second alert.
+        try repository.apply([payment("s1", "IKEA", 12_500, hoursAgo: 1)], refreshedAccountIDs: [])
+        await service.check()
+        XCTAssertEqual(scheduler.delivered.count, 1)
+    }
+
+    func testRaisingOrLoweringTheAmountDoesntAlertForPaymentsAlreadyThere() async throws {
+        let (service, settings, repository, scheduler) = make()
+        await service.setEnabled(true)
+        try repository.apply([payment("1", "Boots", 6_000, hoursAgo: 2)], refreshedAccountIDs: [])
+        service.setThreshold(5_000)
+        await service.check()
+        XCTAssertTrue(scheduler.delivered.isEmpty)
+        XCTAssertEqual(settings.largePaymentThresholdMinor, 5_000)
+
+        try repository.apply([payment("2", "Argos", 5_000, hoursAgo: 1)], refreshedAccountIDs: [])
+        await service.check()
+        XCTAssertEqual(scheduler.delivered.count, 1, "Exactly the amount counts")
+    }
+
+    func testStaysOffWithoutPermissionAndResets() async {
+        let (service, settings, _, scheduler) = make()
+        scheduler.allowed = false
+        let enabled = await service.setEnabled(true)
+        XCTAssertFalse(enabled)
+        XCTAssertFalse(settings.largePaymentAlertsEnabled)
+
+        settings.largePaymentAlertsEnabled = true
+        settings.largePaymentThresholdMinor = 25_000
+        settings.largePaymentAlertsSent = ["x"]
+        settings.resetToDefaults()
+        XCTAssertFalse(settings.largePaymentAlertsEnabled)
+        XCTAssertEqual(settings.largePaymentThresholdMinor, 10_000)
+        XCTAssertTrue(settings.largePaymentAlertsSent.isEmpty)
+    }
+}

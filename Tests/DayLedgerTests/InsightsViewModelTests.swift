@@ -55,6 +55,17 @@ final class InsightsViewModelTests: XCTestCase {
                        "From 2 February (the first transaction): 28 days, spending on two")
     }
 
+    func testProjectionOnlyForTheCurrentMonthAfterTheFirstWeek() throws {
+        let (early, _) = try makeModel(now: date(3, 4, 18))
+        XCTAssertNil(early.projectedTotalMinor, "First week of March")
+
+        let (model, _) = try makeModel(now: date(3, 8, 18))
+        let projected = try XCTUnwrap(model.projectedTotalMinor)
+        XCTAssertGreaterThan(projected, model.totalMinor, "More of March to come")
+        model.showPreviousMonth()
+        XCTAssertNil(model.projectedTotalMinor, "February is over")
+    }
+
     func testPastMonthsCompareWholeMonths() throws {
         let (model, _) = try makeModel(now: date(3, 4, 18))
         model.showPreviousMonth()
