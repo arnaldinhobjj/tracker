@@ -6,7 +6,7 @@ import SharedModels
 /// nothing is sent anywhere.
 @MainActor
 final class RenewalReminderService {
-    static let hour = 18
+    nonisolated static let hour = 18
     static let historyDays = 400
 
     private let settings: AppSettings
@@ -71,8 +71,8 @@ final class RenewalReminderService {
         scheduled = wanted
     }
 
-    static func notificationID(_ payment: RecurringPayment) -> String { notificationID(id: payment.id) }
-    static func notificationID(id: String) -> String { "app.dayledger.renewal.\(id)" }
+    nonisolated static func notificationID(_ payment: RecurringPayment) -> String { notificationID(id: payment.id) }
+    nonisolated static func notificationID(id: String) -> String { "app.dayledger.renewal.\(id)" }
 }
 
 struct RenewalReminderPlan: Equatable {
