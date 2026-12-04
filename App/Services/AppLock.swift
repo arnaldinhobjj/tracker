@@ -1,6 +1,7 @@
 import LocalAuthentication
 import Observation
 import SwiftUI
+import UIKit
 
 /// Face ID, Touch ID or the passcode. A protocol so tests don't need a device.
 @MainActor
@@ -43,10 +44,12 @@ final class AppLock {
         case notConfirmed
     }
 
-    private(set) var isLocked: Bool
+    private(set) var isLocked: Bool { didSet { onChange?() } }
     /// Hides the app's content (in the app switcher, and while locked).
-    private(set) var isCovered: Bool
+    private(set) var isCovered: Bool { didSet { onChange?() } }
     private(set) var isAuthenticating = false
+    /// Called whenever the lock or cover changes (to show or hide the lock window).
+    @ObservationIgnored var onChange: (@MainActor () -> Void)?
     /// Ask for Face ID by itself the next time the app becomes active: at launch and after the
     /// background, but not after the user cancelled (that would ask again straight away).
     private var promptsWhenActive: Bool
@@ -82,6 +85,7 @@ final class AppLock {
     }
 
     func sceneDidChange(to phase: ScenePhase) {
+        defer { onChange?() }
         guard settings.appLockEnabled else {
             isLocked = false
             isCovered = false
@@ -115,6 +119,30 @@ final class AppLock {
             isLocked = false
             isCovered = false
         }
+    }
+}
+
+/// Shows `AppLockCover` in its own window above everything else, sheets and alerts included,
+/// so nothing presented stays visible or usable while the app is locked.
+@MainActor
+final class AppLockWindow {
+    private var window: UIWindow?
+
+    func update(for lock: AppLock) {
+        guard lock.isCovered || lock.isLocked else {
+            window?.isHidden = true
+            window = nil
+            return
+        }
+        guard window == nil else { return }
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        let window = UIWindow(windowScene: scene)
+        window.windowLevel = .alert + 1
+        let host = UIHostingController(rootView: AppLockCover(lock: lock))
+        host.view.backgroundColor = .clear
+        window.rootViewController = host
+        window.isHidden = false
+        self.window = window
     }
 }
 

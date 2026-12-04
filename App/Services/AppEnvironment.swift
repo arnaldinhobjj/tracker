@@ -129,7 +129,13 @@ final class AppEnvironment {
         dailySummary = DailySummaryService(settings: settings, scheduler: notifications,
                                            snapshot: { [widgetPublisher] in widgetPublisher.snapshot() })
         budgetAlerts = BudgetAlertService(settings: settings, repository: transactionRepository, scheduler: notifications)
-        appLock = AppLock(settings: settings, authenticator: SystemDeviceAuthenticator())
+        // The lock cover lives in its own window above sheets and alerts.
+        let lock = AppLock(settings: settings, authenticator: SystemDeviceAuthenticator())
+        let lockWindow = AppLockWindow()
+        lock.onChange = { [weak lock] in
+            if let lock { lockWindow.update(for: lock) }
+        }
+        appLock = lock
 
         // DayLedger Pro's suggestions run on the backend with DayLedger's own key.
         aiProviders = [

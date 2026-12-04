@@ -199,6 +199,27 @@ final class AppLockTests: XCTestCase {
         XCTAssertFalse(lock.isLocked, "Not locked until the app goes to the background")
     }
 
+    func testReportsEveryChangeSoTheLockWindowFollows() async {
+        let settings = makeSettings()
+        settings.appLockEnabled = true
+        let lock = AppLock(settings: settings, authenticator: FakeAuthenticator())
+        var changes = 0
+        lock.onChange = { changes += 1 }
+
+        lock.sceneDidChange(to: .background)
+        XCTAssertGreaterThan(changes, 0, "Going to the background shows the lock window")
+        let afterBackground = changes
+        await lock.unlock()
+        XCTAssertGreaterThan(changes, afterBackground, "Unlocking hides it")
+        XCTAssertFalse(lock.isLocked || lock.isCovered)
+    }
+
+    func testNotificationsShowWhileTheAppIsOpen() {
+        XCTAssertTrue(ForegroundNotificationPresenter.foregroundOptions.contains(.banner),
+                      "A budget alert sent while DayLedger is open is shown, not silently used up")
+        XCTAssertTrue(ForegroundNotificationPresenter.foregroundOptions.contains(.list))
+    }
+
     func testLocksInTheBackgroundAndHidesInTheAppSwitcher() async {
         let settings = makeSettings()
         settings.appLockEnabled = true

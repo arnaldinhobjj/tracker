@@ -71,6 +71,19 @@ final class SystemNotificationScheduler: NotificationScheduling {
     }
 }
 
+/// iOS hides an app's notifications while it's in the foreground unless asked: show them as usual,
+/// so a budget alert sent during a refresh in the app isn't silently used up.
+final class ForegroundNotificationPresenter: NSObject, UNUserNotificationCenterDelegate, Sendable {
+    static let shared = ForegroundNotificationPresenter()
+
+    static let foregroundOptions: UNNotificationPresentationOptions = [.banner, .list, .sound]
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        Self.foregroundOptions
+    }
+}
+
 /// Settings → Notifications → Daily summary: one notification a day, at a time the user picks,
 /// saying what they've spent. Made on this iPhone from its own data; nothing is sent anywhere.
 @MainActor
