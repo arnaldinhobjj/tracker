@@ -30,6 +30,14 @@ struct InsightsView: View {
                                 .accessibilityIdentifier("noSpendDays")
                         }
                     }
+                } else if let noSpend = model.noSpendDays, noSpend.count > 0 {
+                    // A month with no spending at all still has its no-spend days.
+                    Section {
+                        Text(noSpendText(noSpend))
+                            .accessibilityIdentifier("noSpendDays")
+                    } header: {
+                        Text("Spending by day")
+                    }
                 }
 
                 if model.trend.contains(where: { $0.amountMinor != 0 }) {

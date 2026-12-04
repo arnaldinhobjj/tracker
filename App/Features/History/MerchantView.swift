@@ -47,19 +47,20 @@ final class MerchantModel {
             intervals.insert(SpendingInsights.previousMonth(before: intervals[0], calendar: calendar), at: 0)
         }
         let transactions = repository.transactions(merchant: merchant, since: intervals[0].start)
-        months = intervals.map { interval in
-            let inMonth = transactions.filter { $0.timestamp >= interval.start && $0.timestamp < interval.end }
-            return Month(start: interval.start, amountMinor: max(0, SpendingCalculator.netSpendMinor(inMonth)))
+        // Signed, so a refund in a later month takes off the earlier purchase in the totals.
+        let net = intervals.map { interval in
+            SpendingCalculator.netSpendMinor(transactions.filter { $0.timestamp >= interval.start && $0.timestamp < interval.end })
         }
-        thisMonthMinor = months.last?.amountMinor ?? 0
-        last12MonthsMinor = months.reduce(0) { $0 + $1.amountMinor }
+        months = zip(intervals, net).map { Month(start: $0.start, amountMinor: max(0, $1)) }
+        thisMonthMinor = max(0, net.last ?? 0)
+        last12MonthsMinor = max(0, net.reduce(0, +))
         paymentCount = transactions.filter(SpendingCalculator.isSpend).count
 
         // Months before the first payment aren't "spent nothing" with this merchant.
         if let first = transactions.map(\.timestamp).min() {
             let firstMonth = SpendingInsights.month(containing: first, calendar: calendar).start
-            let finished = months.dropLast().filter { $0.start >= firstMonth }
-            monthlyAverageMinor = finished.isEmpty ? nil : finished.reduce(0) { $0 + $1.amountMinor } / finished.count
+            let finished = zip(intervals, net).dropLast().filter { $0.0.start >= firstMonth }.map(\.1)
+            monthlyAverageMinor = finished.isEmpty ? nil : max(0, finished.reduce(0, +)) / finished.count
         } else {
             monthlyAverageMinor = nil
         }

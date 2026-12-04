@@ -328,6 +328,18 @@ final class MerchantModelTests: XCTestCase {
         XCTAssertEqual(model.recent.map(\.id), ["4", "shared", "refund", "3", "2", "1"], "Newest first")
     }
 
+    func testARefundInALaterMonthTakesOffTheTotals() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        try repository.apply([
+            tx("1", "Argos", 10_000, date(2024, 1, 10)),
+            tx("refund", "Argos", 10_000, date(2024, 2, 3), direction: .credit),
+        ], refreshedAccountIDs: [])
+        let model = MerchantModel(merchant: "Argos", repository: repository, calendar: calendar, now: { self.date(2024, 3, 6) })
+        XCTAssertEqual(model.last12MonthsMinor, 0)
+        XCTAssertEqual(model.monthlyAverageMinor, 0)
+        XCTAssertEqual(model.months.map(\.amountMinor).filter { $0 != 0 }, [10_000], "The chart shows January's purchase, no negative bar")
+    }
+
     func testNoAverageUntilAMonthHasFinished() throws {
         let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
         try repository.apply([tx("1", "Pret", 400, date(2024, 3, 2))], refreshedAccountIDs: [])
