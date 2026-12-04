@@ -228,6 +228,25 @@ final class TransactionRepository {
         try context.save()
     }
 
+    /// Moves transactions sorted by an earlier version into the categories added since
+    /// (Subscriptions, Car, Home), for example Netflix from Entertainment to Subscriptions. Only
+    /// automatic categories change: anything the user chose is kept. The change syncs like an
+    /// edit, so other devices agree. Returns how many changed.
+    @discardableResult
+    func sortIntoNewerCategories(now: Date = Date()) throws -> Int {
+        let automatic = try context.fetch(FetchDescriptor<StoredTransaction>(predicate: #Predicate { $0.userCategoryRaw == nil }))
+        var changed = 0
+        for item in automatic {
+            guard let category = TransactionCategoriser.newerCategory(for: item.domain) else { continue }
+            item.categoryRaw = category.rawValue
+            item.updatedAt = now
+            item.needsCloudPush = true
+            changed += 1
+        }
+        if changed > 0 { try context.save() }
+        return changed
+    }
+
     /// Saves the user's note (blank removes it) and whether the transaction counts as spending.
     /// The change syncs like any other edit.
     func setNote(_ note: String?, excludedFromSpending: Bool, forTransactionID id: String, now: Date = Date()) throws {

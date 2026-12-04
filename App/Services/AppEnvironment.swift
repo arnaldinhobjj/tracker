@@ -44,6 +44,7 @@ final class AppEnvironment {
     let retention: RetentionService
     let dailySummary: DailySummaryService
     let weeklySummary: WeeklySummaryService
+    static let newerCategoriesKey = "migrations.newerCategoriesSorted"
     let largePaymentAlerts: LargePaymentAlertService
     let budgetAlerts: BudgetAlertService
     let appLock: AppLock
@@ -84,6 +85,15 @@ final class AppEnvironment {
         )
         settings = AppSettings(defaults: defaults)
         transactionRepository.rules = MerchantCategoryRules(settings: settings)
+        // Once, after updating to the version with Subscriptions, Car and Home.
+        if !defaults.bool(forKey: Self.newerCategoriesKey) {
+            do {
+                try transactionRepository.sortIntoNewerCategories()
+                defaults.set(true, forKey: Self.newerCategoriesKey)
+            } catch {
+                // Tried again next launch.
+            }
+        }
         visitRepository = VisitRepository(container: modelContainer)
         googleAuth = GoogleAuthService(configuration: GoogleOAuthConfiguration(clientID: configuration.googleClientID), store: secureStore)
         // UI tests and the developer account never touch the real calendars.

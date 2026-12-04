@@ -16,6 +16,28 @@ final class HistoryAndCategoryTests: XCTestCase {
                         timestamp: Date().addingTimeInterval(TimeInterval(-daysAgo * 86_400)), hasTime: true, isPending: pending)
     }
 
+    func testTransactionsFromBeforeTheNewCategoriesAreSortedOnceAndSynced() throws {
+        let repository = makeRepository()
+        try repository.apply([
+            tx("1", "Netflix", 1_099, .entertainment),
+            tx("2", "Shell Kings Cross", 6_000, .transport),
+            tx("3", "Spotify", 1_199, .entertainment),
+            tx("4", "Dishoom", 4_500, .eatingOut),
+        ], refreshedAccountIDs: [])
+        try repository.setUserCategory(.entertainment, forTransactionIDs: ["3"])
+        repository.markCloudSynced(ids: ["1", "2", "3", "4"], at: Date().addingTimeInterval(60))
+
+        XCTAssertEqual(try repository.sortIntoNewerCategories(now: Date().addingTimeInterval(120)), 2)
+        XCTAssertEqual(repository.transaction(id: "1")?.category, .subscriptions)
+        XCTAssertNil(repository.transaction(id: "1")?.userCategory, "Still automatic")
+        XCTAssertEqual(repository.transaction(id: "2")?.category, .car)
+        XCTAssertEqual(repository.transaction(id: "3")?.category, .entertainment, "The user chose it")
+        XCTAssertEqual(repository.transaction(id: "4")?.category, .eatingOut)
+        XCTAssertEqual(Set(repository.cloudDirty().map(\.id)), ["1", "2"], "Synced so other devices agree")
+
+        XCTAssertEqual(try repository.sortIntoNewerCategories(), 0, "Nothing left to move")
+    }
+
     func testAChosenCategoryIsKeptWhenTheBankSendsTheTransactionAgain() throws {
         let repository = makeRepository()
         let original = tx("1", "Amazon", 2_000, .shopping)

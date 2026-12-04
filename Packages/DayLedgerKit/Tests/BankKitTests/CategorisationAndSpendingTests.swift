@@ -19,6 +19,52 @@ final class CategorisationAndSpendingTests: XCTestCase {
         XCTAssertEqual(TransactionCategoriser.categorise(bankCategory: "DIRECT_DEBIT", classification: [], merchant: "Unknown Ltd", direction: .debit), .bills)
     }
 
+    func testSubscriptionsCarAndHome() {
+        func sort(_ merchant: String, _ bank: String = "PURCHASE", _ classification: [String] = []) -> SpendCategory {
+            TransactionCategoriser.categorise(bankCategory: bank, classification: classification, merchant: merchant, direction: .debit)
+        }
+        XCTAssertEqual(sort("NETFLIX.COM"), .subscriptions)
+        XCTAssertEqual(sort("Spotify UK"), .subscriptions)
+        XCTAssertEqual(sort("Amazon Prime*AB12"), .subscriptions, "Before Amazon (shopping)")
+        XCTAssertEqual(sort("Amazon.co.uk"), .shopping)
+        XCTAssertEqual(sort("APPLE.COM/BILL"), .subscriptions)
+        XCTAssertEqual(sort("Shell Kings Cross"), .car)
+        XCTAssertEqual(sort("TESCO PFS 1234"), .car, "Tesco's petrol station, before Tesco (groceries)")
+        XCTAssertEqual(sort("Tesco Stores"), .groceries)
+        XCTAssertEqual(sort("RingGo Parking"), .car)
+        XCTAssertEqual(sort("Kwik Fit"), .car)
+        XCTAssertEqual(sort("Unknown Garage", "PURCHASE", ["Auto & Transport", "Gas & Fuel"]), .car)
+        XCTAssertEqual(sort("TfL Travel Charge"), .transport)
+        XCTAssertEqual(sort("Octopus Energy", "DIRECT_DEBIT"), .home)
+        XCTAssertEqual(sort("Camden Council Tax", "DIRECT_DEBIT"), .home)
+        XCTAssertEqual(sort("B&Q"), .home)
+        XCTAssertEqual(sort("IKEA"), .home)
+        XCTAssertEqual(sort("Lettings Ltd", "STANDING_ORDER", ["Home", "Rent"]), .home)
+        XCTAssertEqual(sort("Novotel London"), .travel, "Not an energy supplier")
+        XCTAssertEqual(sort("Vodafone", "DIRECT_DEBIT"), .bills, "Phone and internet stay in Bills")
+        XCTAssertEqual(sort("Odeon"), .entertainment)
+    }
+
+    func testOnlyAutomaticCategoriesMoveIntoTheNewOnes() {
+        func tx(_ merchant: String, _ category: SpendCategory, user: SpendCategory? = nil, bank: String = "PURCHASE") -> BankTransaction {
+            BankTransaction(id: merchant, accountID: "a", merchant: merchant, rawDescription: merchant, amountMinor: 1_000,
+                            direction: .debit, bankCategory: bank, category: user ?? category, timestamp: Date(), hasTime: true,
+                            isPending: false, userCategory: user)
+        }
+        XCTAssertEqual(TransactionCategoriser.newerCategory(for: tx("Netflix", .entertainment)), .subscriptions)
+        XCTAssertEqual(TransactionCategoriser.newerCategory(for: tx("Shell", .transport)), .car)
+        XCTAssertEqual(TransactionCategoriser.newerCategory(for: tx("British Gas", .bills, bank: "DIRECT_DEBIT")), .home)
+        XCTAssertNil(TransactionCategoriser.newerCategory(for: tx("Netflix", .entertainment, user: .entertainment)), "The user's choice")
+        XCTAssertNil(TransactionCategoriser.newerCategory(for: tx("Dishoom", .eatingOut)), "Not a new category: left alone")
+        XCTAssertNil(TransactionCategoriser.newerCategory(for: tx("Netflix", .subscriptions)), "Already there")
+    }
+
+    func testOlderVersionsReadNewCategoriesAsOther() {
+        XCTAssertEqual(SpendCategory(rawValue: "subscriptions"), .subscriptions)
+        XCTAssertEqual(SpendCategory.home.displayName, "Home")
+        XCTAssertTrue(SpendCategory.addedInVersion2.isSubset(of: Set(SpendCategory.allCases)))
+    }
+
     func testRefundKeepsPurchaseCategory() {
         XCTAssertEqual(TransactionCategoriser.categorise(bankCategory: "PURCHASE", classification: [], merchant: "Amazon", direction: .credit), .shopping)
     }
