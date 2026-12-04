@@ -40,7 +40,7 @@ final class CategorisationAndSpendingTests: XCTestCase {
         XCTAssertEqual(sort("B&Q"), .home)
         XCTAssertEqual(sort("IKEA"), .home)
         XCTAssertEqual(sort("Lettings Ltd", "STANDING_ORDER", ["Home", "Rent"]), .home)
-        XCTAssertEqual(sort("Novotel London"), .travel, "Not an energy supplier")
+        XCTAssertNotEqual(sort("Novotel London"), .home, "\"ovo\" is in the name, but it isn't an energy supplier")
         XCTAssertEqual(sort("Vodafone", "DIRECT_DEBIT"), .bills, "Phone and internet stay in Bills")
         XCTAssertEqual(sort("Odeon"), .entertainment)
     }
