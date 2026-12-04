@@ -90,6 +90,13 @@ struct TransactionDetailView: View {
                     LabeledContent("Status", value: String(localized: "Pending"))
                 }
                 LabeledContent("On your statement", value: model.transaction.rawDescription)
+                // Rows only, no value links inside, so a view destination is safe in any stack.
+                NavigationLink {
+                    MerchantView(model: MerchantModel(merchant: model.transaction.merchant, repository: model.repository))
+                } label: {
+                    Label("All spending with \(model.transaction.merchant)", systemImage: "storefront")
+                }
+                .accessibilityIdentifier("merchantPage")
             }
 
             Section {
@@ -103,11 +110,14 @@ struct TransactionDetailView: View {
                 }
                 .pickerStyle(.navigationLink)
                 .accessibilityIdentifier("transactionCategory")
-                if model.sameMerchantCount > 0 {
-                    Toggle(isOn: $includeSameMerchant) {
-                        Text("Also change \(model.sameMerchantCount) other \(model.transaction.merchant) transactions")
+                Toggle(isOn: $includeSameMerchant) {
+                    if model.sameMerchantCount > 0 {
+                        Text("Also change \(model.sameMerchantCount) other \(model.transaction.merchant) transactions, and new ones")
+                    } else {
+                        Text("Also use for new \(model.transaction.merchant) transactions")
                     }
                 }
+                .accessibilityIdentifier("includeSameMerchant")
                 if model.isCategoryChosenByUser {
                     Button("Use the automatic category") {
                         model.setCategory(nil, includingSameMerchant: includeSameMerchant)
@@ -116,7 +126,7 @@ struct TransactionDetailView: View {
             } header: {
                 Text("Category")
             } footer: {
-                Text("Your choice is kept when your bank updates the transaction, and syncs to your other devices if you use cloud sync.")
+                Text("Your choice is kept when your bank updates the transaction, and syncs to your other devices if you use cloud sync. Rules for new transactions are in Settings → Category rules.")
             }
 
             Section {

@@ -57,8 +57,13 @@ struct TodayView: View {
                         Section {
                             ForEach(model.upcoming) { payment in
                                 LabeledContent {
-                                    Text(MoneyFormatting.string(minorUnits: payment.amountMinor))
-                                        .monospacedDigit()
+                                    VStack(alignment: .trailing, spacing: 2) {
+                                        Text(MoneyFormatting.string(minorUnits: payment.amountMinor))
+                                            .monospacedDigit()
+                                        if let rise = payment.priceRiseMinor {
+                                            PriceRiseLabel(riseMinor: rise)
+                                        }
+                                    }
                                 } label: {
                                     Text(payment.merchant)
                                     Text(model.dueText(for: payment))

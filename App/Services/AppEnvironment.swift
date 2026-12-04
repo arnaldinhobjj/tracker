@@ -43,6 +43,7 @@ final class AppEnvironment {
     /// Deletes history older than the user's retention period, here and in the account.
     let retention: RetentionService
     let dailySummary: DailySummaryService
+    let weeklySummary: WeeklySummaryService
     let budgetAlerts: BudgetAlertService
     let appLock: AppLock
     /// Runs every sync in a fixed order and merges overlapping requests.
@@ -81,6 +82,7 @@ final class AppEnvironment {
             bank: bankService
         )
         settings = AppSettings(defaults: defaults)
+        transactionRepository.rules = MerchantCategoryRules(settings: settings)
         visitRepository = VisitRepository(container: modelContainer)
         googleAuth = GoogleAuthService(configuration: GoogleOAuthConfiguration(clientID: configuration.googleClientID), store: secureStore)
         // UI tests and the developer account never touch the real calendars.
@@ -129,6 +131,7 @@ final class AppEnvironment {
         dailySummary = DailySummaryService(settings: settings, scheduler: notifications,
                                            snapshot: { [widgetPublisher] in widgetPublisher.snapshot() })
         budgetAlerts = BudgetAlertService(settings: settings, repository: transactionRepository, scheduler: notifications)
+        weeklySummary = WeeklySummaryService(settings: settings, repository: transactionRepository, scheduler: notifications)
         // The lock cover lives in its own window above sheets and alerts.
         let lock = AppLock(settings: settings, authenticator: SystemDeviceAuthenticator())
         let lockWindow = AppLockWindow()
@@ -149,7 +152,7 @@ final class AppEnvironment {
         // remove it from the Keychain.
         try? secureStore.remove(SecureStoreKey.aiAPIKey(provider: "anthropic"))
 
-        coordinator = SyncCoordinator(perform: { [transactionSync, locationLogging, retention, widgetPublisher, dailySummary, budgetAlerts, calendarSync, subscriptions, cloudSync, account] step in
+        coordinator = SyncCoordinator(perform: { [transactionSync, locationLogging, retention, widgetPublisher, dailySummary, weeklySummary, budgetAlerts, calendarSync, subscriptions, cloudSync, account] step in
             switch step {
             case .bank: _ = await transactionSync.sync()
             case .places: await locationLogging.resolvePending()
@@ -157,6 +160,7 @@ final class AppEnvironment {
             case .widget:
                 widgetPublisher.publish()
                 await dailySummary.update()
+                await weeklySummary.update()
                 await budgetAlerts.check()
             case .calendar: await calendarSync.sync()
             case .entitlement: if account.isSignedIn { await subscriptions.refreshEntitlement() }

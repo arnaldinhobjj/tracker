@@ -255,3 +255,103 @@ final class AppLockTests: XCTestCase {
         XCTAssertFalse(settings.appLockEnabled)
     }
 }
+
+@MainActor
+final class WeeklySummaryTests: XCTestCase {
+    private final class FakeScheduler: NotificationScheduling {
+        var allowed = true
+        var scheduled: [(id: String, body: String, date: Date)] = []
+        var cancelled = 0
+
+        func requestAuthorization() async -> Bool { allowed }
+        func schedule(id: String, title: String, body: String, at date: Date) async { scheduled.append((id, body, date)) }
+        func deliver(id: String, title: String, body: String) async {}
+        func cancel(id: String) { cancelled += 1 }
+    }
+
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar
+    }
+
+    /// July 2024: Monday the 1st to Sunday the 7th.
+    private func date(_ month: Int, _ day: Int, _ hour: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2024, month: month, day: day, hour: hour))!
+    }
+
+    private func spend(_ id: String, _ pence: Int, _ category: SpendCategory, _ date: Date) -> BankTransaction {
+        BankTransaction(id: id, accountID: "a", merchant: id, rawDescription: id, amountMinor: pence, direction: .debit,
+                        bankCategory: "PURCHASE", category: category, timestamp: date, hasTime: true, isPending: false)
+    }
+
+    func testTheWeeksFiguresOnTheDayBeforeAndAGeneralLineBefore() throws {
+        let all = [
+            spend("last week", 4_000, .eatingOut, date(6, 28, 12)),
+            spend("too early", 9_900, .shopping, date(6, 23, 12)),
+            spend("tesco", 3_000, .groceries, date(7, 1, 12)),
+            spend("pret", 500, .coffee, date(7, 6, 9)),
+        ]
+        let lookup: (Date, Date) -> [BankTransaction] = { start, end in all.filter { $0.timestamp >= start && $0.timestamp < end } }
+
+        let saturday = try XCTUnwrap(WeeklySummaryPlan.make(transactions: lookup, hasTransactions: true, now: date(7, 6, 20),
+                                                            calendar: calendar))
+        XCTAssertEqual(saturday.fireDate, date(7, 7, 18), "Sunday at 6pm")
+        XCTAssertTrue(saturday.body.contains("£35.00"), saturday.body)
+        XCTAssertTrue(saturday.body.contains("£5.00 less than last week"), saturday.body)
+        XCTAssertTrue(saturday.body.contains("Groceries (£30.00)"), saturday.body)
+
+        let wednesday = try XCTUnwrap(WeeklySummaryPlan.make(transactions: lookup, hasTransactions: true, now: date(7, 3, 12),
+                                                             calendar: calendar))
+        XCTAssertEqual(wednesday.fireDate, date(7, 7, 18))
+        XCTAssertFalse(wednesday.body.contains("£"), "The week isn't over yet")
+
+        let sundayEvening = try XCTUnwrap(WeeklySummaryPlan.make(transactions: lookup, hasTransactions: true, now: date(7, 7, 19),
+                                                                 calendar: calendar))
+        XCTAssertEqual(sundayEvening.fireDate, date(7, 14, 18), "Already shown: next Sunday")
+
+        XCTAssertNil(WeeklySummaryPlan.make(transactions: lookup, hasTransactions: false, now: date(7, 6, 20), calendar: calendar))
+    }
+
+    func testComparisons() {
+        let monday = date(7, 1, 12)
+        XCTAssertEqual(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)], lastWeek: []),
+                       "You spent £10.00 this week. Most on \(SpendCategory.coffee.displayName) (£10.00).")
+        XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_500, .coffee, monday)],
+                                             lastWeek: [spend("b", 1_000, .coffee, monday)]).contains("£5.00 more than last week"))
+        XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)],
+                                             lastWeek: [spend("b", 1_000, .coffee, monday)]).contains("the same as last week"))
+        XCTAssertEqual(WeeklySummaryPlan.body(thisWeek: [], lastWeek: [spend("b", 1_000, .coffee, monday)]),
+                       "You spent £0.00 this week, £10.00 less than last week.")
+    }
+
+    func testOnlyWhenOnAndAllowed() async throws {
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        let scheduler = FakeScheduler()
+        let service = WeeklySummaryService(settings: settings, repository: repository, scheduler: scheduler, calendar: calendar)
+
+        let enabled = await service.setEnabled(true)
+        XCTAssertTrue(enabled)
+        XCTAssertTrue(scheduler.scheduled.isEmpty, "No transactions yet")
+
+        try repository.apply([spend("tesco", 3_000, .groceries, Date())], refreshedAccountIDs: [])
+        await service.update()
+        XCTAssertEqual(scheduler.scheduled.map(\.id), [WeeklySummaryService.notificationID])
+        await service.update()
+        XCTAssertEqual(scheduler.scheduled.count, 1, "Nothing changed: not rescheduled")
+
+        await service.setEnabled(false)
+        XCTAssertFalse(settings.weeklySummaryEnabled)
+        XCTAssertGreaterThan(scheduler.cancelled, 0)
+
+        scheduler.allowed = false
+        let refused = await service.setEnabled(true)
+        XCTAssertFalse(refused)
+        XCTAssertFalse(settings.weeklySummaryEnabled, "Stays off without permission")
+
+        settings.weeklySummaryEnabled = true
+        settings.resetToDefaults()
+        XCTAssertFalse(settings.weeklySummaryEnabled)
+    }
+}

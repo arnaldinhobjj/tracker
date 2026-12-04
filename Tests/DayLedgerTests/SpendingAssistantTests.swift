@@ -169,6 +169,7 @@ final class SpendingAssistantTests: XCTestCase {
         XCTAssertTrue(fixture.repository.cloudDirty().isEmpty)
         var changes = 0
         fixture.assistant.onTransactionsChanged = { changes += 1 }
+        fixture.repository.rules = MerchantCategoryRules(settings: fixture.settings)
 
         fixture.assistant.reloadUnsortedMerchants()
         XCTAssertEqual(fixture.assistant.unsortedMerchants, ["PURE GYM", "Deliveroo"],
@@ -190,6 +191,8 @@ final class SpendingAssistantTests: XCTestCase {
         XCTAssertEqual(fixture.assistant.unsortedMerchants, ["Deliveroo"])
         XCTAssertEqual(fixture.assistant.categorySuggestions.map(\.merchant), ["Deliveroo"])
         XCTAssertEqual(changes, 1)
+        XCTAssertEqual(fixture.repository.rules?.category(for: "PURE GYM"), .health, "New PURE GYM transactions too")
+        XCTAssertNil(fixture.repository.rules?.category(for: "Deliveroo"))
         XCTAssertEqual(Set(fixture.repository.cloudDirty().map(\.id)), ["a:1", "a:2"], "Synced like any edit")
     }
 

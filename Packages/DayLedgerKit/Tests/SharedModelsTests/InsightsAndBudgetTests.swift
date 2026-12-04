@@ -185,6 +185,24 @@ final class RecurringPaymentTests: XCTestCase {
         XCTAssertEqual(netflix.occurrences, 3)
         XCTAssertEqual(calendar.startOfDay(for: netflix.nextExpected), calendar.startOfDay(for: date(2024, 4, 16)))
         XCTAssertEqual(RecurringPaymentDetector.monthlyTotalMinor(found), 3_698)
+        XCTAssertEqual(netflix.previousAmountMinor, 1_099)
+        XCTAssertEqual(netflix.priceRiseMinor, 100, "Up £1.00")
+        XCTAssertNil(found.first?.previousAmountMinor, "PureGym's price didn't change")
+        XCTAssertNil(found.first?.priceRiseMinor)
+    }
+
+    func testNoSpendDaysSkipUnknownDaysAndToday() {
+        let days = (1...6).map { DailySpend(day: date(2024, 3, $0), amountMinor: [0, 500, 0, 0, -200, 0][$0 - 1]) }
+        let summary = SpendingInsights.noSpendDays(days, since: date(2024, 3, 2), before: date(2024, 3, 6), calendar: calendar)
+        XCTAssertEqual(summary, NoSpendDays(count: 3, streak: 3), "2–5 March; a refund-only day counts; the 6th is today")
+        XCTAssertNil(SpendingInsights.noSpendDays(days, since: date(2024, 3, 6), before: date(2024, 3, 6), calendar: calendar))
+    }
+
+    func testAPriceCutIsNotARise() {
+        let payments = [tx("Spotify", 1_199, date(2024, 1, 5)), tx("Spotify", 1_099, date(2024, 2, 5))]
+        let found = RecurringPaymentDetector.detect(in: payments, now: date(2024, 2, 10), calendar: calendar)
+        XCTAssertEqual(found.first?.previousAmountMinor, 1_199)
+        XCTAssertNil(found.first?.priceRiseMinor)
     }
 
     func testWeeklyAndYearlyPayments() {

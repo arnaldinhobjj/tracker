@@ -46,6 +46,15 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(model.daily.count, 4)
     }
 
+    func testNoSpendDaysCountFinishedDaysSinceTheFirstTransaction() throws {
+        let (model, _) = try makeModel(now: date(3, 8, 18))
+        XCTAssertEqual(model.noSpendDays, NoSpendDays(count: 4, streak: 3), "2, 5, 6 and 7 March; today isn't over")
+
+        model.showPreviousMonth()
+        XCTAssertEqual(model.noSpendDays, NoSpendDays(count: 26, streak: 9),
+                       "From 2 February (the first transaction): 28 days, spending on two")
+    }
+
     func testPastMonthsCompareWholeMonths() throws {
         let (model, _) = try makeModel(now: date(3, 4, 18))
         model.showPreviousMonth()

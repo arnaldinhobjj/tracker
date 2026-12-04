@@ -15,6 +15,8 @@ final class TransactionRepository {
     /// Called with transactions this device removed (pending ones replaced when they settle),
     /// so cloud sync can delete them from the account too.
     var onDeleted: (@MainActor ([BankTransaction]) -> Void)?
+    /// Merchants the user always puts in a category: applied to new transactions.
+    var rules: MerchantCategoryRules?
 
     init(container: ModelContainer) {
         self.container = container
@@ -33,6 +35,13 @@ final class TransactionRepository {
         let start = calendar.startOfDay(for: day)
         let end = calendar.date(byAdding: .day, value: 1, to: start)!
         return transactions(from: start, to: end)
+    }
+
+    /// When the oldest cached transaction happened (DayLedger knows nothing before it).
+    func earliestTransactionDate() -> Date? {
+        var descriptor = FetchDescriptor<StoredTransaction>(sortBy: [SortDescriptor(\.timestamp)])
+        descriptor.fetchLimit = 1
+        return (try? context.fetch(descriptor))?.first?.timestamp
     }
 
     func latestUpdate() -> Date? {
@@ -74,13 +83,24 @@ final class TransactionRepository {
                 UserEdits(stored).apply(to: &transaction)
                 stored.update(from: transaction, at: now)
             } else {
-                editsForPending[PendingKey(transaction)]?.apply(to: &transaction)
+                if let edits = editsForPending[PendingKey(transaction)] {
+                    edits.apply(to: &transaction)
+                } else if let category = rules?.category(for: transaction.merchant), Self.canTakeRule(transaction) {
+                    // As if the user had chosen it: kept on refresh and synced like any choice.
+                    transaction.userCategory = category
+                    transaction.category = category
+                }
                 let stored = StoredTransaction(transaction, updatedAt: now)
                 context.insert(stored)
                 byID[transaction.id] = stored
             }
         }
         try context.save()
+    }
+
+    /// Income and transfers keep their own categories: a rule is about where money is spent.
+    static func canTakeRule(_ transaction: BankTransaction) -> Bool {
+        transaction.direction == .debit && transaction.category != .transfer
     }
 
     /// What the user changed on a transaction that the bank doesn't know about.
@@ -171,6 +191,15 @@ final class TransactionRepository {
         let merchant = transaction.merchant
         let id = transaction.id
         let descriptor = FetchDescriptor<StoredTransaction>(predicate: #Predicate { $0.merchant == merchant && $0.id != id })
+        return ((try? context.fetch(descriptor)) ?? []).map(\.domain)
+    }
+
+    /// Every transaction from this merchant (as the bank names it) since `start`, newest first.
+    func transactions(merchant: String, since start: Date) -> [BankTransaction] {
+        let descriptor = FetchDescriptor<StoredTransaction>(
+            predicate: #Predicate { $0.merchant == merchant && $0.timestamp >= start },
+            sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
+        )
         return ((try? context.fetch(descriptor)) ?? []).map(\.domain)
     }
 

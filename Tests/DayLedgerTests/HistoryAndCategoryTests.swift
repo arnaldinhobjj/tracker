@@ -209,3 +209,132 @@ final class ExportTests: XCTestCase {
         XCTAssertTrue(CSVDocument.filename("visits", on: Date(timeIntervalSince1970: 1_720_000_000)).hasPrefix("DayLedger visits 2024-07-0"))
     }
 }
+
+/// "Always put this merchant in this category".
+@MainActor
+final class MerchantCategoryRuleTests: XCTestCase {
+    private func makeSettings() -> (AppSettings, UserDefaults) {
+        let defaults = UserDefaults(suiteName: "rules.\(UUID().uuidString)")!
+        return (AppSettings(defaults: defaults), defaults)
+    }
+
+    private func tx(_ id: String, _ merchant: String, _ category: SpendCategory = .other,
+                    direction: TransactionDirection = .debit) -> BankTransaction {
+        BankTransaction(id: id, accountID: "a", merchant: merchant, rawDescription: merchant.uppercased(), amountMinor: 2_000,
+                        direction: direction, bankCategory: "PURCHASE", category: category, timestamp: Date(), hasTime: true,
+                        isPending: false)
+    }
+
+    func testChangingAllOfAMerchantsTransactionsAppliesToNewOnes() throws {
+        let (settings, _) = makeSettings()
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        repository.rules = MerchantCategoryRules(settings: settings)
+        try repository.apply([tx("1", "PURE GYM"), tx("2", "Tesco", .groceries)], refreshedAccountIDs: [])
+
+        let model = TransactionDetailModel(transaction: try XCTUnwrap(repository.transaction(id: "1")), repository: repository) {}
+        model.setCategory(.health, includingSameMerchant: true)
+        XCTAssertEqual(repository.rules?.all, [MerchantCategoryRule(merchant: "PURE GYM", category: .health)],
+                       "A rule even with no other transactions yet")
+
+        try repository.apply([tx("3", "Pure  Gym"), tx("4", "PURE GYM", direction: .credit), tx("5", "PURE GYM", .transfer)],
+                             refreshedAccountIDs: [])
+        XCTAssertEqual(repository.transaction(id: "3")?.userCategory, .health, "Same merchant, any case or spacing")
+        XCTAssertEqual(repository.transaction(id: "3")?.category, .health)
+        XCTAssertNil(repository.transaction(id: "4")?.userCategory, "Money coming in keeps its category")
+        XCTAssertEqual(repository.transaction(id: "5")?.category, .transfer, "Transfers too")
+
+        // Just this one: no rule change.
+        let tesco = TransactionDetailModel(transaction: try XCTUnwrap(repository.transaction(id: "2")), repository: repository) {}
+        tesco.setCategory(.shopping, includingSameMerchant: false)
+        XCTAssertEqual(repository.rules?.all.count, 1)
+
+        // Back to automatic for all of them removes the rule.
+        model.setCategory(nil, includingSameMerchant: true)
+        XCTAssertEqual(repository.rules?.all, [])
+        try repository.apply([tx("6", "PURE GYM")], refreshedAccountIDs: [])
+        XCTAssertNil(repository.transaction(id: "6")?.userCategory)
+    }
+
+    func testABankRefreshKeepsWhatTheUserChoseOverARule() throws {
+        let (settings, _) = makeSettings()
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        repository.rules = MerchantCategoryRules(settings: settings)
+        try repository.apply([tx("1", "Amazon")], refreshedAccountIDs: [])
+        try repository.setUserCategory(.groceries, forTransactionIDs: ["1"])
+        repository.rules?.set(.shopping, for: "Amazon")
+
+        try repository.apply([tx("1", "Amazon")], refreshedAccountIDs: [])
+
+        XCTAssertEqual(repository.transaction(id: "1")?.userCategory, .groceries, "Rules only apply to new transactions")
+    }
+
+    func testRulesAreKeptOnTheIPhoneAndCleared() {
+        let (settings, defaults) = makeSettings()
+        MerchantCategoryRules(settings: settings).set(.coffee, for: " Costa ")
+        let reopened = AppSettings(defaults: defaults)
+        XCTAssertEqual(reopened.merchantCategoryRules, [MerchantCategoryRule(merchant: "Costa", category: .coffee)])
+        XCTAssertEqual(MerchantCategoryRules(settings: reopened).category(for: "COSTA"), .coffee)
+
+        let rules = MerchantCategoryRules(settings: reopened)
+        rules.set(.eatingOut, for: "costa")
+        XCTAssertEqual(rules.all.map(\.category), [.eatingOut], "One rule per merchant")
+
+        reopened.resetToDefaults()
+        XCTAssertTrue(reopened.merchantCategoryRules.isEmpty)
+    }
+}
+
+@MainActor
+final class MerchantModelTests: XCTestCase {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
+    }
+
+    private func tx(_ id: String, _ merchant: String, _ pence: Int, _ date: Date, direction: TransactionDirection = .debit,
+                    bankCategory: String = "PURCHASE") -> BankTransaction {
+        BankTransaction(id: id, accountID: "a", merchant: merchant, rawDescription: merchant.uppercased(), amountMinor: pence,
+                        direction: direction, bankCategory: bankCategory, category: .coffee, timestamp: date, hasTime: true,
+                        isPending: false)
+    }
+
+    func testTotalsForOneMerchantOverTheLastTwelveMonths() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        try repository.apply([
+            tx("old", "Pret", 9_999, date(2023, 3, 31)),           // Before the 12 months
+            tx("1", "Pret", 400, date(2024, 1, 10)),
+            tx("2", "Pret", 600, date(2024, 1, 20)),
+            tx("3", "Pret", 500, date(2024, 2, 5)),
+            tx("refund", "Pret", 100, date(2024, 2, 6), direction: .credit),
+            tx("shared", "Pret", 2_000, date(2024, 2, 7)),
+            tx("4", "Pret", 350, date(2024, 3, 2)),
+            tx("5", "Costa", 300, date(2024, 3, 3)),
+        ], refreshedAccountIDs: [])
+        try repository.setNote("Work lunch", excludedFromSpending: true, forTransactionID: "shared")
+
+        let model = MerchantModel(merchant: "Pret", repository: repository, calendar: calendar, now: { self.date(2024, 3, 6) })
+
+        XCTAssertEqual(model.months.count, 12)
+        XCTAssertEqual(model.months.first?.start, calendar.date(from: DateComponents(year: 2023, month: 4, day: 1)))
+        XCTAssertEqual(model.thisMonthMinor, 350)
+        XCTAssertEqual(model.last12MonthsMinor, 1_000 + 400 + 350, "Refunds take off, 'not counted' and other merchants don't count")
+        XCTAssertEqual(model.monthlyAverageMinor, (1_000 + 400) / 2, "Finished months since the first payment")
+        XCTAssertEqual(model.paymentCount, 4)
+        XCTAssertEqual(model.recent.map(\.id), ["4", "shared", "refund", "3", "2", "1"], "Newest first")
+    }
+
+    func testNoAverageUntilAMonthHasFinished() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        try repository.apply([tx("1", "Pret", 400, date(2024, 3, 2))], refreshedAccountIDs: [])
+        let model = MerchantModel(merchant: "Pret", repository: repository, calendar: calendar, now: { self.date(2024, 3, 6) })
+        XCTAssertNil(model.monthlyAverageMinor)
+        XCTAssertEqual(model.thisMonthMinor, 400)
+        XCTAssertTrue(MerchantModel(merchant: "Nobody", repository: repository, calendar: calendar,
+                                    now: { self.date(2024, 3, 6) }).recent.isEmpty)
+    }
+}

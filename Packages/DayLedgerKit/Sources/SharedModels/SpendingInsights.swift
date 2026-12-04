@@ -45,7 +45,32 @@ public struct MonthlySpend: Hashable, Sendable, Identifiable {
 
 /// Summaries for the Insights screen. Uses the same rules as the Today total
 /// (`SpendingCalculator`): debits count except transfers, refunds reduce spending.
+/// Days without spending in a month, and the run of them up to now.
+public struct NoSpendDays: Hashable, Sendable {
+    public var count: Int
+    /// Consecutive no-spend days ending with the last day counted (yesterday, for this month).
+    public var streak: Int
+
+    public init(count: Int, streak: Int) {
+        self.count = count
+        self.streak = streak
+    }
+}
+
 public enum SpendingInsights {
+    /// Days with no net spending among `daily`, counting only days from `firstDay` (the first
+    /// transaction DayLedger has: earlier days aren't "no spend", just unknown) and before
+    /// `today` (still going). Nil when there are no days to count.
+    public static func noSpendDays(_ daily: [DailySpend], since firstDay: Date, before today: Date?,
+                                   calendar: Calendar = .current) -> NoSpendDays? {
+        let start = calendar.startOfDay(for: firstDay)
+        let end = today.map { calendar.startOfDay(for: $0) }
+        let counted = daily.filter { $0.day >= start && (end == nil || $0.day < end!) }
+        guard !counted.isEmpty else { return nil }
+        let streak = counted.reversed().prefix { $0.amountMinor <= 0 }.count
+        return NoSpendDays(count: counted.filter { $0.amountMinor <= 0 }.count, streak: streak)
+    }
+
     /// The calendar month containing `date`.
     public static func month(containing date: Date, calendar: Calendar = .current) -> DateInterval {
         calendar.dateInterval(of: .month, for: date)

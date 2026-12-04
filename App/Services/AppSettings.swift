@@ -72,6 +72,11 @@ final class AppSettings {
         didSet { defaults.set(aiMonthlyReview.flatMap { try? JSONEncoder().encode($0) }, forKey: Keys.aiMonthlyReview) }
     }
 
+    /// Merchants always put in a category (`MerchantCategoryRules`). Kept on this iPhone.
+    var merchantCategoryRules: [MerchantCategoryRule] {
+        didSet { defaults.set(try? JSONEncoder().encode(merchantCategoryRules), forKey: Keys.merchantRules) }
+    }
+
     /// Ask for Face ID (or the passcode) to open DayLedger. Kept on this iPhone.
     var appLockEnabled: Bool {
         didSet { defaults.set(appLockEnabled, forKey: Keys.appLock) }
@@ -97,6 +102,12 @@ final class AppSettings {
         didSet { defaults.set(dailySummaryMinutes, forKey: Keys.dailySummaryMinutes) }
     }
 
+    /// A notification on Sunday evenings comparing the week's spending with the week before. Kept
+    /// on this iPhone, like the daily summary.
+    var weeklySummaryEnabled: Bool {
+        didSet { defaults.set(weeklySummaryEnabled, forKey: Keys.weeklySummary) }
+    }
+
     /// Upload visits (end-to-end encrypted) to the DayLedger account. Account-wide (synced like
     /// the settings above), and off until the user turns it on: visits are where you've been.
     var visitSyncEnabled: Bool {
@@ -111,10 +122,12 @@ final class AppSettings {
         static let budgets = "settings.categoryBudgets"
         static let appLock = "settings.appLock"
         static let aiMonthlyReview = "settings.aiMonthlyReview"
+        static let merchantRules = "settings.merchantCategoryRules"
         static let budgetAlerts = "settings.budgetAlerts"
         static let budgetAlertsSent = "settings.budgetAlertsSent"
         static let dailySummary = "settings.dailySummary"
         static let dailySummaryMinutes = "settings.dailySummaryMinutes"
+        static let weeklySummary = "settings.weeklySummary"
         static let retention = "settings.dataRetention"
         static let calendarDestination = "settings.calendarDestination"
         static let ai = "settings.aiAssistant"
@@ -171,10 +184,13 @@ final class AppSettings {
         visitSyncEnabled = defaults.object(forKey: Keys.visitSync) as? Bool ?? false
         dailySummaryEnabled = defaults.object(forKey: Keys.dailySummary) as? Bool ?? false
         dailySummaryMinutes = defaults.object(forKey: Keys.dailySummaryMinutes) as? Int ?? 20 * 60
+        weeklySummaryEnabled = defaults.object(forKey: Keys.weeklySummary) as? Bool ?? false
         budgetAlertsEnabled = defaults.object(forKey: Keys.budgetAlerts) as? Bool ?? false
         appLockEnabled = defaults.object(forKey: Keys.appLock) as? Bool ?? false
         budgetAlertsSent = Set(defaults.stringArray(forKey: Keys.budgetAlertsSent) ?? [])
         categoryBudgets = BudgetCalculator.decode(defaults.dictionary(forKey: Keys.budgets) as? [String: Int] ?? [:])
+        merchantCategoryRules = defaults.data(forKey: Keys.merchantRules)
+            .flatMap { try? JSONDecoder().decode([MerchantCategoryRule].self, from: $0) } ?? []
         aiMonthlyReview = defaults.data(forKey: Keys.aiMonthlyReview).flatMap { try? JSONDecoder().decode(MonthlyReview.self, from: $0) }
         dataRetention = defaults.string(forKey: Keys.retention).flatMap(DataRetention.init(rawValue:)) ?? .forever
         if let raw = defaults.string(forKey: Keys.calendarDestination), let kind = CalendarDestinationKind(rawValue: raw) {
@@ -198,8 +214,10 @@ final class AppSettings {
         dataRetention = .forever
         categoryBudgets = [:]
         aiMonthlyReview = nil
+        merchantCategoryRules = []
         dailySummaryEnabled = false
         dailySummaryMinutes = 20 * 60
+        weeklySummaryEnabled = false
         budgetAlertsEnabled = false
         budgetAlertsSent = []
         appLockEnabled = false

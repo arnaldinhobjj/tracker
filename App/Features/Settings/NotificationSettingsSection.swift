@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings → Notifications: the daily spending summary and budget alerts.
+/// Settings → Notifications: the daily and weekly spending summaries and budget alerts.
 struct NotificationSettingsSection: View {
     let environment: AppEnvironment
     @Bindable var settings: AppSettings
@@ -19,6 +19,13 @@ struct NotificationSettingsSection: View {
             if settings.dailySummaryEnabled {
                 DatePicker("Time", selection: Binding(get: { time }, set: { setTime($0) }), displayedComponents: .hourAndMinute)
             }
+            Toggle("Weekly summary", isOn: Binding(get: { settings.weeklySummaryEnabled }, set: { enabled in
+                Task {
+                    let isOn = await environment.weeklySummary.setEnabled(enabled)
+                    wasRefused = enabled && !isOn
+                }
+            }))
+            .accessibilityIdentifier("weeklySummary")
             Toggle("Budget alerts", isOn: Binding(get: { settings.budgetAlertsEnabled }, set: { enabled in
                 Task {
                     let isOn = await environment.budgetAlerts.setEnabled(enabled)
@@ -32,7 +39,7 @@ struct NotificationSettingsSection: View {
             if wasRefused {
                 Text("Notifications are off for DayLedger. Turn them on in the Settings app → DayLedger → Notifications.")
             } else {
-                Text("The daily summary says what you've spent, from DayLedger's latest bank update. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights).")
+                Text("The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on Sunday evening and compares the week with the one before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights).")
             }
         }
     }
