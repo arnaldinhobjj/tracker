@@ -20,8 +20,23 @@ struct InsightsView: View {
                 SpendingAISection(assistant: assistant, environment: environment)
 
                 if model.hasTransactions {
-                    Section("Spending by day") {
+                    Section {
                         dailyChart
+                    } header: {
+                        Text("Spending by day")
+                    } footer: {
+                        if let noSpend = model.noSpendDays, noSpend.count > 0 {
+                            Text(noSpendText(noSpend))
+                                .accessibilityIdentifier("noSpendDays")
+                        }
+                    }
+                } else if let noSpend = model.noSpendDays, noSpend.count > 0 {
+                    // A month with no spending at all still has its no-spend days.
+                    Section {
+                        Text(noSpendText(noSpend))
+                            .accessibilityIdentifier("noSpendDays")
+                    } header: {
+                        Text("Spending by day")
                     }
                 }
 
@@ -87,6 +102,12 @@ struct InsightsView: View {
                 BudgetEditorView(model: model, assistant: assistant)
             }
         }
+    }
+
+    private func noSpendText(_ noSpend: NoSpendDays) -> String {
+        let days = noSpend.count == 1 ? String(localized: "1 no-spend day") : String(localized: "\(noSpend.count) no-spend days")
+        guard model.isCurrentMonth, noSpend.streak > 1 else { return days }
+        return String(localized: "\(days), the last \(noSpend.streak) in a row.")
     }
 
     private var categoryTotal: Int {

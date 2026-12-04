@@ -94,6 +94,29 @@ final class DayLedgerUITests: XCTestCase {
     }
 
     @MainActor
+    func testAMerchantsSpendingOpensFromATransaction() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
+
+        let allTransactions = app.buttons["allTransactions"]
+        scroll(app, until: allTransactions)
+        allTransactions.tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'PureGym'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+        row.tap()
+
+        let merchantPage = app.descendants(matching: .any)["merchantPage"].firstMatch
+        XCTAssertTrue(merchantPage.waitForExistence(timeout: 5), app.debugDescription)
+        merchantPage.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["merchantLast12Months"].firstMatch.waitForExistence(timeout: 5),
+                      app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any)["merchantTransaction"].firstMatch.waitForExistence(timeout: 5),
+                      "Yesterday's PureGym payment is listed")
+    }
+
+    @MainActor
     func testPlacesTabExplainsLocationIsOff() {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestMockData"]

@@ -23,6 +23,10 @@ struct SettingsView: View {
 
                 NotificationSettingsSection(environment: environment, settings: environment.settings)
 
+                if let rules = environment.transactionRepository.rules {
+                    CategoryRulesSection(rules: rules)
+                }
+
                 ExportSettingsSection(environment: environment)
 
                 AppLockSettingsSection(lock: environment.appLock)

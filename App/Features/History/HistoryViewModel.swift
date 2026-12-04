@@ -64,7 +64,7 @@ final class TransactionDetailModel {
     private(set) var sameMerchantCount = 0
     var error: UserFacingError?
 
-    private let repository: TransactionRepository
+    let repository: TransactionRepository
     /// Called after a change is saved (to refresh other screens and sync).
     private let onChange: @MainActor () -> Void
 
@@ -86,6 +86,10 @@ final class TransactionDetailModel {
         }
         do {
             try repository.setUserCategory(category, forTransactionIDs: ids)
+            // "All of this merchant's transactions": new ones too.
+            if includingSameMerchant {
+                repository.rules?.set(category, for: transaction.merchant)
+            }
         } catch {
             self.error = UserFacingError(title: String(localized: "Couldn't change the category"),
                                          message: error.localizedDescription, action: .none)

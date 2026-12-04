@@ -40,8 +40,13 @@ struct RecurringPaymentRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            Text(MoneyFormatting.string(minorUnits: payment.amountMinor))
-                .monospacedDigit()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(MoneyFormatting.string(minorUnits: payment.amountMinor))
+                    .monospacedDigit()
+                if let rise = payment.priceRiseMinor {
+                    PriceRiseLabel(riseMinor: rise)
+                }
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("recurringPayment")
@@ -53,5 +58,18 @@ struct RecurringPaymentRow: View {
         case .monthly: return String(localized: "Monthly")
         case .yearly: return String(localized: "Yearly")
         }
+    }
+}
+
+/// "Up £1.00" on a regular payment whose latest price went up.
+struct PriceRiseLabel: View {
+    let riseMinor: Int
+
+    var body: some View {
+        Label("Up \(MoneyFormatting.string(minorUnits: riseMinor))", systemImage: "arrow.up.right")
+            .font(.caption)
+            .foregroundStyle(.orange)
+            .accessibilityLabel(Text("Price went up by \(MoneyFormatting.string(minorUnits: riseMinor))"))
+            .accessibilityIdentifier("priceRise")
     }
 }

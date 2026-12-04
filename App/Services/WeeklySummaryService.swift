@@ -1,0 +1,106 @@
+import Foundation
+import SharedModels
+
+/// When the weekly summary is next shown, and what it says.
+struct WeeklySummaryPlan: Equatable {
+    let fireDate: Date
+    let body: String
+
+    /// Sunday at 18:00.
+    static let weekday = 1
+    static let hour = 18
+
+    /// The next Sunday at 18:00. Within a day of it, the body has the week's figures so far (this
+    /// week Monday to Sunday against last week, and the top category); further off, a general line
+    /// that's replaced with real figures when the app updates on Saturday or Sunday. Nil with no
+    /// transactions at all: there would be nothing to summarise.
+    static func make(transactions: (Date, Date) -> [BankTransaction], hasTransactions: Bool, now: Date,
+                     calendar: Calendar = .current) -> WeeklySummaryPlan? {
+        guard hasTransactions,
+              let fire = calendar.nextDate(after: now, matching: DateComponents(hour: hour, minute: 0, weekday: weekday),
+                                           matchingPolicy: .nextTime) else { return nil }
+        guard fire.timeIntervalSince(now) <= 24 * 60 * 60 else {
+            return WeeklySummaryPlan(fireDate: fire, body: String(localized: "Tap to see how your week went."))
+        }
+        let sunday = calendar.startOfDay(for: fire)
+        guard let monday = calendar.date(byAdding: .day, value: -6, to: sunday),
+              let nextMonday = calendar.date(byAdding: .day, value: 1, to: sunday),
+              let lastMonday = calendar.date(byAdding: .day, value: -7, to: monday) else { return nil }
+        let thisWeek = transactions(monday, nextMonday)
+        let lastWeek = transactions(lastMonday, monday)
+        return WeeklySummaryPlan(fireDate: fire, body: body(thisWeek: thisWeek, lastWeek: lastWeek))
+    }
+
+    static func body(thisWeek: [BankTransaction], lastWeek: [BankTransaction]) -> String {
+        let spent = max(0, SpendingCalculator.netSpendMinor(thisWeek))
+        let before = max(0, SpendingCalculator.netSpendMinor(lastWeek))
+        let spentText = MoneyFormatting.string(minorUnits: spent)
+        let difference = spent - before
+        let headline: String
+        if lastWeek.isEmpty {
+            headline = String(localized: "You spent \(spentText) this week.")
+        } else if difference > 0 {
+            headline = String(localized: "You spent \(spentText) this week, \(MoneyFormatting.string(minorUnits: difference)) more than last week.")
+        } else if difference < 0 {
+            headline = String(localized: "You spent \(spentText) this week, \(MoneyFormatting.string(minorUnits: -difference)) less than last week.")
+        } else {
+            headline = String(localized: "You spent \(spentText) this week, the same as last week.")
+        }
+        // Sorted biggest first.
+        guard let top = SpendingInsights.byCategory(thisWeek).first else { return headline }
+        return headline + " " + String(localized: "Most on \(top.category.displayName) (\(MoneyFormatting.string(minorUnits: top.amountMinor))).")
+    }
+}
+
+/// Settings → Notifications → Weekly summary: Sunday evening, this week's spending against last
+/// week's. Made on this iPhone from its own data; nothing is sent anywhere.
+@MainActor
+final class WeeklySummaryService {
+    static let notificationID = "app.dayledger.weekly-summary"
+
+    private let settings: AppSettings
+    private let repository: TransactionRepository
+    private let scheduler: NotificationScheduling
+    private let calendar: Calendar
+    private var scheduled: WeeklySummaryPlan?
+
+    init(settings: AppSettings, repository: TransactionRepository, scheduler: NotificationScheduling, calendar: Calendar = .current) {
+        self.settings = settings
+        self.repository = repository
+        self.scheduler = scheduler
+        self.calendar = calendar
+    }
+
+    /// Turns the summary on (asking for permission first) or off. Returns whether it is on.
+    @discardableResult
+    func setEnabled(_ enabled: Bool) async -> Bool {
+        if enabled {
+            guard await scheduler.requestAuthorization() else {
+                settings.weeklySummaryEnabled = false
+                await update()
+                return false
+            }
+        }
+        settings.weeklySummaryEnabled = enabled
+        await update()
+        return enabled
+    }
+
+    /// Brings the scheduled notification in line with the latest figures and settings.
+    func update(now: Date = Date()) async {
+        let repository = repository
+        guard settings.weeklySummaryEnabled,
+              let plan = WeeklySummaryPlan.make(transactions: { repository.transactions(from: $0, to: $1) },
+                                                hasTransactions: repository.earliestTransactionDate() != nil,
+                                                now: now, calendar: calendar) else {
+            if scheduled != nil || !settings.weeklySummaryEnabled {
+                scheduler.cancel(id: Self.notificationID)
+            }
+            scheduled = nil
+            return
+        }
+        guard plan != scheduled else { return }
+        scheduled = plan
+        await scheduler.schedule(id: Self.notificationID, title: String(localized: "Your week"), body: plan.body, at: plan.fireDate)
+    }
+}

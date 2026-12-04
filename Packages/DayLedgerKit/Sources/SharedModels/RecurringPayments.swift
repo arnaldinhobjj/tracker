@@ -41,11 +41,13 @@ public struct RecurringPayment: Hashable, Sendable, Identifiable {
     public var occurrences: Int
     public var lastPaid: Date
     public var nextExpected: Date
+    /// The amount of the payment before the latest, when it was different (a price change).
+    public var previousAmountMinor: Int?
 
     public var id: String { "\(merchant.lowercased())|\(cadence.rawValue)" }
 
     public init(merchant: String, category: SpendCategory, cadence: Cadence, amountMinor: Int, occurrences: Int,
-                lastPaid: Date, nextExpected: Date) {
+                lastPaid: Date, nextExpected: Date, previousAmountMinor: Int? = nil) {
         self.merchant = merchant
         self.category = category
         self.cadence = cadence
@@ -53,6 +55,13 @@ public struct RecurringPayment: Hashable, Sendable, Identifiable {
         self.occurrences = occurrences
         self.lastPaid = lastPaid
         self.nextExpected = nextExpected
+        self.previousAmountMinor = previousAmountMinor
+    }
+
+    /// How much the latest payment went up by, if it did.
+    public var priceRiseMinor: Int? {
+        guard let previousAmountMinor, amountMinor > previousAmountMinor else { return nil }
+        return amountMinor - previousAmountMinor
     }
 
     /// Roughly what it costs per month, for totals (a yearly £120 is £10, a weekly £5 is £21.67).
@@ -148,9 +157,11 @@ public enum RecurringPaymentDetector {
             // Stopped: no payment for well over a cycle.
             let grace = cadence.days / 2 + 3
             guard let cutoff = calendar.date(byAdding: .day, value: grace, to: next), now <= cutoff else { return nil }
+            let previous = payments.dropLast().last.map(\.amountMinor)
             return RecurringPayment(merchant: latest.merchant, category: latest.category, cadence: cadence,
                                     amountMinor: latest.amountMinor, occurrences: days.count, lastPaid: latest.timestamp,
-                                    nextExpected: next)
+                                    nextExpected: next,
+                                    previousAmountMinor: previous == latest.amountMinor ? nil : previous)
         }
         return nil
     }

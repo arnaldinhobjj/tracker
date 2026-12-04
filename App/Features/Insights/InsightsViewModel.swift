@@ -22,6 +22,8 @@ final class InsightsViewModel {
     private(set) var trend: [MonthlySpend] = []
     /// Average of those months, leaving out the current month while it's still going.
     private(set) var trendAverageMinor: Int?
+    /// Days with no spending in the month shown (finished days since DayLedger's first transaction).
+    private(set) var noSpendDays: NoSpendDays?
 
     static let trendMonths = 6
 
@@ -65,6 +67,9 @@ final class InsightsViewModel {
         totalMinor = SpendingCalculator.netSpendMinor(transactions)
         byCategory = SpendingInsights.byCategory(transactions)
         daily = SpendingInsights.daily(transactions, in: month, now: now(), calendar: calendar)
+        noSpendDays = repository.earliestTransactionDate().flatMap {
+            SpendingInsights.noSpendDays(daily, since: $0, before: isCurrentMonth ? now() : nil, calendar: calendar)
+        }
 
         let previous = SpendingInsights.previousMonth(before: month, calendar: calendar)
         let previousTransactions = repository.transactions(from: previous.start, to: previous.end)

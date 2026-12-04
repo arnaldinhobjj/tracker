@@ -211,6 +211,7 @@ final class SpendingAssistant {
             for suggestion in chosen {
                 let ids = unsorted.filter { $0.merchant == suggestion.merchant }.map(\.id)
                 try repository.setUserCategory(suggestion.category, forTransactionIDs: ids, now: date)
+                repository.rules?.set(suggestion.category, for: suggestion.merchant)
                 changed += ids.count
             }
         } catch {
