@@ -91,7 +91,13 @@ struct InsightsView: View {
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(model.byCategory) { spend in
-                            CategorySpendRow(spend: spend, totalMinor: categoryTotal)
+                            NavigationLink {
+                                SpendingHistoryView(model: SpendingHistoryModel(scope: .category(spend.category),
+                                                                                repository: environment.transactionRepository))
+                            } label: {
+                                CategorySpendRow(spend: spend, totalMinor: categoryTotal)
+                            }
+                            .accessibilityIdentifier("categorySpend")
                         }
                     }
                 }
@@ -159,6 +165,12 @@ struct InsightsView: View {
                 Text(comparison)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+            }
+            if let projected = model.projectedTotalMinor {
+                Text("On track for about \(MoneyFormatting.string(minorUnits: projected)) this month")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("monthProjection")
             }
         }
         .padding(.vertical, 6)

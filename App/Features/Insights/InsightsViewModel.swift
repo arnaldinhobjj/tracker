@@ -24,6 +24,9 @@ final class InsightsViewModel {
     private(set) var trendAverageMinor: Int?
     /// Days with no spending in the month shown (finished days since DayLedger's first transaction).
     private(set) var noSpendDays: NoSpendDays?
+    /// The current month's total if spending carries on at the same pace (nil for past months
+    /// and in the first week).
+    private(set) var projectedTotalMinor: Int?
 
     static let trendMonths = 6
 
@@ -79,6 +82,9 @@ final class InsightsViewModel {
         } else {
             previousTotalMinor = SpendingCalculator.netSpendMinor(previousTransactions)
         }
+
+        projectedTotalMinor = isCurrentMonth
+            ? SpendingInsights.projectedMonthEndMinor(spentMinor: totalMinor, month: month, now: now()) : nil
 
         budgets = BudgetCalculator.statuses(budgets: settings.categoryBudgets, spending: byCategory)
 

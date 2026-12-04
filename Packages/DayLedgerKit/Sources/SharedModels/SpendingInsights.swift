@@ -58,6 +58,18 @@ public struct NoSpendDays: Hashable, Sendable {
 }
 
 public enum SpendingInsights {
+    /// Where this month's spending is heading if it carries on at the same pace: what's been spent
+    /// so far, scaled up by how much of the month has gone. Nil in the first week (too little to go
+    /// on), outside the month, or with nothing spent.
+    public static func projectedMonthEndMinor(spentMinor: Int, month: DateInterval, now: Date) -> Int? {
+        guard spentMinor > 0, month.duration > 0, now > month.start, now < month.end else { return nil }
+        let elapsed = now.timeIntervalSince(month.start)
+        guard elapsed >= minimumProjectionDays * 24 * 60 * 60 else { return nil }
+        return Int((Double(spentMinor) * month.duration / elapsed).rounded())
+    }
+
+    public static let minimumProjectionDays: Double = 7
+
     /// Days with no net spending among `daily`, counting only days from `firstDay` (the first
     /// transaction DayLedger has: earlier days aren't "no spend", just unknown) and before
     /// `today` (still going). Nil when there are no days to count.

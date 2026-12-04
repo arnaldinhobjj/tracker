@@ -102,6 +102,20 @@ final class AppSettings {
         didSet { defaults.set(dailySummaryMinutes, forKey: Keys.dailySummaryMinutes) }
     }
 
+    /// A notification for each payment of at least `largePaymentThresholdMinor`. Kept on this
+    /// iPhone (it needs this iPhone's notification permission).
+    var largePaymentAlertsEnabled: Bool {
+        didSet { defaults.set(largePaymentAlertsEnabled, forKey: Keys.largePayments) }
+    }
+    /// £100 by default.
+    var largePaymentThresholdMinor: Int {
+        didSet { defaults.set(largePaymentThresholdMinor, forKey: Keys.largePaymentThreshold) }
+    }
+    /// Payments already alerted (`LargePaymentAlertService.key`), so each is sent once.
+    var largePaymentAlertsSent: Set<String> {
+        didSet { defaults.set(largePaymentAlertsSent.sorted(), forKey: Keys.largePaymentsSent) }
+    }
+
     /// A notification on Sunday evenings comparing the week's spending with the week before. Kept
     /// on this iPhone, like the daily summary.
     var weeklySummaryEnabled: Bool {
@@ -128,6 +142,9 @@ final class AppSettings {
         static let dailySummary = "settings.dailySummary"
         static let dailySummaryMinutes = "settings.dailySummaryMinutes"
         static let weeklySummary = "settings.weeklySummary"
+        static let largePayments = "settings.largePayments"
+        static let largePaymentThreshold = "settings.largePaymentThreshold"
+        static let largePaymentsSent = "settings.largePaymentsSent"
         static let retention = "settings.dataRetention"
         static let calendarDestination = "settings.calendarDestination"
         static let ai = "settings.aiAssistant"
@@ -185,6 +202,9 @@ final class AppSettings {
         dailySummaryEnabled = defaults.object(forKey: Keys.dailySummary) as? Bool ?? false
         dailySummaryMinutes = defaults.object(forKey: Keys.dailySummaryMinutes) as? Int ?? 20 * 60
         weeklySummaryEnabled = defaults.object(forKey: Keys.weeklySummary) as? Bool ?? false
+        largePaymentAlertsEnabled = defaults.object(forKey: Keys.largePayments) as? Bool ?? false
+        largePaymentThresholdMinor = defaults.object(forKey: Keys.largePaymentThreshold) as? Int ?? 10_000
+        largePaymentAlertsSent = Set(defaults.stringArray(forKey: Keys.largePaymentsSent) ?? [])
         budgetAlertsEnabled = defaults.object(forKey: Keys.budgetAlerts) as? Bool ?? false
         appLockEnabled = defaults.object(forKey: Keys.appLock) as? Bool ?? false
         budgetAlertsSent = Set(defaults.stringArray(forKey: Keys.budgetAlertsSent) ?? [])
@@ -218,6 +238,9 @@ final class AppSettings {
         dailySummaryEnabled = false
         dailySummaryMinutes = 20 * 60
         weeklySummaryEnabled = false
+        largePaymentAlertsEnabled = false
+        largePaymentThresholdMinor = 10_000
+        largePaymentAlertsSent = []
         budgetAlertsEnabled = false
         budgetAlertsSent = []
         appLockEnabled = false

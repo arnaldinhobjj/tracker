@@ -92,7 +92,7 @@ struct TransactionDetailView: View {
                 LabeledContent("On your statement", value: model.transaction.rawDescription)
                 // Rows only, no value links inside, so a view destination is safe in any stack.
                 NavigationLink {
-                    MerchantView(model: MerchantModel(merchant: model.transaction.merchant, repository: model.repository))
+                    SpendingHistoryView(model: SpendingHistoryModel(scope: .merchant(model.transaction.merchant), repository: model.repository))
                 } label: {
                     Label("All spending with \(model.transaction.merchant)", systemImage: "storefront")
                 }
