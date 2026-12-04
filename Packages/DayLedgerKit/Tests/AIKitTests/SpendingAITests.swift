@@ -5,9 +5,9 @@ import SharedModels
 
 final class SpendingSummaryTests: XCTestCase {
     private func spend(_ id: String, _ merchant: String, _ minor: Int, _ category: SpendCategory, _ date: Date,
-                       direction: TransactionDirection = .debit) -> BankTransaction {
+                       direction: TransactionDirection = .debit, bankCategory: String = "PURCHASE") -> BankTransaction {
         BankTransaction(id: id, accountID: "acc-123", merchant: merchant, rawDescription: "\(merchant.uppercased()) REF 998877",
-                        amountMinor: minor, direction: direction, bankCategory: "PURCHASE", category: category,
+                        amountMinor: minor, direction: direction, bankCategory: bankCategory, category: category,
                         timestamp: date, hasTime: true, isPending: false)
     }
 
@@ -18,7 +18,7 @@ final class SpendingSummaryTests: XCTestCase {
             spend("1", "Tesco", 4_249, .groceries, londonDate(2024, 1, 10)),
             spend("2", "Dishoom", 6_051, .eatingOut, londonDate(2024, 2, 3)),
             spend("3", "Tesco", 1_000, .groceries, londonDate(2024, 2, 20)),
-            spend("4", "Salary", 250_000, .income, londonDate(2024, 2, 25), direction: .credit),
+            spend("4", "Salary", 250_000, .income, londonDate(2024, 2, 25), direction: .credit, bankCategory: "CREDIT"),
             spend("5", "Pret", 450, .coffee, londonDate(2024, 3, 5)),
         ]
 
