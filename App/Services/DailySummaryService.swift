@@ -30,6 +30,8 @@ struct DailySummaryPlan: Equatable {
 protocol NotificationScheduling: AnyObject {
     func requestAuthorization() async -> Bool
     func schedule(id: String, title: String, body: String, at date: Date) async
+    /// Shows a notification now.
+    func deliver(id: String, title: String, body: String) async
     func cancel(id: String)
 }
 
@@ -54,6 +56,14 @@ final class SystemNotificationScheduler: NotificationScheduling {
         let request = UNNotificationRequest(identifier: id, content: content,
                                             trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false))
         center.add(request) { _ in }
+    }
+
+    func deliver(id: String, title: String, body: String) async {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil)) { _ in }
     }
 
     func cancel(id: String) {

@@ -20,6 +20,8 @@ struct DayLedgerApp: App {
             AppGateView(environment: root.environment)
                 // A new environment (developer sign-in or sign-out) starts every screen afresh.
                 .id(ObjectIdentifier(root.environment))
+                // Optional Face ID lock, and hiding spending in the app switcher while it's on.
+                .overlay { AppLockCover(lock: root.environment.appLock) }
                 .onOpenURL { url in
                     // Only `dayledger://auth-callback` is handled here. Bank and Google sign-ins
                     // come back through ASWebAuthenticationSession, not through this handler.
@@ -29,6 +31,7 @@ struct DayLedgerApp: App {
         .modelContainer(root.environment.modelContainer)
         .onChange(of: scenePhase) { _, phase in
             let environment = root.environment
+            environment.appLock.sceneDidChange(to: phase)
             switch phase {
             case .active:
                 // Every launch, not only when going to the background, so refreshes keep coming

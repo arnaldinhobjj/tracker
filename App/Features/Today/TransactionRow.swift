@@ -28,9 +28,18 @@ struct TransactionRow: View {
                     if transaction.isPending {
                         Text("· Pending")
                     }
+                    if transaction.isExcludedFromSpending {
+                        Text("· Not counted")
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                if let note = transaction.note {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(isStacked ? nil : 1)
+                }
             }
 
             if !isStacked {

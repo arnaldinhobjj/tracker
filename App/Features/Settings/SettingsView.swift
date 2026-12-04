@@ -25,6 +25,8 @@ struct SettingsView: View {
 
                 ExportSettingsSection(environment: environment)
 
+                AppLockSettingsSection(lock: environment.appLock)
+
                 Section("Privacy") {
                     NavigationLink {
                         PrivacyView(eraser: DataEraser(environment: environment), onErased: onDataErased)

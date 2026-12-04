@@ -153,6 +153,23 @@ final class RecurringPaymentTests: XCTestCase {
                         timestamp: at, hasTime: false, isPending: pending)
     }
 
+    func testUpcomingThisWeek() {
+        let transactions = [
+            tx("Netflix", 1_099, date(2024, 1, 15)), tx("Netflix", 1_099, date(2024, 2, 15)), tx("Netflix", 1_199, date(2024, 3, 16)),
+            tx("PureGym", 2_499, date(2024, 2, 1), .health), tx("PureGym", 2_499, date(2024, 3, 1), .health),
+        ]
+        let now = date(2024, 3, 28)
+        let recurring = RecurringPaymentDetector.detect(in: transactions, now: now, calendar: calendar)
+        XCTAssertEqual(RecurringPaymentDetector.upcoming(recurring, now: now, calendar: calendar).map(\.merchant), ["PureGym"],
+                       "1 April is within the week; Netflix on the 16th isn't")
+
+        let later = date(2024, 4, 2)
+        let stillActive = RecurringPaymentDetector.detect(in: transactions, now: later, calendar: calendar)
+        XCTAssertTrue(stillActive.contains { $0.merchant == "PureGym" })
+        XCTAssertTrue(RecurringPaymentDetector.upcoming(stillActive, now: later, calendar: calendar).isEmpty,
+                      "An overdue payment isn't listed as coming up")
+    }
+
     func testMonthlySubscriptionsIncludingAPriceRise() throws {
         let transactions = [
             tx("Netflix", 1_099, date(2024, 1, 15)), tx("NETFLIX.COM", 1_099, date(2024, 2, 15)),
@@ -206,15 +223,16 @@ final class CSVExportTests: XCTestCase {
         let csv = CSVExport.transactions([
             BankTransaction(id: "2", accountID: "acc", merchant: "Joe's \"Best\" Café, Soho", rawDescription: "=HYPERLINK(\"x\")",
                             amountMinor: 1_250, direction: .credit, bankCategory: "PURCHASE", category: .eatingOut,
-                            timestamp: date(2, 9, 5), hasTime: false, isPending: true, userCategory: .coffee),
+                            timestamp: date(2, 9, 5), hasTime: false, isPending: true, userCategory: .coffee,
+                            note: "-paid back, by Sam", isExcludedFromSpending: true),
             BankTransaction(id: "1", accountID: "acc", merchant: "Tesco", rawDescription: "TESCO 1234", amountMinor: 340,
                             direction: .debit, bankCategory: "PURCHASE", category: .groceries, timestamp: date(1, 18, 30),
                             hasTime: true, isPending: false),
         ], timeZone: london)
         let lines = csv.components(separatedBy: "\r\n")
-        XCTAssertEqual(lines[0], "Date,Time,Merchant,Statement description,Amount,Currency,Direction,Category,Category chosen by you,Bank category,Pending,Account")
-        XCTAssertEqual(lines[1], "2024-07-01,18:30,Tesco,TESCO 1234,-3.40,GBP,out,Groceries,no,PURCHASE,no,acc")
-        XCTAssertEqual(lines[2], #"2024-07-02,,"Joe's ""Best"" Café, Soho","'=HYPERLINK(""x"")",12.50,GBP,in,Coffee,yes,PURCHASE,yes,acc"#)
+        XCTAssertEqual(lines[0], "Date,Time,Merchant,Statement description,Amount,Currency,Direction,Category,Category chosen by you,Bank category,Pending,Account,Counted in spending,Note")
+        XCTAssertEqual(lines[1], "2024-07-01,18:30,Tesco,TESCO 1234,-3.40,GBP,out,Groceries,no,PURCHASE,no,acc,yes,")
+        XCTAssertEqual(lines[2], #"2024-07-02,,"Joe's ""Best"" Café, Soho","'=HYPERLINK(""x"")",12.50,GBP,in,Coffee,yes,PURCHASE,yes,acc,no,"'-paid back, by Sam""#)
         XCTAssertEqual(lines.last, "", "Ends with a line break")
     }
 
@@ -234,5 +252,99 @@ final class CSVExportTests: XCTestCase {
         XCTAssertEqual(CSVExport.decimal(0), "0.00")
         XCTAssertEqual(CSVExport.decimal(-5), "-0.05")
         XCTAssertEqual(CSVExport.decimal(123_456), "1234.56")
+    }
+}
+
+final class ExcludedFromSpendingTests: XCTestCase {
+    private func tx(_ pence: Int, _ direction: TransactionDirection = .debit, excluded: Bool = false) -> BankTransaction {
+        BankTransaction(id: UUID().uuidString, accountID: "a", merchant: "M", rawDescription: "M", amountMinor: pence,
+                        direction: direction, bankCategory: "PURCHASE", category: .eatingOut, timestamp: Date(),
+                        hasTime: true, isPending: false, isExcludedFromSpending: excluded)
+    }
+
+    func testALeftOutTransactionDoesntCountAsSpendingOrARefund() {
+        let transactions = [tx(5_000), tx(6_000, excluded: true), tx(1_000, .credit), tx(2_000, .credit, excluded: true)]
+        XCTAssertEqual(SpendingCalculator.netSpendMinor(transactions), 4_000)
+        XCTAssertEqual(SpendingInsights.byCategory(transactions).first?.amountMinor, 4_000)
+    }
+
+    func testJSONFromEarlierVersionsStillDecodes() throws {
+        let older = #"{"id":"1","accountID":"a","merchant":"M","rawDescription":"M","amountMinor":100,"currency":"GBP","direction":"debit","bankCategory":"PURCHASE","category":"coffee","timestamp":0,"hasTime":true,"isPending":false}"#
+        let decoded = try JSONDecoder().decode(BankTransaction.self, from: Data(older.utf8))
+        XCTAssertNil(decoded.note)
+        XCTAssertFalse(decoded.isExcludedFromSpending)
+        XCTAssertFalse(decoded.hasUserEdits)
+
+        var edited = decoded
+        edited.note = "Team lunch"
+        edited.isExcludedFromSpending = true
+        let roundTripped = try JSONDecoder().decode(BankTransaction.self, from: JSONEncoder().encode(edited))
+        XCTAssertEqual(roundTripped, edited)
+        XCTAssertTrue(roundTripped.hasUserEdits)
+    }
+}
+
+final class BudgetAlertPlannerTests: XCTestCase {
+    private func status(_ category: SpendCategory, spent: Int, limit: Int = 10_000) -> BudgetStatus {
+        BudgetStatus(category: category, limitMinor: limit, spentMinor: spent)
+    }
+
+    func testEachLevelAlertsOncePerMonth() {
+        let month = "2024-07"
+        var sent = Set<String>()
+
+        var due = BudgetAlertPlanner.due(statuses: [status(.eatingOut, spent: 8_500), status(.groceries, spent: 2_000)],
+                                         alreadySent: sent, month: month)
+        XCTAssertEqual(due.map(\.status.category), [.eatingOut])
+        XCTAssertEqual(due.first?.level, .nearLimit)
+        sent.formUnion(due.map { BudgetAlertPlanner.key($0.status.category, $0.level, month: month) })
+
+        due = BudgetAlertPlanner.due(statuses: [status(.eatingOut, spent: 9_000)], alreadySent: sent, month: month)
+        XCTAssertTrue(due.isEmpty, "Already told about 80%")
+
+        due = BudgetAlertPlanner.due(statuses: [status(.eatingOut, spent: 10_001)], alreadySent: sent, month: month)
+        XCTAssertEqual(due.first?.level, .over)
+        sent.formUnion(due.map { BudgetAlertPlanner.key($0.status.category, $0.level, month: month) })
+
+        due = BudgetAlertPlanner.due(statuses: [status(.eatingOut, spent: 9_500)], alreadySent: sent, month: month)
+        XCTAssertTrue(due.isEmpty, "A refund bringing it back under doesn't alert again")
+
+        due = BudgetAlertPlanner.due(statuses: [status(.eatingOut, spent: 8_500)], alreadySent: sent, month: "2024-08")
+        XCTAssertEqual(due.first?.level, .nearLimit, "A new month starts afresh")
+    }
+
+    func testGoingStraightOverOnlySendsOverAlert() {
+        let due = BudgetAlertPlanner.due(statuses: [status(.travel, spent: 50_000)], alreadySent: [], month: "2024-07")
+        XCTAssertEqual(due.map(\.level), [.over])
+    }
+
+    func testMonthKey() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        let date = calendar.date(from: DateComponents(year: 2024, month: 3, day: 31, hour: 23, minute: 30))!
+        XCTAssertEqual(BudgetAlertPlanner.monthKey(for: date, calendar: calendar), "2024-03")
+    }
+}
+
+final class MonthlyTrendTests: XCTestCase {
+    func testMonthlyTotalsAndAverage() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        func day(_ month: Int, _ day: Int) -> Date { calendar.date(from: DateComponents(year: 2024, month: month, day: day, hour: 12))! }
+        func tx(_ pence: Int, _ at: Date, excluded: Bool = false) -> BankTransaction {
+            BankTransaction(id: UUID().uuidString, accountID: "a", merchant: "M", rawDescription: "M", amountMinor: pence,
+                            direction: .debit, bankCategory: "PURCHASE", category: .groceries, timestamp: at, hasTime: true,
+                            isPending: false, isExcludedFromSpending: excluded)
+        }
+        let transactions = [tx(10_000, day(1, 31)), tx(30_000, day(3, 1)), tx(99_999, day(3, 2), excluded: true), tx(5_000, day(4, 10))]
+        let april = SpendingInsights.month(containing: day(4, 15), calendar: calendar)
+
+        let months = SpendingInsights.monthly(transactions, count: 4, endingWith: april, calendar: calendar)
+        XCTAssertEqual(months.map(\.amountMinor), [10_000, 0, 30_000, 5_000])
+        XCTAssertEqual(months.first?.month, calendar.date(from: DateComponents(year: 2024, month: 1, day: 1)))
+
+        XCTAssertEqual(SpendingInsights.averageMinor(months, excluding: april.start), 20_000, "Empty and current months left out")
+        XCTAssertEqual(SpendingInsights.averageMinor(months), 15_000)
+        XCTAssertNil(SpendingInsights.averageMinor([]))
     }
 }

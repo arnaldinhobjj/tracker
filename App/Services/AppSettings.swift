@@ -65,6 +65,21 @@ final class AppSettings {
         didSet { defaults.set(BudgetCalculator.encode(categoryBudgets), forKey: Keys.budgets) }
     }
 
+    /// Ask for Face ID (or the passcode) to open DayLedger. Kept on this iPhone.
+    var appLockEnabled: Bool {
+        didSet { defaults.set(appLockEnabled, forKey: Keys.appLock) }
+    }
+
+    /// A notification when a category reaches 80% of its budget, and when it goes over. Kept on
+    /// this iPhone, like the budgets.
+    var budgetAlertsEnabled: Bool {
+        didSet { defaults.set(budgetAlertsEnabled, forKey: Keys.budgetAlerts) }
+    }
+    /// Budget alerts already sent (`BudgetAlertPlanner.key`), so each is sent once a month.
+    var budgetAlertsSent: Set<String> {
+        didSet { defaults.set(budgetAlertsSent.sorted(), forKey: Keys.budgetAlertsSent) }
+    }
+
     /// A notification each evening with what was spent that day. Kept on this iPhone (it needs this
     /// iPhone's notification permission).
     var dailySummaryEnabled: Bool {
@@ -87,6 +102,9 @@ final class AppSettings {
     private enum Keys {
         static let visitSync = "settings.visitSync"
         static let budgets = "settings.categoryBudgets"
+        static let appLock = "settings.appLock"
+        static let budgetAlerts = "settings.budgetAlerts"
+        static let budgetAlertsSent = "settings.budgetAlertsSent"
         static let dailySummary = "settings.dailySummary"
         static let dailySummaryMinutes = "settings.dailySummaryMinutes"
         static let retention = "settings.dataRetention"
@@ -145,6 +163,9 @@ final class AppSettings {
         visitSyncEnabled = defaults.object(forKey: Keys.visitSync) as? Bool ?? false
         dailySummaryEnabled = defaults.object(forKey: Keys.dailySummary) as? Bool ?? false
         dailySummaryMinutes = defaults.object(forKey: Keys.dailySummaryMinutes) as? Int ?? 20 * 60
+        budgetAlertsEnabled = defaults.object(forKey: Keys.budgetAlerts) as? Bool ?? false
+        appLockEnabled = defaults.object(forKey: Keys.appLock) as? Bool ?? false
+        budgetAlertsSent = Set(defaults.stringArray(forKey: Keys.budgetAlertsSent) ?? [])
         categoryBudgets = BudgetCalculator.decode(defaults.dictionary(forKey: Keys.budgets) as? [String: Int] ?? [:])
         dataRetention = defaults.string(forKey: Keys.retention).flatMap(DataRetention.init(rawValue:)) ?? .forever
         if let raw = defaults.string(forKey: Keys.calendarDestination), let kind = CalendarDestinationKind(rawValue: raw) {
@@ -169,6 +190,9 @@ final class AppSettings {
         categoryBudgets = [:]
         dailySummaryEnabled = false
         dailySummaryMinutes = 20 * 60
+        budgetAlertsEnabled = false
+        budgetAlertsSent = []
+        appLockEnabled = false
         calendarDestination = .apple
     }
 }

@@ -120,6 +120,87 @@ final class HistoryAndCategoryTests: XCTestCase {
     }
 }
 
+@MainActor
+final class NotesAndExclusionTests: XCTestCase {
+    private func tx(_ id: String, _ merchant: String, _ pence: Int, pending: Bool = false) -> BankTransaction {
+        BankTransaction(id: id, accountID: "a", merchant: merchant, rawDescription: merchant.uppercased(), amountMinor: pence,
+                        direction: .debit, bankCategory: "PURCHASE", category: .eatingOut, timestamp: Date(), hasTime: true,
+                        isPending: pending)
+    }
+
+    func testANoteAndExclusionAreSavedKeptOnRefreshAndUploaded() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        let dinner = tx("1", "Dishoom", 8_400)
+        try repository.apply([dinner, tx("2", "Pret", 600)], refreshedAccountIDs: [])
+        repository.markCloudSynced(ids: ["1", "2"], at: Date())
+
+        try repository.setNote("  Team dinner, claimed back  ", excludedFromSpending: true, forTransactionID: "1")
+        var stored = try XCTUnwrap(repository.transaction(id: "1"))
+        XCTAssertEqual(stored.note, "Team dinner, claimed back", "Trimmed")
+        XCTAssertTrue(stored.isExcludedFromSpending)
+        XCTAssertEqual(repository.cloudDirty().map(\.id), ["1"])
+        XCTAssertEqual(SpendingCalculator.netSpendMinor(repository.transactions(on: Date())), 600, "Left out of today's total")
+
+        try repository.apply([dinner], refreshedAccountIDs: ["a"])
+        stored = try XCTUnwrap(repository.transaction(id: "1"))
+        XCTAssertEqual(stored.note, "Team dinner, claimed back", "The bank doesn't know about notes")
+        XCTAssertTrue(stored.isExcludedFromSpending)
+
+        try repository.setNote("   ", excludedFromSpending: false, forTransactionID: "1")
+        stored = try XCTUnwrap(repository.transaction(id: "1"))
+        XCTAssertNil(stored.note, "A blank note is removed")
+        XCTAssertFalse(stored.isExcludedFromSpending)
+        XCTAssertTrue(TransactionRepository.matches(stored, "dishoom"))
+    }
+
+    func testThePendingPaymentsNoteCarriesOverWhenItSettles() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        try repository.apply([tx("a:pending:1", "Uber", 1_450, pending: true)], refreshedAccountIDs: ["a"])
+        try repository.setNote("Work trip", excludedFromSpending: true, forTransactionID: "a:pending:1")
+        try repository.apply([tx("a:1", "Uber", 1_450)], refreshedAccountIDs: ["a"])
+        let settled = try XCTUnwrap(repository.transaction(id: "a:1"))
+        XCTAssertEqual(settled.note, "Work trip")
+        XCTAssertTrue(settled.isExcludedFromSpending)
+    }
+
+    func testSearchFindsNotes() throws {
+        var transaction = tx("1", "Amazon", 2_000)
+        transaction.note = "Birthday present for Mum"
+        XCTAssertTrue(TransactionRepository.matches(transaction, "birthday"))
+    }
+
+    func testTheDetailScreenSavesOnlyRealChanges() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        try repository.apply([tx("1", "Dishoom", 8_400)], refreshedAccountIDs: [])
+        var changes = 0
+        let model = TransactionDetailModel(transaction: try XCTUnwrap(repository.transaction(id: "1")), repository: repository) {
+            changes += 1
+        }
+        model.saveNote("")
+        XCTAssertEqual(changes, 0, "Leaving an empty note empty isn't a change")
+        model.saveNote("Anniversary")
+        model.setCountsAsSpending(false)
+        XCTAssertEqual(changes, 2)
+        XCTAssertFalse(model.countsAsSpending)
+        XCTAssertEqual(model.transaction.note, "Anniversary")
+    }
+
+    func testNotesAndExclusionSyncEncryptedAndOlderRowsReadAsNone() throws {
+        var transaction = tx("1", "Dishoom", 8_400)
+        transaction.note = "Team dinner"
+        transaction.isExcludedFromSpending = true
+        let row = TransactionSyncRow(stored: transaction, userID: UUID())
+        XCTAssertEqual(row.content?.note, "Team dinner")
+        XCTAssertEqual(row.content?.excludedFromSpending, true)
+        XCTAssertEqual(row.bankTransaction, transaction)
+
+        var older = TransactionSyncRow(stored: tx("2", "Pret", 600), userID: UUID())
+        XCTAssertNil(older.content?.excludedFromSpending, "Not written when false, so the payload is unchanged")
+        older.content?.note = nil
+        XCTAssertEqual(older.bankTransaction?.isExcludedFromSpending, false)
+    }
+}
+
 final class ExportTests: XCTestCase {
     func testTheExportedFileIsUTF8WithAByteOrderMarkAndADatedName() {
         let document = CSVDocument(text: "Merchant\r\nCafé\r\n")

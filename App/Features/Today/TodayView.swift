@@ -53,6 +53,25 @@ struct TodayView: View {
                             }
                         }
                     }
+                    if !model.upcoming.isEmpty {
+                        Section {
+                            ForEach(model.upcoming) { payment in
+                                LabeledContent {
+                                    Text(MoneyFormatting.string(minorUnits: payment.amountMinor))
+                                        .monospacedDigit()
+                                } label: {
+                                    Text(payment.merchant)
+                                    Text(model.dueText(for: payment))
+                                }
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("upcomingPayment")
+                            }
+                        } header: {
+                            Text("Coming up this week")
+                        } footer: {
+                            Text("Regular payments DayLedger expects from your history. The amount is what you paid last time.")
+                        }
+                    }
                 }
 
                 Section {

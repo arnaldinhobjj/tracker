@@ -11,6 +11,8 @@ final class TodayViewModel {
     private(set) var isRefreshing = false
     private(set) var lastUpdated: Date?
     private(set) var hasConnection = false
+    /// Regular payments expected in the next week.
+    private(set) var upcoming: [RecurringPayment] = []
     var error: UserFacingError?
 
     private let repository: TransactionRepository
@@ -62,5 +64,28 @@ final class TodayViewModel {
         transactions = today
         totalSpentMinor = SpendingCalculator.netSpendMinor(today)
         lastUpdated = sync.lastSuccessfulSync ?? repository.latestUpdate()
+        upcoming = upcomingPayments()
+    }
+
+    /// Needs a year or so of history to spot yearly payments.
+    static let recurringHistoryDays = 400
+
+    private func upcomingPayments() -> [RecurringPayment] {
+        let current = now()
+        guard let start = calendar.date(byAdding: .day, value: -Self.recurringHistoryDays, to: calendar.startOfDay(for: current)) else {
+            return []
+        }
+        let history = repository.transactions(from: start, to: current.addingTimeInterval(86_400))
+        let recurring = RecurringPaymentDetector.detect(in: history, now: current, calendar: calendar)
+        return RecurringPaymentDetector.upcoming(recurring, now: current, calendar: calendar)
+    }
+
+    /// "Today", "Tomorrow" or the weekday.
+    func dueText(for payment: RecurringPayment) -> String {
+        if calendar.isDate(payment.nextExpected, inSameDayAs: now()) { return String(localized: "Today") }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now()), calendar.isDate(payment.nextExpected, inSameDayAs: tomorrow) {
+            return String(localized: "Tomorrow")
+        }
+        return payment.nextExpected.formatted(.dateTime.weekday(.wide))
     }
 }

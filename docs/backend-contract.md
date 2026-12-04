@@ -331,7 +331,10 @@ queue of ids to purge is kept per user until the delete succeeds.
   `dayledger.sync.v1|<table>|<user id>|<row id>` binds each payload to its row and user. Stored as
   `v1.` + base64(nonce ‖ ciphertext ‖ tag). Tombstones are encrypted too. A transaction's content
   may carry `userCategory` (a category the user chose; `category` is then the same). It is absent
-  in content written by earlier versions, which read as "automatic" and which ignore it.
+  in content written by earlier versions, which read as "automatic" and which ignore it. It may
+  also carry `note` (the user's note) and `excludedFromSpending: true` (left out of spending
+  totals; omitted when false). Both are absent in earlier content (no note, counted) and ignored
+  by earlier versions.
 - **Upgrade from plaintext:** the first time a device syncs with a key (or when the account's key
   changes) it pulls from the start. Legacy plaintext rows are applied locally and marked dirty, so
   they are uploaded again encrypted, which nulls the plaintext columns. Legacy tombstones are

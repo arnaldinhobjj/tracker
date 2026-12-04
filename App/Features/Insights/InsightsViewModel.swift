@@ -18,6 +18,12 @@ final class InsightsViewModel {
     private(set) var hasTransactions = false
     /// Subscriptions and other regular payments found in the last ~13 months of history.
     private(set) var recurring: [RecurringPayment] = []
+    /// The six months ending with the one shown, oldest first.
+    private(set) var trend: [MonthlySpend] = []
+    /// Average of those months, leaving out the current month while it's still going.
+    private(set) var trendAverageMinor: Int?
+
+    static let trendMonths = 6
 
     private let repository: TransactionRepository
     let settings: AppSettings
@@ -70,6 +76,12 @@ final class InsightsViewModel {
         }
 
         budgets = BudgetCalculator.statuses(budgets: settings.categoryBudgets, spending: byCategory)
+
+        var firstTrendMonth = month
+        for _ in 1..<Self.trendMonths { firstTrendMonth = SpendingInsights.previousMonth(before: firstTrendMonth, calendar: calendar) }
+        trend = SpendingInsights.monthly(repository.transactions(from: firstTrendMonth.start, to: month.end),
+                                         count: Self.trendMonths, endingWith: month, calendar: calendar)
+        trendAverageMinor = SpendingInsights.averageMinor(trend, excluding: isCurrentMonth ? month.start : nil)
 
         // Long enough to see a yearly payment twice.
         let historyStart = calendar.date(byAdding: .day, value: -400, to: now()) ?? now()

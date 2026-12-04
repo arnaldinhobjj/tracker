@@ -71,6 +71,8 @@ struct HistoryView: View {
 struct TransactionDetailView: View {
     @State var model: TransactionDetailModel
     @State private var includeSameMerchant = false
+    @State private var noteText = ""
+    @FocusState private var noteFocused: Bool
 
     var body: some View {
         Form {
@@ -116,7 +118,31 @@ struct TransactionDetailView: View {
             } footer: {
                 Text("Your choice is kept when your bank updates the transaction, and syncs to your other devices if you use cloud sync.")
             }
+
+            Section {
+                TextField("Add a note", text: $noteText, axis: .vertical)
+                    .lineLimit(1...4)
+                    .focused($noteFocused)
+                    .submitLabel(.done)
+                    .onSubmit { model.saveNote(noteText) }
+                    .accessibilityIdentifier("transactionNote")
+                Toggle("Count in spending", isOn: Binding(
+                    get: { model.countsAsSpending },
+                    set: { model.setCountsAsSpending($0) }
+                ))
+                .accessibilityIdentifier("countsAsSpending")
+            } header: {
+                Text("Note")
+            } footer: {
+                Text("Turn off Count in spending for money you'll get back, like a shared bill or a work expense. It stays in your history but not in totals or budgets.")
+            }
         }
+        .onAppear { noteText = model.transaction.note ?? "" }
+        .onChange(of: noteFocused) { _, focused in
+            if !focused { model.saveNote(noteText) }
+        }
+        // Also saved when leaving the screen while still typing.
+        .onDisappear { model.saveNote(noteText) }
         .navigationTitle("Transaction")
         .navigationBarTitleDisplayMode(.inline)
         .alert(item: $model.error) { error in
