@@ -41,6 +41,10 @@ final class InsightsViewModel {
     /// Average spend on each day of the week over the last `weekdayWeeks` full weeks (not tied to
     /// the month shown).
     private(set) var weekdayAverages: [WeekdaySpend] = []
+    /// Spending per day in the month shown (so far, for this month).
+    private(set) var averagePerDayMinor: Int?
+    /// This month's spending in categories without a budget.
+    private(set) var unbudgetedMinor = 0
 
     static let trendMonths = 6
     static let weekdayWeeks = 8
@@ -109,6 +113,9 @@ final class InsightsViewModel {
             ? SpendingInsights.projectedMonthEndMinor(spentMinor: totalMinor, month: month, now: now()) : nil
 
         budgets = BudgetCalculator.statuses(budgets: settings.categoryBudgets, spending: byCategory)
+        unbudgetedMinor = BudgetCalculator.unbudgetedSpendMinor(budgets: settings.categoryBudgets, spending: byCategory)
+        averagePerDayMinor = hasTransactions
+            ? SpendingInsights.averagePerDayMinor(totalMinor: totalMinor, month: month, now: now(), calendar: calendar) : nil
 
         var firstTrendMonth = month
         for _ in 1..<Self.trendMonths { firstTrendMonth = SpendingInsights.previousMonth(before: firstTrendMonth, calendar: calendar) }
@@ -165,6 +172,11 @@ final class InsightsViewModel {
                                           lastYear: all.filter { $0.timestamp < thisYearStart },
                                           hasDataFromLastYear: earliest.map { $0 < thisYearStart } ?? false,
                                           now: current, calendar: calendar)
+    }
+
+    /// Regular payments still expected this month (from today on).
+    var recurringStillToCome: [RecurringPayment] {
+        RecurringPaymentDetector.stillToComeThisMonth(recurring, now: now(), calendar: calendar)
     }
 
     /// Whether a regular payment started recently.

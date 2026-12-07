@@ -167,6 +167,53 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(today.pendingSpentMinor, 650)
     }
 
+    func testAveragePerDayAndUnbudgetedSpending() throws {
+        let (model, _) = try makeModel(now: date(3, 4, 18))
+        XCTAssertEqual(model.averagePerDayMinor, 975, "£39 over 1 to 4 March")
+        XCTAssertEqual(model.unbudgetedMinor, 3_900, "No budgets yet")
+        model.setBudgets([.eatingOut: 10_000])
+        XCTAssertEqual(model.unbudgetedMinor, 1_400, "Groceries and coffee")
+        model.showPreviousMonth()
+        XCTAssertEqual(model.averagePerDayMinor, 276, "£80 over all 29 days of February 2024")
+    }
+
+    func testAMerchantsAverageAndLargestPaymentAndACategorysShare() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var second = tx("t2", 3_000, date(3, 2), .groceries)
+        second.merchant = "Mt1"
+        try repository.apply([tx("t1", 1_000, date(3, 1), .groceries), second, tx("c", 4_000, date(3, 3), .coffee)],
+                             refreshedAccountIDs: [])
+        let merchant = SpendingHistoryModel(scope: .merchant("Mt1"), repository: repository, calendar: calendar, now: { self.date(3, 4) })
+        XCTAssertEqual(merchant.paymentStats, PaymentStats(averageMinor: 2_000, largestMinor: 3_000))
+        XCTAssertNil(merchant.shareOfAllSpending)
+
+        let groceries = SpendingHistoryModel(scope: .category(.groceries), repository: repository, calendar: calendar,
+                                             now: { self.date(3, 4) })
+        XCTAssertEqual(groceries.shareOfAllSpending ?? 0, 0.5, accuracy: 0.0001)
+    }
+
+    func testTodayAgainstATypicalDayAndLastWeek() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        try repository.apply([
+            tx("older", 1_300, date(2, 20, 9), .groceries),
+            tx("first", 3_000, date(2, 26, 9), .groceries),     // Monday last week, before 18:00.
+            tx("late", 9_000, date(2, 26, 21), .eatingOut),     // Monday last week, after 18:00.
+            tx("today", 500, date(3, 4, 9), .coffee),
+        ], refreshedAccountIDs: [])
+        let sync = TransactionSyncService(bank: MockBankService(connected: false), repository: repository,
+                                          defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let today = TodayViewModel(repository: repository, bank: MockBankService(connected: false), sync: sync,
+                                   calendar: calendar, now: { self.date(3, 4, 18) })
+        today.reloadFromCache()
+        XCTAssertEqual(today.sameTimeLastWeekMinor, 3_000, "Up to 18:00 last Monday")
+        XCTAssertEqual(today.typicalDayMinor, 1_023, "£133 over 20 February to 3 March: 13 known days")
+    }
+
+    func testRegularPaymentsStillToComeThisMonth() throws {
+        let (model, _) = try makeModel(now: date(3, 4, 18))
+        XCTAssertTrue(model.recurringStillToCome.allSatisfy { $0.nextExpected < date(4, 1, 0) })
+    }
+
     func testPastMonthsCompareWholeMonths() throws {
         let (model, _) = try makeModel(now: date(3, 4, 18))
         model.showPreviousMonth()

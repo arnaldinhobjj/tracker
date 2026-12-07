@@ -72,6 +72,11 @@ struct InsightsView: View {
                         .accessibilityIdentifier("editBudgets")
                 } header: {
                     Text("Budgets")
+                } footer: {
+                    if !model.budgets.isEmpty && model.unbudgetedMinor > 0 {
+                        Text("\(MoneyFormatting.string(minorUnits: model.unbudgetedMinor)) went to categories without a budget.")
+                            .accessibilityIdentifier("unbudgetedSpend")
+                    }
                 }
 
                 if !model.recurring.isEmpty {
@@ -152,6 +157,12 @@ struct InsightsView: View {
                             Text(MoneyFormatting.string(minorUnits: abs(model.moneyInAndOut.differenceMinor))).monospacedDigit()
                         }
                         .accessibilityIdentifier("moneyLeftOver")
+                        if let rate = model.moneyInAndOut.savingsRate, rate > 0 {
+                            LabeledContent("Kept") {
+                                Text(rate.formatted(.percent.precision(.fractionLength(0))))
+                            }
+                            .accessibilityIdentifier("savingsRate")
+                        }
                     } header: {
                         Text("Money in and out")
                     } footer: {
@@ -250,6 +261,12 @@ struct InsightsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("monthProjection")
+            }
+            if let perDay = model.averagePerDayMinor, perDay > 0 {
+                Text("About \(MoneyFormatting.string(minorUnits: perDay)) a day")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("monthPerDay")
             }
         }
         .padding(.vertical, 6)
