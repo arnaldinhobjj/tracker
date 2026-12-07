@@ -121,10 +121,16 @@ extension WidgetSnapshot {
         /// Start of the month.
         public var month: Date
         public var spentMinor: Int
+        /// The category with the most spending (`SpendCategory` raw value). Missing in snapshots
+        /// written by earlier versions.
+        public var topCategory: String?
+        public var topCategoryMinor: Int?
 
-        public init(month: Date, spentMinor: Int) {
+        public init(month: Date, spentMinor: Int, topCategory: String? = nil, topCategoryMinor: Int? = nil) {
             self.month = month
             self.spentMinor = spentMinor
+            self.topCategory = topCategory
+            self.topCategoryMinor = topCategoryMinor
         }
     }
 }

@@ -15,6 +15,9 @@ final class TodayViewModel {
     /// The same day last week, up to this time of day.
     private(set) var sameTimeLastWeekMinor: Int?
 
+    /// Yesterday's spending; nil when DayLedger's history starts after yesterday began.
+    private(set) var yesterdayMinor: Int?
+
     static let typicalDayDays = 30
     private(set) var isRefreshing = false
     private(set) var lastUpdated: Date?
@@ -98,6 +101,13 @@ final class TodayViewModel {
                                                                             now: current, since: earliest, calendar: calendar)
         } else {
             sameTimeLastWeekMinor = nil
+        }
+        if let earliest, let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: current)),
+           earliest <= yesterday {
+            yesterdayMinor = SpendingCalculator.netSpendMinor(repository.transactions(on: yesterday, calendar: calendar),
+                                                              on: yesterday, calendar: calendar)
+        } else {
+            yesterdayMinor = nil
         }
         budgetSummary = monthBudgetSummary()
     }

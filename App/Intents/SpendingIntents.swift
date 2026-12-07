@@ -331,6 +331,11 @@ struct MonthSpendingAnswer: Equatable {
         var sentence = month.spentMinor > 0
             ? String(localized: "You've spent \(amount) so far in \(name).")
             : String(localized: "You haven't spent anything yet in \(name).")
+        if month.spentMinor > 0, let raw = month.topCategory, let category = SpendCategory(rawValue: raw),
+           let topMinor = month.topCategoryMinor, topMinor > 0 {
+            let topAmount = MoneyFormatting.string(minorUnits: topMinor, currencyCode: snapshot.currency)
+            sentence += " " + String(localized: "Most on \(category.displayName) (\(topAmount)).")
+        }
         if snapshot.needsReconnect {
             sentence += " " + String(localized: "Your bank connection needs renewing in DayLedger.")
         }

@@ -143,6 +143,12 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayPending")
             }
+            if let yesterday = model.yesterdayMinor {
+                Text("Yesterday \(MoneyFormatting.string(minorUnits: max(0, yesterday)))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("todayYesterday")
+            }
             if let comparison = comparisonText {
                 Text(comparison)
                     .font(.caption)
