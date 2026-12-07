@@ -99,6 +99,25 @@ struct TransactionDetailView: View {
                 .accessibilityIdentifier("merchantPage")
             }
 
+            if !model.possibleDuplicates.isEmpty {
+                Section {
+                    Label {
+                        Text(duplicateText)
+                    } icon: {
+                        Image(systemName: "doc.on.doc")
+                            .foregroundStyle(.orange)
+                    }
+                    .accessibilityIdentifier("possibleDuplicate")
+                    ForEach(model.possibleDuplicates) { other in
+                        TransactionRow(transaction: other)
+                    }
+                } header: {
+                    Text("Charged twice?")
+                } footer: {
+                    Text("Sometimes it's two real purchases. If not, contact \(model.transaction.merchant) or your bank.")
+                }
+            }
+
             Section {
                 Picker("Category", selection: Binding(
                     get: { model.transaction.category },
@@ -158,6 +177,13 @@ struct TransactionDetailView: View {
         .alert(item: $model.error) { error in
             Alert(title: Text(error.title), message: Text(error.message))
         }
+    }
+
+    private var duplicateText: String {
+        let amount = MoneyFormatting.string(minorUnits: model.transaction.amountMinor)
+        return model.possibleDuplicates.count == 1
+            ? String(localized: "Another \(amount) payment to \(model.transaction.merchant) was made within a day of this one.")
+            : String(localized: "\(model.possibleDuplicates.count) other \(amount) payments to \(model.transaction.merchant) were made within a day of this one.")
     }
 
     private var dateText: String {

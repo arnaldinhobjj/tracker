@@ -137,6 +137,12 @@ struct TodayView: View {
                 .accessibilityLabel("Spent today")
                 .accessibilityValue(MoneyFormatting.string(minorUnits: model.totalSpentMinor))
                 .accessibilityIdentifier("todayTotal")
+            if model.pendingSpentMinor > 0 {
+                Text("\(MoneyFormatting.string(minorUnits: model.pendingSpentMinor)) still pending")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("todayPending")
+            }
             if let lastUpdated = model.lastUpdated {
                 Text("Updated \(lastUpdated.formatted(.relative(presentation: .named)))")
                     .font(.caption)

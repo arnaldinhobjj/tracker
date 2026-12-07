@@ -66,11 +66,25 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(future.statuses, statuses)
     }
 
+    func testUpcomingPaymentsAreKeptButDontCountAsAWidgetChange() throws {
+        let a = WidgetSnapshot.make(from: [tx("1", 500, date(6, 9))], now: date(6, 12), calendar: calendar,
+                                    hasBankConnection: true, needsReconnect: false)
+        XCTAssertNil(a.upcoming)
+        var b = a
+        b.upcoming = [WidgetSnapshot.UpcomingPayment(merchant: "Netflix", amountMinor: 1_099, date: date(7, 0))]
+        XCTAssertFalse(a.hasSameContent(as: b))
+        XCTAssertTrue(a.widgetLooksTheSame(as: b))
+        let decoded = try JSONDecoder().decode(WidgetSnapshot.self, from: JSONEncoder().encode(b))
+        XCTAssertEqual(decoded.upcoming, b.upcoming)
+    }
+
     func testSnapshotsWrittenBeforeBudgetsStillLoad() throws {
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(WidgetSnapshot.placeholder)) as? [String: Any])
         json["budgets"] = nil
+        json["upcoming"] = nil
         let decoded = try JSONDecoder().decode(WidgetSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
         XCTAssertNil(decoded.budgets)
+        XCTAssertNil(decoded.upcoming)
         XCTAssertEqual(decoded.totalSpentMinor, WidgetSnapshot.placeholder.totalSpentMinor)
     }
 

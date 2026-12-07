@@ -11,15 +11,18 @@ final class WidgetPublisher {
     private let repository: TransactionRepository
     private let bank: BankService
     private let budgets: () -> [SpendCategory: Int]
+    private let hiddenRegularPayments: () -> Set<String>
     private let reload: () -> Void
 
     init(store: WidgetSnapshotStore?, repository: TransactionRepository, bank: BankService,
          budgets: @escaping () -> [SpendCategory: Int] = { [:] },
+         hiddenRegularPayments: @escaping () -> Set<String> = { [] },
          reload: @escaping () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.widgetKind) }) {
         self.store = store
         self.repository = repository
         self.bank = bank
         self.budgets = budgets
+        self.hiddenRegularPayments = hiddenRegularPayments
         self.reload = reload
     }
 
@@ -31,8 +34,24 @@ final class WidgetPublisher {
             now: now,
             hasBankConnection: !connections.isEmpty,
             needsReconnect: connections.contains { $0.needsReconnect },
-            budgets: budgetSnapshot(now: now)
+            budgets: budgetSnapshot(now: now),
+            upcoming: upcomingPayments(now: now)
         )
+    }
+
+    /// Regular payments expected in the next week, for Siri's "what's coming up".
+    private func upcomingPayments(now: Date) -> [WidgetSnapshot.UpcomingPayment] {
+        let calendar = Calendar.current
+        guard let start = calendar.date(byAdding: .day, value: -TodayViewModel.recurringHistoryDays, to: calendar.startOfDay(for: now)) else {
+            return []
+        }
+        let hidden = hiddenRegularPayments()
+        let recurring = RecurringPaymentDetector.detect(in: repository.transactions(from: start, to: now.addingTimeInterval(86_400)),
+                                                        now: now, calendar: calendar)
+            .filter { !hidden.contains($0.id) }
+        return RecurringPaymentDetector.upcoming(recurring, now: now, calendar: calendar).map {
+            WidgetSnapshot.UpcomingPayment(merchant: $0.merchant, amountMinor: $0.amountMinor, date: $0.nextExpected)
+        }
     }
 
     /// This month's budgets and spending against them, for Siri's "budget left".

@@ -15,6 +15,12 @@ struct InsightsView: View {
                 Section {
                     monthPicker
                     summary
+                    NavigationLink {
+                        YearSoFarView(year: model.yearSoFar())
+                    } label: {
+                        Label("Year so far", systemImage: "calendar")
+                    }
+                    .accessibilityIdentifier("yearSoFar")
                 }
 
                 SpendingAISection(assistant: assistant, environment: environment)
@@ -58,7 +64,8 @@ struct InsightsView: View {
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(model.budgets) { status in
-                            BudgetRow(status: status, dailyAllowanceMinor: model.dailyAllowanceMinor(for: status))
+                            BudgetRow(status: status, dailyAllowanceMinor: model.dailyAllowanceMinor(for: status),
+                                      paceDifferenceMinor: model.paceDifferenceMinor(for: status))
                         }
                     }
                     Button(model.budgets.isEmpty ? LocalizedStringKey("Set budgets") : LocalizedStringKey("Edit budgets")) { isEditingBudgets = true }
@@ -70,7 +77,7 @@ struct InsightsView: View {
                 if !model.recurring.isEmpty {
                     Section {
                         ForEach(model.recurring.prefix(3)) { payment in
-                            RecurringPaymentRow(payment: payment)
+                            RecurringPaymentRow(payment: payment, isNew: model.isNew(payment))
                         }
                         NavigationLink {
                             RecurringPaymentsView(model: model, reminders: environment.renewalReminders)
@@ -99,6 +106,66 @@ struct InsightsView: View {
                             }
                             .accessibilityIdentifier("categorySpend")
                         }
+                    }
+                }
+
+                if !model.topMerchants.isEmpty {
+                    Section("Top merchants") {
+                        ForEach(model.topMerchants) { merchant in
+                            NavigationLink {
+                                SpendingHistoryView(model: SpendingHistoryModel(scope: .merchant(merchant.merchant),
+                                                                                repository: environment.transactionRepository))
+                            } label: {
+                                LabeledContent {
+                                    Text(MoneyFormatting.string(minorUnits: merchant.amountMinor)).monospacedDigit()
+                                } label: {
+                                    Text(merchant.merchant)
+                                    Text(merchant.paymentCount == 1 ? String(localized: "1 payment")
+                                                                    : String(localized: "\(merchant.paymentCount) payments"))
+                                }
+                            }
+                            .accessibilityIdentifier("topMerchantThisMonth")
+                        }
+                    }
+                }
+
+                if !model.biggestPurchases.isEmpty {
+                    Section("Biggest purchases") {
+                        ForEach(model.biggestPurchases) { transaction in
+                            TransactionRow(transaction: transaction)
+                                .accessibilityIdentifier("biggestPurchase")
+                        }
+                    }
+                }
+
+                if model.moneyInAndOut.inMinor > 0 {
+                    Section {
+                        LabeledContent("Money in") {
+                            Text(MoneyFormatting.string(minorUnits: model.moneyInAndOut.inMinor)).monospacedDigit()
+                        }
+                        .accessibilityIdentifier("moneyIn")
+                        LabeledContent("Spent") {
+                            Text(MoneyFormatting.string(minorUnits: model.moneyInAndOut.outMinor)).monospacedDigit()
+                        }
+                        LabeledContent(model.moneyInAndOut.differenceMinor >= 0 ? LocalizedStringKey("Left over")
+                                                                               : LocalizedStringKey("Spent more than came in")) {
+                            Text(MoneyFormatting.string(minorUnits: abs(model.moneyInAndOut.differenceMinor))).monospacedDigit()
+                        }
+                        .accessibilityIdentifier("moneyLeftOver")
+                    } header: {
+                        Text("Money in and out")
+                    } footer: {
+                        Text("Money in is income into your connected accounts (not refunds or transfers between them).")
+                    }
+                }
+
+                if model.weekdayAverages.contains(where: { $0.averageMinor > 0 }) {
+                    Section {
+                        weekdayChart
+                    } header: {
+                        Text("By day of the week")
+                    } footer: {
+                        Text("Average over the last \(InsightsViewModel.weekdayWeeks) full weeks.")
                     }
                 }
             }
@@ -243,6 +310,36 @@ struct InsightsView: View {
         .accessibilityIdentifier("trendChart")
     }
 
+    private var weekdayChart: some View {
+        Chart(model.weekdayAverages) { day in
+            BarMark(
+                x: .value("Day", Self.weekdaySymbol(day.weekday)),
+                y: .value("Average", Double(day.averageMinor) / 100)
+            )
+            .foregroundStyle(Color.accentColor)
+            .accessibilityLabel(Text(Calendar.current.weekdaySymbols[day.weekday - 1]))
+            .accessibilityValue(Text(MoneyFormatting.string(minorUnits: day.averageMinor)))
+        }
+        .chartYAxis {
+            AxisMarks { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let pounds = value.as(Double.self) {
+                        Text(MoneyFormatting.string(minorUnits: Int(pounds * 100)))
+                    }
+                }
+            }
+        }
+        .frame(height: 160)
+        .padding(.vertical, 8)
+        .accessibilityIdentifier("weekdayChart")
+    }
+
+    /// "Mon" for weekday 2.
+    static func weekdaySymbol(_ weekday: Int) -> String {
+        Calendar.current.shortWeekdaySymbols[(weekday - 1) % 7]
+    }
+
     private var dailyChart: some View {
         Chart(model.daily) { day in
             BarMark(
@@ -307,6 +404,8 @@ private struct BudgetRow: View {
     let status: BudgetStatus
     /// For the current month: what can be spent each day for the rest of it.
     var dailyAllowanceMinor: Int?
+    /// For the current month: how far ahead of (positive) or behind an even pace it is.
+    var paceDifferenceMinor: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -336,16 +435,29 @@ private struct BudgetRow: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("budgetDailyAllowance")
             }
+            if let pace = paceText {
+                Text(pace)
+                    .font(.footnote)
+                    .foregroundStyle((paceDifferenceMinor ?? 0) > 0 ? Color.orange : Color.secondary)
+                    .accessibilityIdentifier("budgetPace")
+            }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "\(status.category.displayName) budget"))
-        .accessibilityValue(String(localized: "\(MoneyFormatting.string(minorUnits: max(0, status.spentMinor))) of \(MoneyFormatting.string(minorUnits: status.limitMinor)), \(remaining)\(dailyAllowanceText.map { ", " + $0 } ?? "")"))
+        .accessibilityValue(String(localized: "\(MoneyFormatting.string(minorUnits: max(0, status.spentMinor))) of \(MoneyFormatting.string(minorUnits: status.limitMinor)), \(remaining)\(dailyAllowanceText.map { ", " + $0 } ?? "")\(paceText.map { ", " + $0 } ?? "")"))
         .accessibilityIdentifier("budgetRow")
     }
 
     private var dailyAllowanceText: String? {
         dailyAllowanceMinor.map { String(localized: "About \(MoneyFormatting.string(minorUnits: $0)) a day for the rest of the month") }
+    }
+
+    /// "£20 ahead of pace": more spent than the share of the month gone would suggest.
+    private var paceText: String? {
+        guard let pace = paceDifferenceMinor else { return nil }
+        let amount = MoneyFormatting.string(minorUnits: abs(pace))
+        return pace > 0 ? String(localized: "\(amount) ahead of an even pace") : String(localized: "\(amount) under an even pace")
     }
 
     private var tint: Color {
@@ -361,5 +473,48 @@ private struct BudgetRow: View {
             return String(localized: "\(MoneyFormatting.string(minorUnits: -status.remainingMinor)) over")
         }
         return String(localized: "\(MoneyFormatting.string(minorUnits: status.remainingMinor)) left")
+    }
+}
+
+/// Spending from 1 January to today, by category, against the same stretch of last year.
+struct YearSoFarView: View {
+    let year: YearSoFar
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent("Spent in \(String(year.year))") {
+                    Text(MoneyFormatting.string(minorUnits: year.totalMinor)).monospacedDigit()
+                }
+                .accessibilityIdentifier("yearSoFarTotal")
+                if let last = year.lastYearSameStretchMinor {
+                    LabeledContent("Same time last year") {
+                        Text(MoneyFormatting.string(minorUnits: last)).monospacedDigit()
+                    }
+                    .accessibilityIdentifier("yearSoFarLastYear")
+                }
+            } footer: {
+                if year.lastYearSameStretchMinor == nil {
+                    Text("DayLedger has no transactions from last year to compare with.")
+                }
+            }
+
+            Section("By category") {
+                if year.byCategory.isEmpty {
+                    Text("No spending yet this year.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(year.byCategory) { spend in
+                        LabeledContent {
+                            Text(MoneyFormatting.string(minorUnits: spend.amountMinor)).monospacedDigit()
+                        } label: {
+                            Label(spend.category.displayName, systemImage: spend.category.symbolName)
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Year so far")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

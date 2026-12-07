@@ -494,3 +494,48 @@ final class BudgetLeftAnswerTests: XCTestCase {
         XCTAssertEqual(BudgetCategoryOption.allCases.count, BudgetCategoryOption.caseDisplayRepresentations.count)
     }
 }
+
+final class UpcomingPaymentsAnswerTests: XCTestCase {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar
+    }
+
+    private func date(_ day: Int, _ hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: 2024, month: 3, day: day, hour: hour))!
+    }
+
+    private func snapshot(_ upcoming: [WidgetSnapshot.UpcomingPayment]?, connected: Bool = true) -> WidgetSnapshot {
+        WidgetSnapshot(day: calendar.startOfDay(for: date(4)), generatedAt: date(4), totalSpentMinor: 0, transactionCount: 0,
+                       latest: [], hasBankConnection: connected, needsReconnect: false, upcoming: upcoming)
+    }
+
+    func testPaymentsInTheNextSevenDays() {
+        let now = date(4, 9)   // Monday
+        let netflix = WidgetSnapshot.UpcomingPayment(merchant: "Netflix", amountMinor: 1_099, date: date(5, 0))
+        let gym = WidgetSnapshot.UpcomingPayment(merchant: "Gym", amountMinor: 3_000, date: date(4, 0))
+        let past = WidgetSnapshot.UpcomingPayment(merchant: "Old", amountMinor: 999, date: date(2, 0))
+        let later = WidgetSnapshot.UpcomingPayment(merchant: "Later", amountMinor: 999, date: date(20, 0))
+
+        let two = UpcomingPaymentsAnswer(snapshot: snapshot([netflix, gym, past, later]), now: now, calendar: calendar)
+        XCTAssertEqual(two.totalMinor, 4_099)
+        XCTAssertEqual(two.text, "2 regular payments are expected in the next 7 days, about £40.99 in total: Gym (£30.00) today and Netflix (£10.99) tomorrow.")
+
+        let one = UpcomingPaymentsAnswer(snapshot: snapshot([netflix]), now: now, calendar: calendar)
+        XCTAssertEqual(one.text, "One regular payment is expected in the next 7 days: Netflix (£10.99) tomorrow.")
+
+        let friday = WidgetSnapshot.UpcomingPayment(merchant: "Spotify", amountMinor: 1_199, date: date(8, 0))
+        XCTAssertTrue(UpcomingPaymentsAnswer(snapshot: snapshot([friday]), now: now, calendar: calendar).text.contains("Spotify (£11.99) on "))
+    }
+
+    func testNothingToAnswerFrom() {
+        let now = date(4)
+        XCTAssertEqual(UpcomingPaymentsAnswer(snapshot: snapshot([]), now: now, calendar: calendar).text,
+                       "No regular payments are expected in the next 7 days.")
+        XCTAssertTrue(UpcomingPaymentsAnswer(snapshot: snapshot(nil), now: now, calendar: calendar).text.contains("up to date"),
+                      "Written by an earlier version")
+        XCTAssertTrue(UpcomingPaymentsAnswer(snapshot: nil, now: now, calendar: calendar).text.contains("Connect a bank"))
+        XCTAssertEqual(UpcomingPaymentsAnswer(snapshot: snapshot([], connected: false), now: now, calendar: calendar).totalMinor, 0)
+    }
+}
