@@ -62,6 +62,8 @@ final class TransactionDetailModel {
     /// Other transactions from the same merchant (offered "also change these" when the category
     /// is changed, whatever their category is now).
     private(set) var sameMerchantCount = 0
+    /// Payments to the same merchant, for the same amount, within a day: possibly taken twice.
+    private(set) var possibleDuplicates: [BankTransaction] = []
     var error: UserFacingError?
 
     let repository: TransactionRepository
@@ -73,6 +75,14 @@ final class TransactionDetailModel {
         self.repository = repository
         self.onChange = onChange
         countSameMerchant()
+        findPossibleDuplicates()
+    }
+
+    private func findPossibleDuplicates() {
+        let window = DuplicateChargeDetector.window
+        let nearby = repository.transactions(from: transaction.timestamp.addingTimeInterval(-window),
+                                             to: transaction.timestamp.addingTimeInterval(window))
+        possibleDuplicates = DuplicateChargeDetector.possibleDuplicates(of: transaction, among: nearby)
     }
 
     var isCategoryChosenByUser: Bool { transaction.userCategory != nil }

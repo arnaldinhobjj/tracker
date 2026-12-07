@@ -8,6 +8,8 @@ import SharedModels
 final class TodayViewModel {
     private(set) var transactions: [BankTransaction] = []
     private(set) var totalSpentMinor = 0
+    /// The part of today's total that's still pending (the amount can still change).
+    private(set) var pendingSpentMinor = 0
     private(set) var isRefreshing = false
     private(set) var lastUpdated: Date?
     private(set) var hasConnection = false
@@ -73,6 +75,7 @@ final class TodayViewModel {
         let today = SpendingCalculator.transactions(repository.transactions(on: now(), calendar: calendar), on: now(), calendar: calendar)
         transactions = today
         totalSpentMinor = SpendingCalculator.netSpendMinor(today)
+        pendingSpentMinor = min(SpendingCalculator.pendingSpendMinor(today), max(0, totalSpentMinor))
         lastUpdated = sync.lastSuccessfulSync ?? repository.latestUpdate()
         upcoming = upcomingPayments()
         budgetSummary = monthBudgetSummary()

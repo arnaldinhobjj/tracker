@@ -43,11 +43,13 @@ public struct RecurringPayment: Hashable, Sendable, Identifiable {
     public var nextExpected: Date
     /// The amount of the payment before the latest, when it was different (a price change).
     public var previousAmountMinor: Int?
+    /// The first payment DayLedger has from it.
+    public var firstPaid: Date?
 
     public var id: String { "\(merchant.lowercased())|\(cadence.rawValue)" }
 
     public init(merchant: String, category: SpendCategory, cadence: Cadence, amountMinor: Int, occurrences: Int,
-                lastPaid: Date, nextExpected: Date, previousAmountMinor: Int? = nil) {
+                lastPaid: Date, nextExpected: Date, previousAmountMinor: Int? = nil, firstPaid: Date? = nil) {
         self.merchant = merchant
         self.category = category
         self.cadence = cadence
@@ -56,6 +58,16 @@ public struct RecurringPayment: Hashable, Sendable, Identifiable {
         self.lastPaid = lastPaid
         self.nextExpected = nextExpected
         self.previousAmountMinor = previousAmountMinor
+        self.firstPaid = firstPaid
+    }
+
+    /// Payments this recent are new: often a free trial that has turned into a subscription.
+    public static let newForDays = 45
+
+    /// Whether the first payment was in the last `newForDays` days.
+    public func isNew(now: Date) -> Bool {
+        guard let firstPaid else { return false }
+        return now.timeIntervalSince(firstPaid) < Double(Self.newForDays) * 24 * 60 * 60
     }
 
     /// How much the latest payment went up by, if it did.
@@ -170,7 +182,8 @@ public enum RecurringPaymentDetector {
             return RecurringPayment(merchant: latest.merchant, category: latest.category, cadence: cadence,
                                     amountMinor: latest.amountMinor, occurrences: days.count, lastPaid: latest.timestamp,
                                     nextExpected: next,
-                                    previousAmountMinor: previous == latest.amountMinor ? nil : previous)
+                                    previousAmountMinor: previous == latest.amountMinor ? nil : previous,
+                                    firstPaid: payments.first?.timestamp)
         }
         return nil
     }

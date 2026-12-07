@@ -32,8 +32,18 @@ final class InsightsViewModel {
     /// The current month's total if spending carries on at the same pace (nil for past months
     /// and in the first week).
     private(set) var projectedTotalMinor: Int?
+    /// Where the month's money went, by merchant.
+    private(set) var topMerchants: [MerchantSpend] = []
+    /// The month's largest single purchases.
+    private(set) var biggestPurchases: [BankTransaction] = []
+    /// Income against spending in the month shown.
+    private(set) var moneyInAndOut = MoneyInAndOut(inMinor: 0, outMinor: 0)
+    /// Average spend on each day of the week over the last `weekdayWeeks` full weeks (not tied to
+    /// the month shown).
+    private(set) var weekdayAverages: [WeekdaySpend] = []
 
     static let trendMonths = 6
+    static let weekdayWeeks = 8
 
     private let repository: TransactionRepository
     let settings: AppSettings
@@ -74,6 +84,9 @@ final class InsightsViewModel {
         hasTransactions = !transactions.isEmpty
         totalMinor = SpendingCalculator.netSpendMinor(transactions)
         byCategory = SpendingInsights.byCategory(transactions)
+        topMerchants = SpendingInsights.topMerchants(transactions)
+        biggestPurchases = SpendingInsights.biggestPurchases(transactions)
+        moneyInAndOut = SpendingInsights.moneyInAndOut(transactions)
         daily = SpendingInsights.daily(transactions, in: month, now: now(), calendar: calendar)
         noSpendDays = repository.earliestTransactionDate().flatMap {
             SpendingInsights.noSpendDays(daily, since: $0, before: isCurrentMonth ? now() : nil, calendar: calendar)
@@ -103,6 +116,15 @@ final class InsightsViewModel {
                                          count: Self.trendMonths, endingWith: month, calendar: calendar)
         trendAverageMinor = SpendingInsights.averageMinor(trend, excluding: isCurrentMonth ? month.start : nil)
 
+        if let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now()),
+           let weeksStart = calendar.date(byAdding: .day, value: -7 * Self.weekdayWeeks, to: thisWeek.start) {
+            weekdayAverages = SpendingInsights.weekdayAverages(repository.transactions(from: weeksStart, to: thisWeek.start),
+                                                               weeks: Self.weekdayWeeks, before: thisWeek.start,
+                                                               since: repository.earliestTransactionDate(), calendar: calendar)
+        } else {
+            weekdayAverages = []
+        }
+
         // Long enough to see a yearly payment twice.
         let historyStart = calendar.date(byAdding: .day, value: -400, to: now()) ?? now()
         let found = RecurringPaymentDetector.detect(in: repository.transactions(from: historyStart, to: now().addingTimeInterval(86_400)),
@@ -124,6 +146,29 @@ final class InsightsViewModel {
         guard isCurrentMonth else { return nil }
         return BudgetCalculator.dailyAllowanceMinor(remainingMinor: status.remainingMinor, month: month, now: now(), calendar: calendar)
     }
+
+    /// How far a budget is ahead of (positive) or behind an even pace through this month; nil
+    /// for past months.
+    func paceDifferenceMinor(for status: BudgetStatus) -> Int? {
+        guard isCurrentMonth else { return nil }
+        return BudgetCalculator.paceDifferenceMinor(status, month: month, now: now())
+    }
+
+    /// This calendar year to today, and last year to the same day.
+    func yearSoFar() -> YearSoFar {
+        let current = now()
+        let thisYearStart = calendar.dateInterval(of: .year, for: current)?.start ?? current
+        let lastYearStart = calendar.date(byAdding: .year, value: -1, to: thisYearStart) ?? thisYearStart
+        let all = repository.transactions(from: lastYearStart, to: current.addingTimeInterval(1))
+        let earliest = repository.earliestTransactionDate()
+        return SpendingInsights.yearSoFar(thisYear: all.filter { $0.timestamp >= thisYearStart },
+                                          lastYear: all.filter { $0.timestamp < thisYearStart },
+                                          hasDataFromLastYear: earliest.map { $0 < thisYearStart } ?? false,
+                                          now: current, calendar: calendar)
+    }
+
+    /// Whether a regular payment started recently.
+    func isNew(_ payment: RecurringPayment) -> Bool { payment.isNew(now: now()) }
 
     /// Hides a payment that isn't regular or has stopped (shown again with `show`).
     func hide(_ payment: RecurringPayment) {

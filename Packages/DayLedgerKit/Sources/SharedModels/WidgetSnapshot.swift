@@ -43,6 +43,22 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     /// This month's budgets and what's been spent against them, for Siri. Nil without budgets
     /// (and in snapshots written by versions before budgets were included).
     public var budgets: Budgets?
+    /// Regular payments expected in the next week, soonest first, for Siri. Nil in snapshots
+    /// written by versions before this was included.
+    public var upcoming: [UpcomingPayment]?
+
+    /// A regular payment expected soon.
+    public struct UpcomingPayment: Codable, Equatable, Sendable {
+        public var merchant: String
+        public var amountMinor: Int
+        public var date: Date
+
+        public init(merchant: String, amountMinor: Int, date: Date) {
+            self.merchant = merchant
+            self.amountMinor = amountMinor
+            self.date = date
+        }
+    }
 
     /// Budgets as they stood when the snapshot was written.
     public struct Budgets: Codable, Equatable, Sendable {
@@ -89,7 +105,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public static let maxItems = 3
 
     public init(day: Date, generatedAt: Date, totalSpentMinor: Int, currency: String = "GBP", transactionCount: Int,
-                latest: [Item], hasBankConnection: Bool, needsReconnect: Bool, budgets: Budgets? = nil) {
+                latest: [Item], hasBankConnection: Bool, needsReconnect: Bool, budgets: Budgets? = nil,
+                upcoming: [UpcomingPayment]? = nil) {
         self.day = day
         self.generatedAt = generatedAt
         self.totalSpentMinor = totalSpentMinor
@@ -99,11 +116,13 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         self.hasBankConnection = hasBankConnection
         self.needsReconnect = needsReconnect
         self.budgets = budgets
+        self.upcoming = upcoming
     }
 
     /// Builds a snapshot for the day containing `now`.
     public static func make(from transactions: [BankTransaction], now: Date, calendar: Calendar = .current,
-                            hasBankConnection: Bool, needsReconnect: Bool, budgets: Budgets? = nil) -> WidgetSnapshot {
+                            hasBankConnection: Bool, needsReconnect: Bool, budgets: Budgets? = nil,
+                            upcoming: [UpcomingPayment]? = nil) -> WidgetSnapshot {
         let today = SpendingCalculator.transactions(transactions, on: now, calendar: calendar)
         let items = today.prefix(maxItems).map { transaction in
             Item(
@@ -126,7 +145,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
             latest: Array(items),
             hasBankConnection: hasBankConnection,
             needsReconnect: needsReconnect,
-            budgets: budgets
+            budgets: budgets,
+            upcoming: upcoming
         )
     }
 
@@ -142,12 +162,15 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         return empty
     }
 
-    /// Whether the widget would look the same: everything but `generatedAt` and the budgets
-    /// (which only Siri reads, so a change there is saved without reloading the widget).
+    /// Whether the widget would look the same: everything but `generatedAt`, the budgets and the
+    /// upcoming payments (which only Siri reads, so a change there is saved without reloading
+    /// the widget).
     public func widgetLooksTheSame(as other: WidgetSnapshot) -> Bool {
         var a = self, b = other
         a.budgets = nil
         b.budgets = nil
+        a.upcoming = nil
+        b.upcoming = nil
         return a.hasSameContent(as: b)
     }
 

@@ -34,7 +34,7 @@ struct RecurringPaymentsView: View {
             Section {
                 ForEach(model.recurring) { payment in
                     RecurringPaymentRow(payment: payment, showsYearlyCost: true,
-                                        hasReminder: reminders.isOn(for: payment))
+                                        hasReminder: reminders.isOn(for: payment), isNew: model.isNew(payment))
                         .swipeActions(edge: .trailing) {
                             Button("Hide", systemImage: "eye.slash") { hide(payment) }
                                 .tint(.gray)
@@ -98,6 +98,8 @@ struct RecurringPaymentRow: View {
     let payment: RecurringPayment
     var showsYearlyCost = false
     var hasReminder = false
+    /// First paid in the last few weeks: often a free trial that has started charging.
+    var isNew = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -105,7 +107,18 @@ struct RecurringPaymentRow: View {
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(payment.merchant)
+                HStack(spacing: 6) {
+                    Text(payment.merchant)
+                    if isNew {
+                        Text("New")
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(Color.accentColor.opacity(0.15), in: Capsule())
+                            .accessibilityLabel("New regular payment")
+                            .accessibilityIdentifier("newRecurringPayment")
+                    }
+                }
                 Text("\(cadenceText) · next \(payment.nextExpected.formatted(.dateTime.day().month()))")
                     .font(.caption)
                     .foregroundStyle(.secondary)

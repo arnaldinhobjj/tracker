@@ -85,7 +85,8 @@ final class AppEnvironment {
             store: isUITesting || developerUser != nil ? nil : WidgetSnapshotStore(appGroupID: configuration.appGroupID),
             repository: transactionRepository,
             bank: bankService,
-            budgets: { settings.categoryBudgets }
+            budgets: { settings.categoryBudgets },
+            hiddenRegularPayments: { settings.hiddenRegularPayments }
         )
         transactionRepository.rules = MerchantCategoryRules(settings: settings)
         // Once, after updating to the version with Subscriptions, Car and Home.

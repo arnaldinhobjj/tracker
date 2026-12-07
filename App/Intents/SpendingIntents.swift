@@ -38,6 +38,20 @@ struct BudgetLeftIntent: AppIntent {
     }
 }
 
+/// "What's coming up?": regular payments expected in the next seven days, from the snapshot.
+struct UpcomingPaymentsIntent: AppIntent {
+    static var title: LocalizedStringResource { "Payments coming up" }
+    static var description: IntentDescription {
+        IntentDescription("Tells you which regular payments DayLedger expects in the next 7 days.")
+    }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
+        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let answer = UpcomingPaymentsAnswer(snapshot: snapshot, now: Date())
+        return .result(value: Double(answer.totalMinor) / 100, dialog: "\(answer.text)")
+    }
+}
+
 /// The categories a budget can be set for, for Siri and Shortcuts.
 enum BudgetCategoryOption: String, AppEnum {
     case groceries, eatingOut, coffee, transport, shopping, bills, subscriptions, car, home, entertainment, health, travel, cash, other
@@ -101,6 +115,16 @@ struct DayLedgerShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Budget left",
             systemImageName: "chart.pie"
+        )
+        AppShortcut(
+            intent: UpcomingPaymentsIntent(),
+            phrases: [
+                "What payments are coming up in \(.applicationName)",
+                "What's coming up in \(.applicationName)",
+                "\(.applicationName) payments this week",
+            ],
+            shortTitle: "Coming up",
+            systemImageName: "calendar.badge.clock"
         )
         AppShortcut(
             intent: OpenInsightsIntent(),
@@ -205,5 +229,57 @@ struct BudgetLeftAnswer: Equatable {
                 : String(localized: "\(summary.overCount) categories are over their budgets."))
         }
         text = sentence
+    }
+}
+
+/// The sentence Siri says about regular payments coming up.
+struct UpcomingPaymentsAnswer: Equatable {
+    /// What they add up to (zero with none, or nothing to answer from).
+    let totalMinor: Int
+    let text: String
+
+    static let days = 7
+
+    init(snapshot: WidgetSnapshot?, now: Date, calendar: Calendar = .current) {
+        guard let snapshot, snapshot.hasBankConnection else {
+            totalMinor = 0
+            text = String(localized: "Connect a bank in DayLedger to see the regular payments coming up.")
+            return
+        }
+        guard let upcoming = snapshot.upcoming else {
+            totalMinor = 0
+            text = String(localized: "Open DayLedger to bring your regular payments up to date.")
+            return
+        }
+        let today = calendar.startOfDay(for: now)
+        let end = calendar.date(byAdding: .day, value: Self.days + 1, to: today) ?? today
+        // The snapshot can be a few days old: leave out what's already gone by.
+        let due = upcoming.filter { $0.date >= today && $0.date < end }.sorted { $0.date < $1.date }
+        totalMinor = due.reduce(0) { $0 + $1.amountMinor }
+        let currency = snapshot.currency
+        let items = due.map { payment in
+            let amount = MoneyFormatting.string(minorUnits: payment.amountMinor, currencyCode: currency)
+            return String(localized: "\(payment.merchant) (\(amount)) \(Self.dayText(payment.date, now: now, calendar: calendar))")
+        }
+        switch items.count {
+        case 0:
+            text = String(localized: "No regular payments are expected in the next 7 days.")
+        case 1:
+            text = String(localized: "One regular payment is expected in the next 7 days: \(items[0]).")
+        default:
+            let total = MoneyFormatting.string(minorUnits: totalMinor, currencyCode: currency)
+            text = String(localized: "\(items.count) regular payments are expected in the next 7 days, about \(total) in total: \(items.formatted(.list(type: .and))).")
+        }
+    }
+
+    /// "today", "tomorrow" or "on Friday".
+    static func dayText(_ date: Date, now: Date, calendar: Calendar) -> String {
+        if calendar.isDate(date, inSameDayAs: now) { return String(localized: "today") }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {
+            return String(localized: "tomorrow")
+        }
+        var style = Date.FormatStyle.dateTime.weekday(.wide)
+        style.timeZone = calendar.timeZone
+        return String(localized: "on \(date.formatted(style))")
     }
 }

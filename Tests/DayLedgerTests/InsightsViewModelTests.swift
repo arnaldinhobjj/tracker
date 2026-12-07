@@ -114,6 +114,59 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(summary.overCount, 1)
     }
 
+    func testTheMonthsMerchantsPurchasesAndBudgetPace() throws {
+        let (model, _) = try makeModel(now: date(3, 4, 18))
+        XCTAssertEqual(model.topMerchants.map(\.merchant), ["Mmar2", "Mmar1", "Mmar3"])
+        XCTAssertEqual(model.biggestPurchases.first?.id, "mar2")
+        XCTAssertEqual(model.moneyInAndOut.inMinor, 0)
+        XCTAssertEqual(model.moneyInAndOut.outMinor, 3_900)
+
+        model.setBudgets([.eatingOut: 10_000])
+        let pace = try XCTUnwrap(model.paceDifferenceMinor(for: try XCTUnwrap(model.budgets.first)))
+        XCTAssertTrue((1_200...1_300).contains(pace), "£25 spent against about £12 of the month gone: \(pace)")
+
+        model.showPreviousMonth()
+        XCTAssertEqual(model.topMerchants.map(\.merchant), ["Mfeb2", "Mfeb1"])
+        XCTAssertTrue(model.budgets.allSatisfy { model.paceDifferenceMinor(for: $0) == nil }, "Past months have no pace")
+    }
+
+    func testWeekdaysAndTheYearSoFar() throws {
+        let (model, _) = try makeModel(now: date(3, 4, 18))
+        XCTAssertEqual(model.weekdayAverages.count, 7, "Every day of the week from 2 February on")
+        let friday = try XCTUnwrap(model.weekdayAverages.first { $0.weekday == 6 })
+        XCTAssertGreaterThan(friday.averageMinor, 0, "Groceries on Friday 2 February")
+
+        let year = model.yearSoFar()
+        XCTAssertEqual(year.year, 2024)
+        XCTAssertEqual(year.totalMinor, 11_900)
+        XCTAssertEqual(year.byCategory.first?.category, .shopping)
+        XCTAssertNil(year.lastYearSameStretchMinor, "Nothing from 2023")
+    }
+
+    func testPossibleDuplicateOnTheTransactionPage() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        let first = tx("dup1", 2_999, date(3, 1, 10), .shopping)
+        var second = tx("dup2", 2_999, date(3, 1, 20), .shopping)
+        second.merchant = first.merchant
+        try repository.apply([first, second, tx("other", 2_999, date(3, 1, 11), .shopping)], refreshedAccountIDs: [])
+        let model = TransactionDetailModel(transaction: first, repository: repository, onChange: {})
+        XCTAssertEqual(model.possibleDuplicates.map(\.id), ["dup2"], "Same merchant and amount only")
+    }
+
+    func testTodayShowsWhatsStillPending() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var pending = tx("p", 650, date(3, 4, 9), .coffee)
+        pending.isPending = true
+        try repository.apply([pending, tx("s", 1_200, date(3, 4, 8), .groceries)], refreshedAccountIDs: [])
+        let sync = TransactionSyncService(bank: MockBankService(connected: false), repository: repository,
+                                          defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let today = TodayViewModel(repository: repository, bank: MockBankService(connected: false), sync: sync,
+                                   calendar: calendar, now: { self.date(3, 4, 18) })
+        today.reloadFromCache()
+        XCTAssertEqual(today.totalSpentMinor, 1_850)
+        XCTAssertEqual(today.pendingSpentMinor, 650)
+    }
+
     func testPastMonthsCompareWholeMonths() throws {
         let (model, _) = try makeModel(now: date(3, 4, 18))
         model.showPreviousMonth()
