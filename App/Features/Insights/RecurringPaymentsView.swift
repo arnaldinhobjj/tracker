@@ -14,6 +14,12 @@ struct RecurringPaymentsView: View {
                 LabeledContent("Per month, about", value: MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor))
                 LabeledContent("Per year", value: MoneyFormatting.string(minorUnits: model.recurringYearlyTotalMinor))
                     .accessibilityIdentifier("recurringYearlyTotal")
+                let stillToCome = model.recurringStillToCome
+                if !stillToCome.isEmpty {
+                    LabeledContent("Still to come this month",
+                                   value: MoneyFormatting.string(minorUnits: stillToCome.reduce(0) { $0 + $1.amountMinor }))
+                        .accessibilityIdentifier("recurringStillToCome")
+                }
             } footer: {
                 Text("Worked out on this iPhone from payments to the same merchant, of about the same amount, at a regular interval.")
             }

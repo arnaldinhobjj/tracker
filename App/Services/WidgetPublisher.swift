@@ -35,8 +35,16 @@ final class WidgetPublisher {
             hasBankConnection: !connections.isEmpty,
             needsReconnect: connections.contains { $0.needsReconnect },
             budgets: budgetSnapshot(now: now),
-            upcoming: upcomingPayments(now: now)
+            upcoming: upcomingPayments(now: now),
+            monthTotal: monthTotal(now: now)
         )
+    }
+
+    /// This month's spending so far, for Siri's "spent this month".
+    private func monthTotal(now: Date) -> WidgetSnapshot.MonthTotal {
+        let month = SpendingInsights.month(containing: now)
+        return WidgetSnapshot.MonthTotal(month: month.start,
+                                         spentMinor: SpendingCalculator.netSpendMinor(repository.transactions(from: month.start, to: month.end)))
     }
 
     /// Regular payments expected in the next week, for Siri's "what's coming up".

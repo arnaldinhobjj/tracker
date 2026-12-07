@@ -52,6 +52,20 @@ struct UpcomingPaymentsIntent: AppIntent {
     }
 }
 
+/// "How much have I spent this month?", from the snapshot.
+struct SpentThisMonthIntent: AppIntent {
+    static var title: LocalizedStringResource { "Spent this month" }
+    static var description: IntentDescription {
+        IntentDescription("Tells you how much you've spent so far this month, from DayLedger's latest bank update.")
+    }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
+        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let answer = MonthSpendingAnswer(snapshot: snapshot, now: Date())
+        return .result(value: Double(answer.totalMinor) / 100, dialog: "\(answer.text)")
+    }
+}
+
 /// The categories a budget can be set for, for Siri and Shortcuts.
 enum BudgetCategoryOption: String, AppEnum {
     case groceries, eatingOut, coffee, transport, shopping, bills, subscriptions, car, home, entertainment, health, travel, cash, other
@@ -125,6 +139,15 @@ struct DayLedgerShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Coming up",
             systemImageName: "calendar.badge.clock"
+        )
+        AppShortcut(
+            intent: SpentThisMonthIntent(),
+            phrases: [
+                "How much have I spent this month in \(.applicationName)",
+                "\(.applicationName) spent this month",
+            ],
+            shortTitle: "Spent this month",
+            systemImageName: "calendar"
         )
         AppShortcut(
             intent: OpenInsightsIntent(),
@@ -281,5 +304,36 @@ struct UpcomingPaymentsAnswer: Equatable {
         var style = Date.FormatStyle.dateTime.weekday(.wide)
         style.timeZone = calendar.timeZone
         return String(localized: "on \(date.formatted(style))")
+    }
+}
+
+/// The sentence Siri says about this month's spending.
+struct MonthSpendingAnswer: Equatable {
+    let totalMinor: Int
+    let text: String
+
+    init(snapshot: WidgetSnapshot?, now: Date, calendar: Calendar = .current) {
+        guard let snapshot, snapshot.hasBankConnection else {
+            totalMinor = 0
+            text = String(localized: "Connect a bank in DayLedger to see what you've spent.")
+            return
+        }
+        guard let month = snapshot.monthTotal, calendar.isDate(month.month, equalTo: now, toGranularity: .month) else {
+            totalMinor = 0
+            text = String(localized: "Open DayLedger to bring this month's spending up to date.")
+            return
+        }
+        totalMinor = month.spentMinor
+        let amount = MoneyFormatting.string(minorUnits: max(0, month.spentMinor), currencyCode: snapshot.currency)
+        var style = Date.FormatStyle.dateTime.month(.wide)
+        style.timeZone = calendar.timeZone
+        let name = month.month.formatted(style)
+        var sentence = month.spentMinor > 0
+            ? String(localized: "You've spent \(amount) so far in \(name).")
+            : String(localized: "You haven't spent anything yet in \(name).")
+        if snapshot.needsReconnect {
+            sentence += " " + String(localized: "Your bank connection needs renewing in DayLedger.")
+        }
+        text = sentence
     }
 }

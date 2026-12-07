@@ -539,3 +539,42 @@ final class UpcomingPaymentsAnswerTests: XCTestCase {
         XCTAssertEqual(UpcomingPaymentsAnswer(snapshot: snapshot([], connected: false), now: now, calendar: calendar).totalMinor, 0)
     }
 }
+
+final class MonthSpendingAnswerTests: XCTestCase {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar
+    }
+
+    private func date(_ month: Int, _ day: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2024, month: month, day: day, hour: 12))!
+    }
+
+    private func snapshot(_ month: WidgetSnapshot.MonthTotal?, connected: Bool = true, needsReconnect: Bool = false) -> WidgetSnapshot {
+        WidgetSnapshot(day: calendar.startOfDay(for: date(3, 10)), generatedAt: date(3, 10), totalSpentMinor: 0, transactionCount: 0,
+                       latest: [], hasBankConnection: connected, needsReconnect: needsReconnect, monthTotal: month)
+    }
+
+    func testThisMonthSoFar() {
+        let march = WidgetSnapshot.MonthTotal(month: calendar.startOfDay(for: date(3, 1)), spentMinor: 45_678)
+        let answer = MonthSpendingAnswer(snapshot: snapshot(march), now: date(3, 12), calendar: calendar)
+        XCTAssertEqual(answer.totalMinor, 45_678)
+        XCTAssertTrue(answer.text.hasPrefix("You've spent £456.78 so far in "), answer.text)
+
+        let nothing = WidgetSnapshot.MonthTotal(month: march.month, spentMinor: 0)
+        XCTAssertTrue(MonthSpendingAnswer(snapshot: snapshot(nothing), now: date(3, 12), calendar: calendar).text
+            .hasPrefix("You haven't spent anything yet in "))
+        XCTAssertTrue(MonthSpendingAnswer(snapshot: snapshot(march, needsReconnect: true), now: date(3, 12), calendar: calendar).text
+            .contains("renewing"))
+    }
+
+    func testNothingToAnswerFrom() {
+        let february = WidgetSnapshot.MonthTotal(month: calendar.startOfDay(for: date(2, 1)), spentMinor: 9_999)
+        let stale = MonthSpendingAnswer(snapshot: snapshot(february), now: date(3, 12), calendar: calendar)
+        XCTAssertEqual(stale.totalMinor, 0, "February's total isn't March's")
+        XCTAssertTrue(stale.text.contains("up to date"))
+        XCTAssertTrue(MonthSpendingAnswer(snapshot: snapshot(nil), now: date(3, 12), calendar: calendar).text.contains("up to date"))
+        XCTAssertTrue(MonthSpendingAnswer(snapshot: nil, now: date(3, 12), calendar: calendar).text.contains("Connect a bank"))
+    }
+}

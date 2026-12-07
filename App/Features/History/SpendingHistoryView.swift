@@ -38,6 +38,10 @@ final class SpendingHistoryModel {
     private(set) var recent: [BankTransaction] = []
     /// For a category: where the money went over the 12 months, biggest first.
     private(set) var topMerchants: [MerchantTotal] = []
+    /// Average and largest payment over the 12 months.
+    private(set) var paymentStats: PaymentStats?
+    /// For a category: its share of all spending over the 12 months.
+    private(set) var shareOfAllSpending: Double?
 
     static let monthCount = 12
     static let recentCount = 20
@@ -69,8 +73,12 @@ final class SpendingHistoryModel {
             transactions = repository.transactions(merchant: merchant, since: intervals[0].start)
             firstKnown = transactions.map(\.timestamp).min()
         case .category(let category):
-            transactions = repository.transactions(from: intervals[0].start, to: current.end).filter { $0.category == category }
+            let all = repository.transactions(from: intervals[0].start, to: current.end)
+            transactions = all.filter { $0.category == category }
             firstKnown = repository.earliestTransactionDate()
+            let allNet = SpendingCalculator.netSpendMinor(all)
+            let categoryNet = SpendingCalculator.netSpendMinor(transactions)
+            shareOfAllSpending = allNet > 0 && categoryNet > 0 ? Double(categoryNet) / Double(allNet) : nil
         }
         // Signed, so a refund in a later month takes off the earlier purchase in the totals.
         let net = intervals.map { interval in
@@ -80,6 +88,7 @@ final class SpendingHistoryModel {
         thisMonthMinor = max(0, net.last ?? 0)
         last12MonthsMinor = max(0, net.reduce(0, +))
         paymentCount = transactions.filter(SpendingCalculator.isSpend).count
+        paymentStats = SpendingCalculator.paymentStats(transactions)
 
         if !transactions.isEmpty, let first = firstKnown {
             let firstMonth = SpendingInsights.month(containing: first, calendar: calendar).start
@@ -133,6 +142,22 @@ struct SpendingHistoryView: View {
                 }
                 LabeledContent("Payments in 12 months") {
                     Text(model.paymentCount, format: .number)
+                }
+                if let stats = model.paymentStats {
+                    LabeledContent("Average payment") {
+                        Text(MoneyFormatting.string(minorUnits: stats.averageMinor)).monospacedDigit()
+                    }
+                    .accessibilityIdentifier("averagePayment")
+                    LabeledContent("Largest payment") {
+                        Text(MoneyFormatting.string(minorUnits: stats.largestMinor)).monospacedDigit()
+                    }
+                    .accessibilityIdentifier("largestPayment")
+                }
+                if let share = model.shareOfAllSpending {
+                    LabeledContent("Share of all spending") {
+                        Text(share.formatted(.percent.precision(.fractionLength(0))))
+                    }
+                    .accessibilityIdentifier("categoryShare")
                 }
             }
 

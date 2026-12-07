@@ -34,6 +34,13 @@ struct ExportSettingsSection: View {
                 export(name: "visits", csv: CSVExport.visits(visits))
             }
             .accessibilityIdentifier("exportVisits")
+            Button("Export monthly summary (CSV)", systemImage: "square.and.arrow.up") {
+                let interval = period.interval(now: Date())
+                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                    .filter { ExportPeriod.includes($0.timestamp, in: interval) }
+                export(name: "monthly summary", csv: CSVExport.monthlySummary(transactions))
+            }
+            .accessibilityIdentifier("exportMonthlySummary")
         } header: {
             Text("Export")
         } footer: {

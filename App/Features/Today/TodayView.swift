@@ -143,6 +143,12 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayPending")
             }
+            if let comparison = comparisonText {
+                Text(comparison)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("todayComparison")
+            }
             if let lastUpdated = model.lastUpdated {
                 Text("Updated \(lastUpdated.formatted(.relative(presentation: .named)))")
                     .font(.caption)
@@ -150,6 +156,20 @@ struct TodayView: View {
             }
         }
         .padding(.vertical, 6)
+    }
+}
+
+extension TodayView {
+    /// "A typical day is about £18 · £12 by now last Tuesday".
+    var comparisonText: String? {
+        var parts: [String] = []
+        if let typical = model.typicalDayMinor, typical > 0 {
+            parts.append(String(localized: "A typical day is about \(MoneyFormatting.string(minorUnits: typical))"))
+        }
+        if let lastWeek = model.sameTimeLastWeekMinor {
+            parts.append(String(localized: "\(MoneyFormatting.string(minorUnits: max(0, lastWeek))) by now last week"))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 

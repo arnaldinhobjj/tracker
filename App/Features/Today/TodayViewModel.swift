@@ -10,6 +10,12 @@ final class TodayViewModel {
     private(set) var totalSpentMinor = 0
     /// The part of today's total that's still pending (the amount can still change).
     private(set) var pendingSpentMinor = 0
+    /// Average day over the last 30 days DayLedger has.
+    private(set) var typicalDayMinor: Int?
+    /// The same day last week, up to this time of day.
+    private(set) var sameTimeLastWeekMinor: Int?
+
+    static let typicalDayDays = 30
     private(set) var isRefreshing = false
     private(set) var lastUpdated: Date?
     private(set) var hasConnection = false
@@ -78,6 +84,21 @@ final class TodayViewModel {
         pendingSpentMinor = min(SpendingCalculator.pendingSpendMinor(today), max(0, totalSpentMinor))
         lastUpdated = sync.lastSuccessfulSync ?? repository.latestUpdate()
         upcoming = upcomingPayments()
+        let current = now()
+        let earliest = repository.earliestTransactionDate()
+        if let start = calendar.date(byAdding: .day, value: -Self.typicalDayDays, to: calendar.startOfDay(for: current)) {
+            let recent = repository.transactions(from: start, to: calendar.startOfDay(for: current))
+            typicalDayMinor = SpendingInsights.averageDailySpendMinor(recent, days: Self.typicalDayDays, before: current,
+                                                                      since: earliest, calendar: calendar)
+        } else {
+            typicalDayMinor = nil
+        }
+        if let lastWeek = calendar.date(byAdding: .day, value: -7, to: current) {
+            sameTimeLastWeekMinor = SpendingInsights.sameTimeLastWeekMinor(repository.transactions(on: lastWeek, calendar: calendar),
+                                                                            now: current, since: earliest, calendar: calendar)
+        } else {
+            sameTimeLastWeekMinor = nil
+        }
         budgetSummary = monthBudgetSummary()
     }
 
