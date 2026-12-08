@@ -45,6 +45,18 @@ final class InsightsViewModel {
     private(set) var averagePerDayMinor: Int?
     /// This month's spending in categories without a budget.
     private(set) var unbudgetedMinor = 0
+    /// Spending since the latest pay came in (not tied to the month shown).
+    private(set) var sincePayday: PaydaySpend?
+    /// The month's payments under £5.
+    private(set) var smallPurchases = SmallPurchases(count: 0, totalMinor: 0)
+    /// Merchants first paid in the month shown (none in the 400 days before it).
+    private(set) var newMerchants: [MerchantSpend] = []
+    /// The month's day with the most spending.
+    private(set) var mostExpensiveDay: DailySpend?
+    /// Merchants with the biggest rise against the comparison period.
+    private(set) var merchantRises: [MerchantChange] = []
+
+    static let newMerchantHistoryDays = 400
 
     static let trendMonths = 6
     static let weekdayWeeks = 8
@@ -108,6 +120,23 @@ final class InsightsViewModel {
         previousTotalMinor = SpendingCalculator.netSpendMinor(comparison)
         previousByCategory = Dictionary(SpendingInsights.byCategory(comparison).map { ($0.category, $0.amountMinor) },
                                         uniquingKeysWith: +)
+        merchantRises = SpendingInsights.merchantRises(current: transactions, previous: comparison)
+        smallPurchases = SpendingInsights.smallPurchases(transactions)
+        mostExpensiveDay = SpendingInsights.mostExpensiveDay(daily)
+        let earliest = repository.earliestTransactionDate()
+        if let historyStart = calendar.date(byAdding: .day, value: -Self.newMerchantHistoryDays, to: month.start) {
+            newMerchants = SpendingInsights.newMerchants(transactions, earlier: repository.transactions(from: historyStart, to: month.start),
+                                                         hasEarlierHistory: earliest.map { $0 < month.start } ?? false)
+        } else {
+            newMerchants = []
+        }
+        let current = now()
+        if let paydayStart = calendar.date(byAdding: .day, value: -SpendingInsights.paydayLookbackDays, to: calendar.startOfDay(for: current)) {
+            sincePayday = SpendingInsights.sincePayday(repository.transactions(from: paydayStart, to: current.addingTimeInterval(1)),
+                                                       now: current, calendar: calendar)
+        } else {
+            sincePayday = nil
+        }
 
         projectedTotalMinor = isCurrentMonth
             ? SpendingInsights.projectedMonthEndMinor(spentMinor: totalMinor, month: month, now: now()) : nil

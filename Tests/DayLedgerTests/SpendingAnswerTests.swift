@@ -311,6 +311,15 @@ final class WeeklySummaryTests: XCTestCase {
         XCTAssertEqual(sundayEvening.fireDate, date(7, 14, 18), "Already shown: next Sunday")
 
         XCTAssertNil(WeeklySummaryPlan.make(transactions: lookup, hasTransactions: false, now: date(7, 6, 20), calendar: calendar))
+
+        // Monday 1 July had spending; Tuesday to Friday didn't (Saturday isn't over yet).
+        let withDays = try XCTUnwrap(WeeklySummaryPlan.make(transactions: lookup, hasTransactions: true, firstDay: date(6, 23, 12),
+                                                            now: date(7, 6, 20), calendar: calendar))
+        XCTAssertTrue(withDays.body.hasSuffix("4 no-spend days."), withDays.body)
+        let startedWednesday = try XCTUnwrap(WeeklySummaryPlan.make(transactions: lookup, hasTransactions: true, firstDay: date(7, 3, 9),
+                                                                    now: date(7, 6, 20), calendar: calendar))
+        XCTAssertTrue(startedWednesday.body.hasSuffix("3 no-spend days."), startedWednesday.body)
+        XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [], lastWeek: [], noSpendDays: 1).hasSuffix("1 no-spend day."))
     }
 
     func testComparisons() {
@@ -567,6 +576,12 @@ final class MonthSpendingAnswerTests: XCTestCase {
             .hasPrefix("You haven't spent anything yet in "))
         XCTAssertTrue(MonthSpendingAnswer(snapshot: snapshot(march, needsReconnect: true), now: date(3, 12), calendar: calendar).text
             .contains("renewing"))
+        XCTAssertFalse(answer.text.contains("Most on"), "An earlier version's snapshot has no top category")
+
+        let withTop = WidgetSnapshot.MonthTotal(month: march.month, spentMinor: 45_678, topCategory: SpendCategory.groceries.rawValue,
+                                                topCategoryMinor: 20_000)
+        XCTAssertTrue(MonthSpendingAnswer(snapshot: snapshot(withTop), now: date(3, 12), calendar: calendar).text
+            .hasSuffix("Most on \(SpendCategory.groceries.displayName) (£200.00)."))
     }
 
     func testNothingToAnswerFrom() {

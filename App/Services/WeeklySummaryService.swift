@@ -14,7 +14,7 @@ struct WeeklySummaryPlan: Equatable {
     /// week Monday to Sunday against last week, and the top category); further off, a general line
     /// that's replaced with real figures when the app updates on Saturday or Sunday. Nil with no
     /// transactions at all: there would be nothing to summarise.
-    static func make(transactions: (Date, Date) -> [BankTransaction], hasTransactions: Bool, now: Date,
+    static func make(transactions: (Date, Date) -> [BankTransaction], hasTransactions: Bool, firstDay: Date? = nil, now: Date,
                      calendar: Calendar = .current) -> WeeklySummaryPlan? {
         guard hasTransactions,
               let fire = calendar.nextDate(after: now, matching: DateComponents(hour: hour, minute: 0, weekday: weekday),
@@ -28,10 +28,13 @@ struct WeeklySummaryPlan: Equatable {
               let lastMonday = calendar.date(byAdding: .day, value: -7, to: monday) else { return nil }
         let thisWeek = transactions(monday, nextMonday)
         let lastWeek = transactions(lastMonday, monday)
-        return WeeklySummaryPlan(fireDate: fire, body: body(thisWeek: thisWeek, lastWeek: lastWeek))
+        // Finished days this week (before today) since DayLedger's first transaction.
+        let daily = SpendingInsights.daily(thisWeek, in: DateInterval(start: monday, end: nextMonday), now: now, calendar: calendar)
+        let noSpend = firstDay.flatMap { SpendingInsights.noSpendDays(daily, since: $0, before: now, calendar: calendar) }?.count ?? 0
+        return WeeklySummaryPlan(fireDate: fire, body: body(thisWeek: thisWeek, lastWeek: lastWeek, noSpendDays: noSpend))
     }
 
-    static func body(thisWeek: [BankTransaction], lastWeek: [BankTransaction]) -> String {
+    static func body(thisWeek: [BankTransaction], lastWeek: [BankTransaction], noSpendDays: Int = 0) -> String {
         let spent = max(0, SpendingCalculator.netSpendMinor(thisWeek))
         let before = max(0, SpendingCalculator.netSpendMinor(lastWeek))
         let spentText = MoneyFormatting.string(minorUnits: spent)
@@ -46,9 +49,17 @@ struct WeeklySummaryPlan: Equatable {
         } else {
             headline = String(localized: "You spent \(spentText) this week, the same as last week.")
         }
+        var text = headline
         // Sorted biggest first.
-        guard let top = SpendingInsights.byCategory(thisWeek).first else { return headline }
-        return headline + " " + String(localized: "Most on \(top.category.displayName) (\(MoneyFormatting.string(minorUnits: top.amountMinor))).")
+        if let top = SpendingInsights.byCategory(thisWeek).first {
+            text += " " + String(localized: "Most on \(top.category.displayName) (\(MoneyFormatting.string(minorUnits: top.amountMinor))).")
+        }
+        if noSpendDays == 1 {
+            text += " " + String(localized: "1 no-spend day.")
+        } else if noSpendDays > 1 {
+            text += " " + String(localized: "\(noSpendDays) no-spend days.")
+        }
+        return text
     }
 }
 
@@ -92,6 +103,7 @@ final class WeeklySummaryService {
         guard settings.weeklySummaryEnabled,
               let plan = WeeklySummaryPlan.make(transactions: { repository.transactions(from: $0, to: $1) },
                                                 hasTransactions: repository.earliestTransactionDate() != nil,
+                                                firstDay: repository.earliestTransactionDate(),
                                                 now: now, calendar: calendar) else {
             if scheduled != nil || !settings.weeklySummaryEnabled {
                 scheduler.cancel(id: Self.notificationID)

@@ -90,6 +90,12 @@ struct TransactionDetailView: View {
                     LabeledContent("Status", value: String(localized: "Pending"))
                 }
                 LabeledContent("On your statement", value: model.transaction.rawDescription)
+                if let history = merchantHistoryText {
+                    Text(history)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("merchantHistory")
+                }
                 // Rows only, no value links inside, so a view destination is safe in any stack.
                 NavigationLink {
                     SpendingHistoryView(model: SpendingHistoryModel(scope: .merchant(model.transaction.merchant), repository: model.repository))
@@ -184,6 +190,18 @@ struct TransactionDetailView: View {
         return model.possibleDuplicates.count == 1
             ? String(localized: "Another \(amount) payment to \(model.transaction.merchant) was made within a day of this one.")
             : String(localized: "\(model.possibleDuplicates.count) other \(amount) payments to \(model.transaction.merchant) were made within a day of this one.")
+    }
+
+    /// "Paid 12 times · last before this on 3 March"; nil for a first payment.
+    private var merchantHistoryText: String? {
+        let history = model.merchantHistory
+        guard history.paymentCount > 1 || history.previousPayment != nil else { return nil }
+        var parts = [history.paymentCount == 1 ? String(localized: "Paid once")
+                                                : String(localized: "Paid \(history.paymentCount) times")]
+        if let previous = history.previousPayment {
+            parts.append(String(localized: "last before this on \(previous.formatted(date: .long, time: .omitted))"))
+        }
+        return parts.joined(separator: " · ")
     }
 
     private var dateText: String {

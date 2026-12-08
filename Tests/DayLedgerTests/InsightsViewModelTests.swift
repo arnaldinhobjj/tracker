@@ -209,6 +209,65 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(today.typicalDayMinor, 1_023, "£133 over 20 February to 3 March: 13 known days")
     }
 
+    func testNewMerchantsSmallPurchasesAndTheMostExpensiveDay() throws {
+        let (model, _) = try makeModel(now: date(3, 4, 18))
+        XCTAssertEqual(model.newMerchants.map(\.merchant), ["Mmar2", "Mmar1", "Mmar3"], "None was paid in February")
+        XCTAssertEqual(model.smallPurchases, SmallPurchases(count: 1, totalMinor: 400))
+        XCTAssertEqual(model.mostExpensiveDay?.day, date(3, 3, 0))
+        XCTAssertEqual(model.mostExpensiveDay?.amountMinor, 2_500)
+        XCTAssertTrue(model.merchantRises.isEmpty)
+        XCTAssertNil(model.sincePayday)
+
+        model.showPreviousMonth()
+        XCTAssertTrue(model.newMerchants.isEmpty, "DayLedger has nothing from before February")
+    }
+
+    func testSpentSincePaydayAndMerchantsUpOnLastMonth() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var salary = tx("salary", 200_000, date(3, 1, 9), .income)
+        salary.direction = .credit
+        salary.bankCategory = "CREDIT"
+        var febTakeaway = tx("febTakeaway", 2_000, date(2, 2), .eatingOut)
+        febTakeaway.merchant = "Deliveroo"
+        var marTakeaway = tx("marTakeaway", 5_000, date(3, 2), .eatingOut)
+        marTakeaway.merchant = "Deliveroo"
+        try repository.apply([salary, febTakeaway, marTakeaway, tx("lunch", 700, date(3, 4, 13), .eatingOut)],
+                             refreshedAccountIDs: [])
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 4, 18) })
+        model.reload()
+        XCTAssertEqual(model.sincePayday?.spentMinor, 5_700)
+        XCTAssertEqual(model.sincePayday?.days, 4)
+        XCTAssertEqual(model.merchantRises.map(\.merchant), ["Deliveroo"])
+        XCTAssertEqual(model.merchantRises.first?.changeMinor, 3_000, "Against 1 to 4 February")
+    }
+
+    func testYesterdayOnTodayAndAMerchantsHistoryOnATransaction() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var earlier = tx("earlier", 450, date(3, 1, 8), .coffee)
+        var yesterday = tx("yesterday", 450, date(3, 3, 8), .coffee)
+        let today = tx("today", 450, date(3, 4, 8), .coffee)
+        earlier.merchant = today.merchant
+        yesterday.merchant = today.merchant
+        try repository.apply([earlier, yesterday, today, tx("lunch", 900, date(3, 3, 13), .eatingOut)], refreshedAccountIDs: [])
+        let sync = TransactionSyncService(bank: MockBankService(connected: false), repository: repository,
+                                          defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let model = TodayViewModel(repository: repository, bank: MockBankService(connected: false), sync: sync,
+                                   calendar: calendar, now: { self.date(3, 4, 18) })
+        model.reloadFromCache()
+        XCTAssertEqual(model.yesterdayMinor, 1_350)
+
+        let detail = TransactionDetailModel(transaction: today, repository: repository, onChange: {})
+        XCTAssertEqual(detail.merchantHistory, MerchantHistory(paymentCount: 3, previousPayment: date(3, 3, 8)))
+
+        let fresh = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        try fresh.apply([today], refreshedAccountIDs: [])
+        let firstDay = TodayViewModel(repository: fresh, bank: MockBankService(connected: false), sync: sync,
+                                      calendar: calendar, now: { self.date(3, 4, 18) })
+        firstDay.reloadFromCache()
+        XCTAssertNil(firstDay.yesterdayMinor, "DayLedger knows nothing about yesterday")
+    }
+
     func testRegularPaymentsStillToComeThisMonth() throws {
         let (model, _) = try makeModel(now: date(3, 4, 18))
         XCTAssertTrue(model.recurringStillToCome.allSatisfy { $0.nextExpected < date(4, 1, 0) })

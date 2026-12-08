@@ -43,8 +43,10 @@ final class WidgetPublisher {
     /// This month's spending so far, for Siri's "spent this month".
     private func monthTotal(now: Date) -> WidgetSnapshot.MonthTotal {
         let month = SpendingInsights.month(containing: now)
-        return WidgetSnapshot.MonthTotal(month: month.start,
-                                         spentMinor: SpendingCalculator.netSpendMinor(repository.transactions(from: month.start, to: month.end)))
+        let transactions = repository.transactions(from: month.start, to: month.end)
+        let top = SpendingInsights.byCategory(transactions).first
+        return WidgetSnapshot.MonthTotal(month: month.start, spentMinor: SpendingCalculator.netSpendMinor(transactions),
+                                         topCategory: top?.category.rawValue, topCategoryMinor: top?.amountMinor)
     }
 
     /// Regular payments expected in the next week, for Siri's "what's coming up".

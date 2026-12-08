@@ -23,6 +23,17 @@ struct InsightsView: View {
                     .accessibilityIdentifier("yearSoFar")
                 }
 
+                if model.isCurrentMonth, let payday = model.sincePayday {
+                    Section {
+                        LabeledContent("Spent since payday") {
+                            Text(MoneyFormatting.string(minorUnits: payday.spentMinor)).monospacedDigit()
+                        }
+                        .accessibilityIdentifier("sincePayday")
+                    } footer: {
+                        Text(paydayText(payday))
+                    }
+                }
+
                 SpendingAISection(assistant: assistant, environment: environment)
 
                 if model.hasTransactions {
@@ -31,9 +42,15 @@ struct InsightsView: View {
                     } header: {
                         Text("Spending by day")
                     } footer: {
-                        if let noSpend = model.noSpendDays, noSpend.count > 0 {
-                            Text(noSpendText(noSpend))
-                                .accessibilityIdentifier("noSpendDays")
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let day = model.mostExpensiveDay {
+                                Text(mostExpensiveDayText(day))
+                                    .accessibilityIdentifier("mostExpensiveDay")
+                            }
+                            if let noSpend = model.noSpendDays, noSpend.count > 0 {
+                                Text(noSpendText(noSpend))
+                                    .accessibilityIdentifier("noSpendDays")
+                            }
                         }
                     }
                 } else if let noSpend = model.noSpendDays, noSpend.count > 0 {
@@ -134,11 +151,52 @@ struct InsightsView: View {
                     }
                 }
 
+                if !model.merchantRises.isEmpty {
+                    Section {
+                        ForEach(model.merchantRises) { change in
+                            LabeledContent {
+                                Text("+\(MoneyFormatting.string(minorUnits: change.changeMinor))").monospacedDigit()
+                            } label: {
+                                Text(change.merchant)
+                                Text("\(MoneyFormatting.string(minorUnits: change.currentMinor)), up from \(MoneyFormatting.string(minorUnits: change.previousMinor))")
+                            }
+                            .accessibilityIdentifier("merchantRise")
+                        }
+                    } header: {
+                        Text("Up on last month")
+                    } footer: {
+                        Text(model.isCurrentMonth ? LocalizedStringKey("Against the same days of last month.")
+                                                  : LocalizedStringKey("Against the month before."))
+                    }
+                }
+
+                if !model.newMerchants.isEmpty {
+                    Section {
+                        ForEach(model.newMerchants.prefix(5)) { merchant in
+                            LabeledContent(merchant.merchant) {
+                                Text(MoneyFormatting.string(minorUnits: merchant.amountMinor)).monospacedDigit()
+                            }
+                            .accessibilityIdentifier("newMerchant")
+                        }
+                    } header: {
+                        Text("New this month")
+                    } footer: {
+                        Text("Places you hadn't paid in the year before.")
+                    }
+                }
+
                 if !model.biggestPurchases.isEmpty {
-                    Section("Biggest purchases") {
+                    Section {
                         ForEach(model.biggestPurchases) { transaction in
                             TransactionRow(transaction: transaction)
                                 .accessibilityIdentifier("biggestPurchase")
+                        }
+                    } header: {
+                        Text("Biggest purchases")
+                    } footer: {
+                        if model.smallPurchases.count > 0 {
+                            Text(smallPurchasesText)
+                                .accessibilityIdentifier("smallPurchases")
                         }
                     }
                 }
@@ -186,6 +244,27 @@ struct InsightsView: View {
                 BudgetEditorView(model: model, assistant: assistant)
             }
         }
+    }
+
+    private func paydayText(_ payday: PaydaySpend) -> String {
+        let date = payday.payday.formatted(.dateTime.day().month(.wide))
+        let income = MoneyFormatting.string(minorUnits: payday.incomeMinor)
+        return payday.days == 1
+            ? String(localized: "\(income) came in today.")
+            : String(localized: "\(income) came in on \(date): \(payday.days) days, today included.")
+    }
+
+    private func mostExpensiveDayText(_ day: DailySpend) -> String {
+        let date = day.day.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        return String(localized: "Most spent in a day: \(MoneyFormatting.string(minorUnits: day.amountMinor)) on \(date).")
+    }
+
+    private var smallPurchasesText: String {
+        let total = MoneyFormatting.string(minorUnits: model.smallPurchases.totalMinor)
+        let limit = MoneyFormatting.string(minorUnits: SpendingInsights.smallPurchaseLimitMinor)
+        return model.smallPurchases.count == 1
+            ? String(localized: "1 payment under \(limit), \(total).")
+            : String(localized: "\(model.smallPurchases.count) payments under \(limit) came to \(total).")
     }
 
     private func noSpendText(_ noSpend: NoSpendDays) -> String {

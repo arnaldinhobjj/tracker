@@ -64,6 +64,8 @@ final class TransactionDetailModel {
     private(set) var sameMerchantCount = 0
     /// Payments to the same merchant, for the same amount, within a day: possibly taken twice.
     private(set) var possibleDuplicates: [BankTransaction] = []
+    /// How often this merchant has been paid, and when before this.
+    private(set) var merchantHistory = MerchantHistory(paymentCount: 0, previousPayment: nil)
     var error: UserFacingError?
 
     let repository: TransactionRepository
@@ -140,6 +142,8 @@ final class TransactionDetailModel {
     }
 
     private func countSameMerchant() {
-        sameMerchantCount = repository.otherTransactions(sameMerchantAs: transaction).count
+        let others = repository.otherTransactions(sameMerchantAs: transaction)
+        sameMerchantCount = others.count
+        merchantHistory = SpendingInsights.merchantHistory(of: transaction, others: others)
     }
 }
