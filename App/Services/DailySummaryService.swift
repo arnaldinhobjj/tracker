@@ -21,6 +21,9 @@ struct DailySummaryPlan: Equatable {
             if let comparison = typicalDayComparison(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + comparison
             }
+            if let budgets = budgetsLeftPerDay(snapshot: snapshot, now: now, calendar: calendar) {
+                body += " " + budgets
+            }
             return DailySummaryPlan(fireDate: fireToday, body: body)
         }
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: today),
@@ -38,6 +41,21 @@ struct DailySummaryPlan: Equatable {
         let amount = MoneyFormatting.string(minorUnits: abs(difference), currencyCode: snapshot.currency)
         return difference > 0 ? String(localized: "\(amount) more than a typical day.")
                               : String(localized: "\(amount) less than a typical day.")
+    }
+}
+
+extension DailySummaryPlan {
+    /// "£12.00 a day left in your budgets for the rest of the month." Counted from tomorrow (the
+    /// summary comes at the end of the day). Nil without this month's budgets, on the last day, or
+    /// with nothing left.
+    static func budgetsLeftPerDay(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
+        guard let budgets = snapshot.budgets, calendar.isDate(budgets.month, equalTo: now, toGranularity: .month),
+              let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)),
+              let perDay = BudgetCalculator.leftPerDayMinor(budgets.statuses, month: SpendingInsights.month(containing: now, calendar: calendar),
+                                                            now: tomorrow, calendar: calendar),
+              perDay > 0 else { return nil }
+        let amount = MoneyFormatting.string(minorUnits: perDay, currencyCode: snapshot.currency)
+        return String(localized: "\(amount) a day left in your budgets for the rest of the month.")
     }
 }
 

@@ -55,6 +55,16 @@ struct ExportSettingsSection: View {
                 export(name: "yearly summary", csv: CSVExport.yearlySummary(transactions))
             }
             .accessibilityIdentifier("exportYearlySummary")
+            Button("Export regular payments (CSV)", systemImage: "square.and.arrow.up") {
+                // The payments found today (the period doesn't apply), leaving out hidden ones.
+                let now = Date()
+                let start = Calendar.current.date(byAdding: .day, value: -TodayViewModel.recurringHistoryDays, to: now) ?? now
+                let hidden = environment.settings.hiddenRegularPayments
+                let payments = RecurringPaymentDetector.detect(in: environment.transactionRepository.transactions(from: start, to: now.addingTimeInterval(86_400)),
+                                                               now: now).filter { !hidden.contains($0.id) }
+                export(name: "regular payments", csv: CSVExport.recurringPayments(payments))
+            }
+            .accessibilityIdentifier("exportRegularPayments")
             if !environment.settings.categoryBudgets.isEmpty {
                 Button("Export this month's budgets (CSV)", systemImage: "square.and.arrow.up") {
                     let month = SpendingInsights.month(containing: Date())

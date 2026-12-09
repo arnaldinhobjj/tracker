@@ -141,6 +141,12 @@ final class TodayViewModel {
         return RecurringPaymentDetector.upcoming(recurring, now: current, calendar: calendar)
     }
 
+    /// Today's largest single purchase, once there are at least two to pick from.
+    var biggestPurchaseToday: BankTransaction? {
+        guard transactions.filter(SpendingCalculator.isSpend).count >= 2 else { return nil }
+        return SpendingInsights.biggestPurchases(transactions, limit: 1).first
+    }
+
     /// "Today", "Tomorrow" or the weekday.
     func dueText(for payment: RecurringPayment) -> String {
         if calendar.isDate(payment.nextExpected, inSameDayAs: now()) { return String(localized: "Today") }

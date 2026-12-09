@@ -72,6 +72,22 @@ final class DailySummaryTests: XCTestCase {
         XCTAssertNil(DailySummaryPlan.make(snapshot: snapshot(at: morning, connected: false), now: morning, minutesAfterMidnight: 1_200, calendar: calendar))
     }
 
+    func testTheSummaryGivesWhatsLeftInBudgetsPerDay() throws {
+        let morning = date(21, 9)
+        var withBudgets = snapshot(at: morning)
+        withBudgets.budgets = WidgetSnapshot.Budgets(month: date(1, 12), statuses: [
+            BudgetStatus(category: .groceries, limitMinor: 20_000, spentMinor: 10_000),
+            BudgetStatus(category: .eatingOut, limitMinor: 5_000, spentMinor: 5_000),
+        ])
+        let plan = try XCTUnwrap(DailySummaryPlan.make(snapshot: withBudgets, now: morning, minutesAfterMidnight: 20 * 60, calendar: calendar))
+        XCTAssertTrue(plan.body.hasSuffix("£10.00 a day left in your budgets for the rest of the month."),
+                      "£100 over the ten days from tomorrow: \(plan.body)")
+        XCTAssertNil(DailySummaryPlan.budgetsLeftPerDay(snapshot: withBudgets, now: date(31, 9), calendar: calendar), "The month's last day")
+        XCTAssertNil(DailySummaryPlan.budgetsLeftPerDay(snapshot: snapshot(at: morning), now: morning, calendar: calendar), "No budgets")
+        withBudgets.budgets?.month = calendar.date(byAdding: .month, value: -1, to: date(1, 12))!
+        XCTAssertNil(DailySummaryPlan.budgetsLeftPerDay(snapshot: withBudgets, now: morning, calendar: calendar), "Last month's budgets")
+    }
+
     func testTheSummaryComparesTodayWithATypicalDay() throws {
         let morning = date(3, 9)
         var withDays = snapshot(at: morning)
@@ -618,6 +634,28 @@ final class MonthSpendingAnswerTests: XCTestCase {
                                                 topCategoryMinor: 20_000)
         XCTAssertTrue(MonthSpendingAnswer(snapshot: snapshot(withTop), now: date(3, 12), calendar: calendar).text
             .hasSuffix("Most on \(SpendCategory.groceries.displayName) (£200.00)."))
+    }
+
+    func testSiriBiggestPurchaseThisMonth() {
+        let march = WidgetSnapshot.MonthTotal(month: calendar.startOfDay(for: date(3, 1)), spentMinor: 30_000,
+                                              biggestPurchaseMerchant: "Currys", biggestPurchaseMinor: 6_000,
+                                              biggestPurchaseDate: date(3, 4))
+        let answer = BiggestPurchaseAnswer(snapshot: snapshot(march), now: date(3, 12), calendar: calendar)
+        XCTAssertEqual(answer.amountMinor, 6_000)
+        XCTAssertTrue(answer.text.hasPrefix("Your biggest purchase in "), answer.text)
+        XCTAssertTrue(answer.text.contains("£60.00 at Currys"), answer.text)
+
+        let nothing = WidgetSnapshot.MonthTotal(month: march.month, spentMinor: 0)
+        XCTAssertTrue(BiggestPurchaseAnswer(snapshot: snapshot(nothing), now: date(3, 12), calendar: calendar).text
+            .hasPrefix("You haven't spent anything yet in "))
+        let older = WidgetSnapshot.MonthTotal(month: march.month, spentMinor: 30_000)
+        XCTAssertTrue(BiggestPurchaseAnswer(snapshot: snapshot(older), now: date(3, 12), calendar: calendar).text
+            .contains("up to date"), "An earlier version's snapshot has no biggest purchase")
+        XCTAssertTrue(BiggestPurchaseAnswer(snapshot: snapshot(march), now: date(4, 2), calendar: calendar).text.contains("up to date"))
+        XCTAssertTrue(BiggestPurchaseAnswer(snapshot: snapshot(march, connected: false), now: date(3, 12), calendar: calendar).text
+            .contains("Connect a bank"))
+        XCTAssertTrue(BiggestPurchaseAnswer(snapshot: snapshot(march, needsReconnect: true), now: date(3, 12), calendar: calendar).text
+            .contains("renewing"))
     }
 
     func testSiriSpentOnACategoryThisMonth() {
