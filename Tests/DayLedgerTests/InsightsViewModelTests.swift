@@ -264,7 +264,7 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(model.yesterdayMinor, 1_350)
 
         let detail = TransactionDetailModel(transaction: today, repository: repository, onChange: {})
-        XCTAssertEqual(detail.merchantHistory, MerchantHistory(paymentCount: 3, previousPayment: date(3, 3, 8)))
+        XCTAssertEqual(detail.merchantHistory, MerchantHistory(paymentCount: 3, previousPayment: date(3, 3, 8), previousAmountMinor: 450))
 
         let fresh = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
         try fresh.apply([today], refreshedAccountIDs: [])
@@ -281,6 +281,27 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(model.refunds, Refunds(count: 0, totalMinor: 0))
         XCTAssertEqual(model.paymentStats, PaymentStats(averageMinor: 1_300, largestMinor: 2_500))
         XCTAssertEqual(model.previousPaymentStats?.averageMinor, 3_000, "1 to 4 February")
+    }
+
+    func testAMerchantAgainstItsAverageAndHowOftenItsPaid() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var gym = [tx("g1", 3_000, date(1, 5), .health), tx("g2", 3_000, date(2, 5), .health), tx("g3", 4_500, date(3, 3), .health)]
+        for index in gym.indices { gym[index].merchant = "Gym" }
+        try repository.apply(gym, refreshedAccountIDs: [])
+        let page = SpendingHistoryModel(scope: .merchant("Gym"), repository: repository, calendar: calendar, now: { self.date(3, 4) })
+        XCTAssertEqual(page.monthlyAverageMinor, 3_000)
+        XCTAssertEqual(page.thisMonthAgainstAverageMinor, 1_500)
+        XCTAssertEqual(page.daysBetweenPayments, 29)
+
+        let category = SpendingHistoryModel(scope: .category(.health), repository: repository, calendar: calendar, now: { self.date(3, 4) })
+        XCTAssertNil(category.daysBetweenPayments, "Only for a merchant")
+    }
+
+    func testTrendRangeAndBudgetsTotal() throws {
+        let (model, _) = try makeModel(now: date(3, 4, 18))
+        XCTAssertNil(model.trendRange, "Only February has finished with spending")
+        XCTAssertNil(model.recurringShareOfSpending, "No regular payments")
+        XCTAssertEqual(BudgetEditorView.totalMinor([.groceries: "150", .coffee: "12.50", .eatingOut: "", .shopping: "abc"]), 16_250)
     }
 
     func testRegularPaymentsStillToComeThisMonth() throws {

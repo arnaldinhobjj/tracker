@@ -51,10 +51,13 @@ public struct MerchantHistory: Hashable, Sendable {
     public var paymentCount: Int
     /// The latest payment to the merchant before this one.
     public var previousPayment: Date?
+    /// That payment's amount.
+    public var previousAmountMinor: Int?
 
-    public init(paymentCount: Int, previousPayment: Date?) {
+    public init(paymentCount: Int, previousPayment: Date?, previousAmountMinor: Int? = nil) {
         self.paymentCount = paymentCount
         self.previousPayment = previousPayment
+        self.previousAmountMinor = previousAmountMinor
     }
 }
 
@@ -129,8 +132,9 @@ extension SpendingInsights {
     /// `others` from the same merchant) and when, before it, it was last paid.
     public static func merchantHistory(of transaction: BankTransaction, others: [BankTransaction]) -> MerchantHistory {
         let payments = (others.filter { $0.id != transaction.id } + [transaction]).filter(SpendingCalculator.isSpend)
-        let previous = payments.filter { $0.timestamp < transaction.timestamp }.map(\.timestamp).max()
-        return MerchantHistory(paymentCount: payments.count, previousPayment: previous)
+        let previous = payments.filter { $0.timestamp < transaction.timestamp }.max { $0.timestamp < $1.timestamp }
+        return MerchantHistory(paymentCount: payments.count, previousPayment: previous?.timestamp,
+                               previousAmountMinor: previous?.amountMinor)
     }
 }
 

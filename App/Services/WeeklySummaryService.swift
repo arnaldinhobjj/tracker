@@ -54,6 +54,11 @@ struct WeeklySummaryPlan: Equatable {
         if let top = SpendingInsights.byCategory(thisWeek).first {
             text += " " + String(localized: "Most on \(top.category.displayName) (\(MoneyFormatting.string(minorUnits: top.amountMinor))).")
         }
+        // Only worth naming among several purchases.
+        if thisWeek.filter(SpendingCalculator.isSpend).count > 1,
+           let biggest = SpendingInsights.biggestPurchases(thisWeek, limit: 1).first {
+            text += " " + String(localized: "Biggest: \(biggest.merchant) (\(MoneyFormatting.string(minorUnits: biggest.amountMinor))).")
+        }
         if noSpendDays == 1 {
             text += " " + String(localized: "1 no-spend day.")
         } else if noSpendDays > 1 {

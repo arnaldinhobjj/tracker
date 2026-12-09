@@ -355,6 +355,7 @@ final class WeeklySummaryTests: XCTestCase {
                                                                     now: date(7, 6, 20), calendar: calendar))
         XCTAssertTrue(startedWednesday.body.hasSuffix("3 no-spend days."), startedWednesday.body)
         XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [], lastWeek: [], noSpendDays: 1).hasSuffix("1 no-spend day."))
+        XCTAssertTrue(withDays.body.contains("Biggest: tesco (£30.00)."), withDays.body)
     }
 
     func testComparisons() {
@@ -617,6 +618,21 @@ final class MonthSpendingAnswerTests: XCTestCase {
                                                 topCategoryMinor: 20_000)
         XCTAssertTrue(MonthSpendingAnswer(snapshot: snapshot(withTop), now: date(3, 12), calendar: calendar).text
             .hasSuffix("Most on \(SpendCategory.groceries.displayName) (£200.00)."))
+    }
+
+    func testSiriSpentOnACategoryThisMonth() {
+        let march = WidgetSnapshot.MonthTotal(month: calendar.startOfDay(for: date(3, 1)), spentMinor: 30_000,
+                                              byCategory: [SpendCategory.groceries.rawValue: 12_345])
+        let groceries = CategoryMonthAnswer(snapshot: snapshot(march), category: .groceries, now: date(3, 12), calendar: calendar)
+        XCTAssertEqual(groceries.totalMinor, 12_345)
+        XCTAssertEqual(groceries.text, "You've spent £123.45 on \(SpendCategory.groceries.displayName) so far this month.")
+        XCTAssertEqual(CategoryMonthAnswer(snapshot: snapshot(march), category: .coffee, now: date(3, 12), calendar: calendar).text,
+                       "You haven't spent anything on \(SpendCategory.coffee.displayName) this month.")
+        let older = WidgetSnapshot.MonthTotal(month: march.month, spentMinor: 30_000)
+        XCTAssertTrue(CategoryMonthAnswer(snapshot: snapshot(older), category: .coffee, now: date(3, 12), calendar: calendar).text
+            .contains("up to date"), "An earlier version's snapshot has no categories")
+        XCTAssertTrue(CategoryMonthAnswer(snapshot: snapshot(march), category: .coffee, now: date(4, 2), calendar: calendar).text
+            .contains("up to date"), "Last month's figures")
     }
 
     func testNothingToAnswerFrom() {

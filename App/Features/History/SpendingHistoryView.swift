@@ -44,6 +44,16 @@ final class SpendingHistoryModel {
     private(set) var shareOfAllSpending: Double?
     /// For a merchant: the first payment DayLedger has.
     private(set) var firstPayment: Date?
+    /// For a merchant: average days between payments over the 12 months.
+    private(set) var daysBetweenPayments: Int?
+
+    /// This month against the monthly average (positive when more); nil without an average or
+    /// within £1 of it.
+    var thisMonthAgainstAverageMinor: Int? {
+        guard let average = monthlyAverageMinor else { return nil }
+        let difference = thisMonthMinor - average
+        return abs(difference) < 100 ? nil : difference
+    }
 
     static let monthCount = 12
     static let recentCount = 20
@@ -93,6 +103,11 @@ final class SpendingHistoryModel {
         last12MonthsMinor = max(0, net.reduce(0, +))
         paymentCount = transactions.filter(SpendingCalculator.isSpend).count
         paymentStats = SpendingCalculator.paymentStats(transactions)
+        if case .merchant = scope {
+            daysBetweenPayments = SpendingInsights.averageDaysBetweenPayments(transactions)
+        } else {
+            daysBetweenPayments = nil
+        }
 
         if !transactions.isEmpty, let first = firstKnown {
             let firstMonth = SpendingInsights.month(containing: first, calendar: calendar).start
@@ -140,12 +155,24 @@ struct SpendingHistoryView: View {
                 }
                 .accessibilityIdentifier("merchantLast12Months")
                 if let average = model.monthlyAverageMinor {
-                    LabeledContent("Monthly average") {
+                    LabeledContent {
                         Text(MoneyFormatting.string(minorUnits: average)).monospacedDigit()
+                    } label: {
+                        Text("Monthly average")
+                        if let difference = model.thisMonthAgainstAverageMinor {
+                            Text(difference > 0
+                                 ? String(localized: "This month is \(MoneyFormatting.string(minorUnits: difference)) above it")
+                                 : String(localized: "This month is \(MoneyFormatting.string(minorUnits: -difference)) below it"))
+                        }
                     }
+                    .accessibilityIdentifier("monthlyAverage")
                 }
                 LabeledContent("Payments in 12 months") {
                     Text(model.paymentCount, format: .number)
+                }
+                if let days = model.daysBetweenPayments {
+                    LabeledContent("Paid about every", value: days == 1 ? String(localized: "day") : String(localized: "\(days) days"))
+                        .accessibilityIdentifier("merchantFrequency")
                 }
                 if let first = model.firstPayment {
                     LabeledContent("Paying since", value: first.formatted(.dateTime.month(.wide).year()))

@@ -65,7 +65,8 @@ final class WidgetPublisher {
         let transactions = repository.transactions(from: month.start, to: month.end)
         let top = SpendingInsights.byCategory(transactions).first
         return WidgetSnapshot.MonthTotal(month: month.start, spentMinor: SpendingCalculator.netSpendMinor(transactions),
-                                         topCategory: top?.category.rawValue, topCategoryMinor: top?.amountMinor)
+                                         topCategory: top?.category.rawValue, topCategoryMinor: top?.amountMinor,
+                                         byCategory: SpendingInsights.byCategoryRaw(transactions))
     }
 
     /// Regular payments expected in the next week, for Siri's "what's coming up".

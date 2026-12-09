@@ -69,8 +69,14 @@ struct InsightsView: View {
                     } header: {
                         Text("Last 6 months")
                     } footer: {
-                        if let average = model.trendAverageMinor {
-                            Text("Average \(MoneyFormatting.string(minorUnits: average)) a month.")
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let average = model.trendAverageMinor {
+                                Text("Average \(MoneyFormatting.string(minorUnits: average)) a month.")
+                            }
+                            if let range = model.trendRange {
+                                Text(trendRangeText(range))
+                                    .accessibilityIdentifier("trendRange")
+                            }
                         }
                     }
                 }
@@ -110,7 +116,12 @@ struct InsightsView: View {
                     } header: {
                         Text("Regular payments")
                     } footer: {
-                        Text("About \(MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor)) a month, found from payments that repeat.")
+                        if let share = model.recurringShareOfSpending {
+                            Text("About \(MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor)) a month, about \(share.formatted(.percent.precision(.fractionLength(0)))) of a usual month's spending. Found from payments that repeat.")
+                                .accessibilityIdentifier("recurringShare")
+                        } else {
+                            Text("About \(MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor)) a month, found from payments that repeat.")
+                        }
                     }
                 }
 
@@ -298,6 +309,11 @@ struct InsightsView: View {
                 BudgetEditorView(model: model, assistant: assistant)
             }
         }
+    }
+
+    private func trendRangeText(_ range: MonthRange) -> String {
+        let style = Date.FormatStyle.dateTime.month(.wide)
+        return String(localized: "Highest \(range.highest.month.formatted(style)) (\(MoneyFormatting.string(minorUnits: range.highest.amountMinor))), lowest \(range.lowest.month.formatted(style)) (\(MoneyFormatting.string(minorUnits: range.lowest.amountMinor))).")
     }
 
     private func paydayText(_ payday: PaydaySpend) -> String {
