@@ -417,13 +417,24 @@ final class WeeklySummaryTests: XCTestCase {
     func testComparisons() {
         let monday = date(7, 1, 12)
         XCTAssertEqual(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)], lastWeek: []),
-                       "You spent £10.00 this week. Most on \(SpendCategory.coffee.displayName) (£10.00).")
+                       "You spent £10.00 this week. Most on \(SpendCategory.coffee.displayName) (£10.00). 1 purchase.")
         XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_500, .coffee, monday)],
                                              lastWeek: [spend("b", 1_000, .coffee, monday)]).contains("£5.00 more than last week"))
         XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)],
                                              lastWeek: [spend("b", 1_000, .coffee, monday)]).contains("the same as last week"))
         XCTAssertEqual(WeeklySummaryPlan.body(thisWeek: [], lastWeek: [spend("b", 1_000, .coffee, monday)]),
                        "You spent £0.00 this week, £10.00 less than last week.")
+    }
+
+    func testPurchasesAndTheCategoryUpOnLastWeek() {
+        let monday = date(7, 1, 12)
+        let body = WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday), spend("b", 4_000, .shopping, monday),
+                                                     spend("c", 500, .coffee, monday)],
+                                          lastWeek: [spend("d", 1_500, .shopping, monday), spend("e", 1_400, .coffee, monday)])
+        XCTAssertTrue(body.contains(" 3 purchases."), body)
+        XCTAssertTrue(body.contains("\(SpendCategory.shopping.displayName) up £25.00 on last week."), body)
+        XCTAssertFalse(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)], lastWeek: [spend("b", 950, .coffee, monday)])
+            .contains("on last week."), "Under £1")
     }
 
     func testAgainstTheWeeklyAverage() throws {

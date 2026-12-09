@@ -74,6 +74,10 @@ final class InsightsViewModel {
     private(set) var overAgain: [SpendCategory] = []
     /// The merchant paid most often in the month shown (at least twice).
     private(set) var mostFrequentMerchant: MerchantSpend?
+    /// Income and purchases over the comparison period.
+    private(set) var previousIncomeMinor = 0
+    private(set) var purchaseCount = 0
+    private(set) var previousPurchaseCount = 0
     /// The month's cash withdrawals.
     private(set) var cash = CashWithdrawals(count: 0, totalMinor: 0)
     /// The longest run of no-spend days in the month shown (finished days since the first transaction).
@@ -184,6 +188,9 @@ final class InsightsViewModel {
         refunds = SpendingInsights.refunds(transactions)
         paymentStats = SpendingCalculator.paymentStats(transactions)
         previousPaymentStats = SpendingCalculator.paymentStats(comparison)
+        previousIncomeMinor = SpendingInsights.moneyInAndOut(comparison).inMinor
+        purchaseCount = SpendingInsights.purchaseCount(transactions)
+        previousPurchaseCount = SpendingInsights.purchaseCount(comparison)
         if let historyStart = calendar.date(byAdding: .day, value: -Self.newMerchantHistoryDays, to: month.start) {
             newMerchants = SpendingInsights.newMerchants(transactions, earlier: repository.transactions(from: historyStart, to: month.start),
                                                          hasEarlierHistory: earliest.map { $0 < month.start } ?? false)
@@ -345,6 +352,23 @@ final class InsightsViewModel {
         guard isCurrentMonth else { return nil }
         return BudgetCalculator.projectedAgainstBudgetsMinor(budgets, month: month, now: now())
     }
+
+    /// Money in against the comparison period (positive when more). Nil without income then, or
+    /// within £1.
+    var incomeChangeMinor: Int? {
+        SpendingInsights.changeMinor(current: moneyInAndOut.inMinor, previous: previousIncomeMinor)
+    }
+
+    /// Purchases against the comparison period. Nil without any then, or the same number.
+    var purchaseCountChange: Int? {
+        SpendingInsights.changeMinor(current: purchaseCount, previous: previousPurchaseCount, minimum: 1)
+    }
+
+    /// Budgets not over their limit.
+    var budgetsUnder: Int { BudgetCalculator.underCount(budgets) }
+
+    /// The regular payment that costs the most a year.
+    var mostExpensiveRecurring: RecurringPayment? { RecurringPaymentDetector.mostExpensive(recurring) }
 
     /// Regular payments later than their schedule allows: they may have been cancelled.
     var recurringMayHaveStopped: [RecurringPayment] {

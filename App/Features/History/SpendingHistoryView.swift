@@ -59,6 +59,10 @@ final class SpendingHistoryModel {
     private(set) var merchantCount: Int?
     /// A merchant's share of its category over the 12 months (the category of its latest payment).
     private(set) var categoryShare: CategoryShare?
+    /// For a category: how many of the 12 months (those DayLedger knows about) had spending in it.
+    private(set) var monthsWithSpending: MonthsWithSpending?
+    /// For a merchant: the most days between two payments in the 12 months.
+    private(set) var longestGapDays: Int?
 
     struct CategoryShare: Equatable {
         var category: SpendCategory
@@ -170,6 +174,14 @@ final class SpendingHistoryModel {
             monthlyAverageMinor = nil
         }
         recent = Array(transactions.prefix(Self.recentCount))
+        if case .category = scope {
+            monthsWithSpending = SpendingInsights.monthsWithSpending(months.map { (start: $0.start, amountMinor: $0.amountMinor) },
+                                                                     firstKnown: firstKnown, calendar: calendar)
+            longestGapDays = nil
+        } else {
+            monthsWithSpending = nil
+            longestGapDays = SpendingInsights.longestGapDays(transactions, calendar: calendar)
+        }
 
         if case .category = scope {
             merchantCount = SpendingInsights.merchantCount(transactions)
@@ -251,6 +263,14 @@ struct SpendingHistoryView: View {
                 if let days = model.daysBetweenPayments {
                     LabeledContent("Paid about every", value: days == 1 ? String(localized: "day") : String(localized: "\(days) days"))
                         .accessibilityIdentifier("merchantFrequency")
+                }
+                if let gap = model.longestGapDays, gap > 1 {
+                    LabeledContent("Longest gap", value: String(localized: "\(gap) days"))
+                        .accessibilityIdentifier("merchantLongestGap")
+                }
+                if let active = model.monthsWithSpending {
+                    LabeledContent("Months with spending", value: String(localized: "\(active.count) of \(active.of)"))
+                        .accessibilityIdentifier("categoryActiveMonths")
                 }
                 if let highest = model.highestMonth {
                     LabeledContent {

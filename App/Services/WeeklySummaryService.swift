@@ -70,8 +70,20 @@ struct WeeklySummaryPlan: Equatable {
             }
         }
         // Sorted biggest first.
-        if let top = SpendingInsights.byCategory(thisWeek).first {
+        let categories = SpendingInsights.byCategory(thisWeek)
+        if let top = categories.first {
             text += " " + String(localized: "Most on \(top.category.displayName) (\(MoneyFormatting.string(minorUnits: top.amountMinor))).")
+        }
+        let purchases = SpendingInsights.purchaseCount(thisWeek)
+        if purchases == 1 {
+            text += " " + String(localized: "1 purchase.")
+        } else if purchases > 1 {
+            text += " " + String(localized: "\(purchases) purchases.")
+        }
+        let lastWeekCategories = Dictionary(SpendingInsights.byCategory(lastWeek).map { ($0.category, $0.amountMinor) },
+                                            uniquingKeysWith: +)
+        if let rise = SpendingInsights.biggestCategoryRise(current: categories, previous: lastWeekCategories) {
+            text += " " + String(localized: "\(rise.category.displayName) up \(MoneyFormatting.string(minorUnits: rise.changeMinor)) on last week.")
         }
         // Only worth naming among several purchases.
         if thisWeek.filter(SpendingCalculator.isSpend).count > 1,

@@ -25,6 +25,15 @@ struct RecurringPaymentsView: View {
                     .accessibilityIdentifier("recurringYearlyTotal")
                 LabeledContent("Per day, about", value: MoneyFormatting.string(minorUnits: RecurringPaymentDetector.dailyCostMinor(model.recurring)))
                     .accessibilityIdentifier("recurringDailyCost")
+                if let top = model.mostExpensiveRecurring {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: top.yearlyCostMinor)).monospacedDigit()
+                    } label: {
+                        Text("Costs the most")
+                        Text(String(localized: "\(top.merchant), a year"))
+                    }
+                    .accessibilityIdentifier("recurringMostExpensive")
+                }
                 let stillToCome = model.recurringStillToCome
                 if !stillToCome.isEmpty {
                     LabeledContent("Still to come this month",
