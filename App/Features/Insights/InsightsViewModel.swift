@@ -56,6 +56,14 @@ final class InsightsViewModel {
     /// Merchants with the biggest rise against the comparison period.
     private(set) var merchantRises: [MerchantChange] = []
 
+    /// Weekend against weekday spending in the month shown (finished days only).
+    private(set) var weekendSplit: WeekendSplit?
+    /// The month's refunds.
+    private(set) var refunds = Refunds(count: 0, totalMinor: 0)
+    /// The month's average and largest payment, and the comparison period's.
+    private(set) var paymentStats: PaymentStats?
+    private(set) var previousPaymentStats: PaymentStats?
+
     static let newMerchantHistoryDays = 400
 
     static let trendMonths = 6
@@ -124,6 +132,11 @@ final class InsightsViewModel {
         smallPurchases = SpendingInsights.smallPurchases(transactions)
         mostExpensiveDay = SpendingInsights.mostExpensiveDay(daily)
         let earliest = repository.earliestTransactionDate()
+        let finishedDays = isCurrentMonth ? daily.filter { $0.day < calendar.startOfDay(for: now()) } : daily
+        weekendSplit = SpendingInsights.weekendSplit(finishedDays, since: earliest, calendar: calendar)
+        refunds = SpendingInsights.refunds(transactions)
+        paymentStats = SpendingCalculator.paymentStats(transactions)
+        previousPaymentStats = SpendingCalculator.paymentStats(comparison)
         if let historyStart = calendar.date(byAdding: .day, value: -Self.newMerchantHistoryDays, to: month.start) {
             newMerchants = SpendingInsights.newMerchants(transactions, earlier: repository.transactions(from: historyStart, to: month.start),
                                                          hasEarlierHistory: earliest.map { $0 < month.start } ?? false)

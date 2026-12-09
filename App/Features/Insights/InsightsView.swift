@@ -228,6 +228,60 @@ struct InsightsView: View {
                     }
                 }
 
+                if model.paymentStats != nil || model.refunds.count > 0 {
+                    Section {
+                        if let stats = model.paymentStats {
+                            LabeledContent {
+                                Text(MoneyFormatting.string(minorUnits: stats.averageMinor)).monospacedDigit()
+                            } label: {
+                                Text("Average payment")
+                                if let previous = model.previousPaymentStats {
+                                    Text(model.isCurrentMonth
+                                         ? String(localized: "\(MoneyFormatting.string(minorUnits: previous.averageMinor)) over the same days of last month")
+                                         : String(localized: "\(MoneyFormatting.string(minorUnits: previous.averageMinor)) the month before"))
+                                }
+                            }
+                            .accessibilityIdentifier("monthAveragePayment")
+                        }
+                        if model.refunds.count > 0 {
+                            LabeledContent {
+                                Text(MoneyFormatting.string(minorUnits: model.refunds.totalMinor)).monospacedDigit()
+                            } label: {
+                                Text("Refunds")
+                                Text(model.refunds.count == 1 ? String(localized: "1 refund, already taken off spending")
+                                                              : String(localized: "\(model.refunds.count) refunds, already taken off spending"))
+                            }
+                            .accessibilityIdentifier("monthRefunds")
+                        }
+                    } header: {
+                        Text("Payments")
+                    }
+                }
+
+                if let split = model.weekendSplit, split.weekendDays > 0, split.weekdayDays > 0,
+                   split.weekendMinor + split.weekdayMinor > 0 {
+                    Section {
+                        LabeledContent {
+                            Text(MoneyFormatting.string(minorUnits: split.weekdayMinor)).monospacedDigit()
+                        } label: {
+                            Text("Weekdays")
+                            Text("About \(MoneyFormatting.string(minorUnits: split.weekdayPerDayMinor ?? 0)) a day")
+                        }
+                        .accessibilityIdentifier("weekdaySpend")
+                        LabeledContent {
+                            Text(MoneyFormatting.string(minorUnits: split.weekendMinor)).monospacedDigit()
+                        } label: {
+                            Text("Weekends")
+                            Text("About \(MoneyFormatting.string(minorUnits: split.weekendPerDayMinor ?? 0)) a day")
+                        }
+                        .accessibilityIdentifier("weekendSpend")
+                    } header: {
+                        Text("Weekends and weekdays")
+                    } footer: {
+                        Text(model.isCurrentMonth ? LocalizedStringKey("Up to yesterday.") : LocalizedStringKey("The whole month."))
+                    }
+                }
+
                 if model.weekdayAverages.contains(where: { $0.averageMinor > 0 }) {
                     Section {
                         weekdayChart
@@ -583,6 +637,12 @@ struct YearSoFarView: View {
                     Text(MoneyFormatting.string(minorUnits: year.totalMinor)).monospacedDigit()
                 }
                 .accessibilityIdentifier("yearSoFarTotal")
+                if let average = year.averagePerMonthMinor(now: Date()) {
+                    LabeledContent("Per month, so far") {
+                        Text(MoneyFormatting.string(minorUnits: average)).monospacedDigit()
+                    }
+                    .accessibilityIdentifier("yearSoFarPerMonth")
+                }
                 if let last = year.lastYearSameStretchMinor {
                     LabeledContent("Same time last year") {
                         Text(MoneyFormatting.string(minorUnits: last)).monospacedDigit()

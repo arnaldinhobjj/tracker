@@ -112,6 +112,11 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(summary.limitMinor, 12_000)
         XCTAssertEqual(summary.spentMinor, 3_500, "March only")
         XCTAssertEqual(summary.overCount, 1)
+        XCTAssertEqual(today.budgetPerDayMinor, 303, "£85 left over the 28 days from 4 March")
+
+        settings.categoryBudgets = [.groceries: 1_000, .eatingOut: 2_000]
+        today.reloadFromCache()
+        XCTAssertNil(today.budgetPerDayMinor, "Nothing left")
     }
 
     func testTheMonthsMerchantsPurchasesAndBudgetPace() throws {
@@ -186,6 +191,7 @@ final class InsightsViewModelTests: XCTestCase {
         let merchant = SpendingHistoryModel(scope: .merchant("Mt1"), repository: repository, calendar: calendar, now: { self.date(3, 4) })
         XCTAssertEqual(merchant.paymentStats, PaymentStats(averageMinor: 2_000, largestMinor: 3_000))
         XCTAssertNil(merchant.shareOfAllSpending)
+        XCTAssertEqual(merchant.firstPayment, date(3, 1))
 
         let groceries = SpendingHistoryModel(scope: .category(.groceries), repository: repository, calendar: calendar,
                                              now: { self.date(3, 4) })
@@ -266,6 +272,15 @@ final class InsightsViewModelTests: XCTestCase {
                                       calendar: calendar, now: { self.date(3, 4, 18) })
         firstDay.reloadFromCache()
         XCTAssertNil(firstDay.yesterdayMinor, "DayLedger knows nothing about yesterday")
+    }
+
+    func testWeekendsRefundsAndTheAveragePayment() throws {
+        let (model, _) = try makeModel(now: date(3, 4, 18))
+        // Friday 1 March (weekday), Saturday and Sunday; today isn't finished.
+        XCTAssertEqual(model.weekendSplit, WeekendSplit(weekendMinor: 2_500, weekendDays: 2, weekdayMinor: 1_000, weekdayDays: 1))
+        XCTAssertEqual(model.refunds, Refunds(count: 0, totalMinor: 0))
+        XCTAssertEqual(model.paymentStats, PaymentStats(averageMinor: 1_300, largestMinor: 2_500))
+        XCTAssertEqual(model.previousPaymentStats?.averageMinor, 3_000, "1 to 4 February")
     }
 
     func testRegularPaymentsStillToComeThisMonth() throws {

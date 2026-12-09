@@ -42,6 +42,8 @@ final class SpendingHistoryModel {
     private(set) var paymentStats: PaymentStats?
     /// For a category: its share of all spending over the 12 months.
     private(set) var shareOfAllSpending: Double?
+    /// For a merchant: the first payment DayLedger has.
+    private(set) var firstPayment: Date?
 
     static let monthCount = 12
     static let recentCount = 20
@@ -72,6 +74,8 @@ final class SpendingHistoryModel {
         case .merchant(let merchant):
             transactions = repository.transactions(merchant: merchant, since: intervals[0].start)
             firstKnown = transactions.map(\.timestamp).min()
+            firstPayment = repository.transactions(merchant: merchant, since: .distantPast)
+                .filter(SpendingCalculator.isSpend).map(\.timestamp).min()
         case .category(let category):
             let all = repository.transactions(from: intervals[0].start, to: current.end)
             transactions = all.filter { $0.category == category }
@@ -142,6 +146,10 @@ struct SpendingHistoryView: View {
                 }
                 LabeledContent("Payments in 12 months") {
                     Text(model.paymentCount, format: .number)
+                }
+                if let first = model.firstPayment {
+                    LabeledContent("Paying since", value: first.formatted(.dateTime.month(.wide).year()))
+                        .accessibilityIdentifier("merchantPayingSince")
                 }
                 if let stats = model.paymentStats {
                     LabeledContent("Average payment") {

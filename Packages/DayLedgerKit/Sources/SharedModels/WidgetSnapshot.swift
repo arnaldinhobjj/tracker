@@ -48,6 +48,9 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var upcoming: [UpcomingPayment]?
     /// This month's spending so far, for Siri. Nil in snapshots from earlier versions.
     public var monthTotal: MonthTotal?
+    /// Yesterday and a typical day, for Siri and the daily summary. Nil in snapshots from earlier
+    /// versions.
+    public var recentDays: RecentDays?
 
     /// A regular payment expected soon.
     public struct UpcomingPayment: Codable, Equatable, Sendable {
@@ -108,7 +111,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
 
     public init(day: Date, generatedAt: Date, totalSpentMinor: Int, currency: String = "GBP", transactionCount: Int,
                 latest: [Item], hasBankConnection: Bool, needsReconnect: Bool, budgets: Budgets? = nil,
-                upcoming: [UpcomingPayment]? = nil, monthTotal: MonthTotal? = nil) {
+                upcoming: [UpcomingPayment]? = nil, monthTotal: MonthTotal? = nil,
+                recentDays: RecentDays? = nil) {
         self.day = day
         self.generatedAt = generatedAt
         self.totalSpentMinor = totalSpentMinor
@@ -120,12 +124,14 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         self.budgets = budgets
         self.upcoming = upcoming
         self.monthTotal = monthTotal
+        self.recentDays = recentDays
     }
 
     /// Builds a snapshot for the day containing `now`.
     public static func make(from transactions: [BankTransaction], now: Date, calendar: Calendar = .current,
                             hasBankConnection: Bool, needsReconnect: Bool, budgets: Budgets? = nil,
-                            upcoming: [UpcomingPayment]? = nil, monthTotal: MonthTotal? = nil) -> WidgetSnapshot {
+                            upcoming: [UpcomingPayment]? = nil, monthTotal: MonthTotal? = nil,
+                recentDays: RecentDays? = nil) -> WidgetSnapshot {
         let today = SpendingCalculator.transactions(transactions, on: now, calendar: calendar)
         let items = today.prefix(maxItems).map { transaction in
             Item(
@@ -150,7 +156,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
             needsReconnect: needsReconnect,
             budgets: budgets,
             upcoming: upcoming,
-            monthTotal: monthTotal
+            monthTotal: monthTotal,
+            recentDays: recentDays
         )
     }
 
@@ -167,7 +174,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     }
 
     /// Whether the widget would look the same: everything but `generatedAt`, the budgets, the
-    /// upcoming payments and the month's total (which only Siri reads, so a change there is saved
+    /// upcoming payments, the month's total and the recent days (which only Siri reads, so a change there is saved
     /// without reloading the widget).
     public func widgetLooksTheSame(as other: WidgetSnapshot) -> Bool {
         var a = self, b = other
@@ -177,6 +184,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         b.upcoming = nil
         a.monthTotal = nil
         b.monthTotal = nil
+        a.recentDays = nil
+        b.recentDays = nil
         return a.hasSameContent(as: b)
     }
 

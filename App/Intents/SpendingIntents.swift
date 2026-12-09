@@ -66,6 +66,20 @@ struct SpentThisMonthIntent: AppIntent {
     }
 }
 
+/// "How much did I spend yesterday?", from the snapshot.
+struct SpentYesterdayIntent: AppIntent {
+    static var title: LocalizedStringResource { "Spent yesterday" }
+    static var description: IntentDescription {
+        IntentDescription("Tells you how much you spent yesterday, from DayLedger's latest bank update.")
+    }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
+        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let answer = YesterdaySpendingAnswer(snapshot: snapshot, now: Date())
+        return .result(value: Double(answer.totalMinor) / 100, dialog: "\(answer.text)")
+    }
+}
+
 /// The categories a budget can be set for, for Siri and Shortcuts.
 enum BudgetCategoryOption: String, AppEnum {
     case groceries, eatingOut, coffee, transport, shopping, bills, subscriptions, car, home, entertainment, health, travel, cash, other
@@ -139,6 +153,15 @@ struct DayLedgerShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Coming up",
             systemImageName: "calendar.badge.clock"
+        )
+        AppShortcut(
+            intent: SpentYesterdayIntent(),
+            phrases: [
+                "How much did I spend yesterday in \(.applicationName)",
+                "\(.applicationName) spent yesterday",
+            ],
+            shortTitle: "Spent yesterday",
+            systemImageName: "clock.arrow.circlepath"
         )
         AppShortcut(
             intent: SpentThisMonthIntent(),
@@ -336,6 +359,38 @@ struct MonthSpendingAnswer: Equatable {
             let topAmount = MoneyFormatting.string(minorUnits: topMinor, currencyCode: snapshot.currency)
             sentence += " " + String(localized: "Most on \(category.displayName) (\(topAmount)).")
         }
+        if snapshot.needsReconnect {
+            sentence += " " + String(localized: "Your bank connection needs renewing in DayLedger.")
+        }
+        text = sentence
+    }
+}
+
+/// The sentence Siri says about yesterday's spending.
+struct YesterdaySpendingAnswer: Equatable {
+    let totalMinor: Int
+    let text: String
+
+    init(snapshot: WidgetSnapshot?, now: Date, calendar: Calendar = .current) {
+        guard let snapshot, snapshot.hasBankConnection else {
+            totalMinor = 0
+            text = String(localized: "Connect a bank in DayLedger to see what you've spent.")
+            return
+        }
+        guard let days = snapshot.recentDays, calendar.isDate(days.day, inSameDayAs: now) else {
+            totalMinor = 0
+            text = String(localized: "Open DayLedger to bring yesterday's spending up to date.")
+            return
+        }
+        guard let yesterday = days.yesterdayMinor else {
+            totalMinor = 0
+            text = String(localized: "DayLedger doesn't have yesterday's transactions.")
+            return
+        }
+        totalMinor = max(0, yesterday)
+        var sentence = yesterday > 0
+            ? String(localized: "You spent \(MoneyFormatting.string(minorUnits: yesterday, currencyCode: snapshot.currency)) yesterday.")
+            : String(localized: "You didn't spend anything yesterday.")
         if snapshot.needsReconnect {
             sentence += " " + String(localized: "Your bank connection needs renewing in DayLedger.")
         }
