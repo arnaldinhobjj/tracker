@@ -175,6 +175,12 @@ struct TodayView: View {
                     .lineLimit(1)
                     .accessibilityIdentifier("todayBiggest")
             }
+            if let average = model.averagePurchaseToday {
+                Text("Average purchase \(MoneyFormatting.string(minorUnits: average))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("todayAveragePurchase")
+            }
             if let top = model.topCategoryToday {
                 Text("Mostly \(top.category.displayName) (\(MoneyFormatting.string(minorUnits: top.amountMinor)))")
                     .font(.caption)

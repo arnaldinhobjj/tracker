@@ -162,6 +162,12 @@ final class TodayViewModel {
     /// How many different merchants were paid today.
     var merchantCountToday: Int { SpendingInsights.merchantCount(transactions) }
 
+    /// Net spending per purchase today, once there are at least two.
+    var averagePurchaseToday: Int? {
+        guard purchaseCountToday >= 2 else { return nil }
+        return SpendingInsights.averagePurchaseMinor(transactions)
+    }
+
     /// Refunds that came in today.
     var refundsToday: Refunds { SpendingInsights.refunds(transactions) }
 

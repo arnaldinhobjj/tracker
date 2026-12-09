@@ -71,9 +71,9 @@ final class SpendingHistoryModel {
     private(set) var daysSinceLastPayment: Int?
     /// For a merchant: the part of the day most payments fall in, when there's a clear one.
     private(set) var usualTimeOfDay: TimeOfDaySpend.Part?
-    /// For a category: net spending per purchase this month.
+    /// Net spending per purchase this month.
     private(set) var averagePurchaseThisMonthMinor: Int?
-    /// For a merchant: refunds from it over the 12 months (nil without any).
+    /// Refunds over the 12 months (nil without any).
     private(set) var refunds: Refunds?
     /// For a merchant: its share of all spending this month, as a whole percentage.
     private(set) var shareOfThisMonthPercent: Int?
@@ -139,9 +139,6 @@ final class SpendingHistoryModel {
                 .map { SpendingInsights.daysSince($0, now: now(), calendar: calendar) }
             purchasesThisMonth = SpendingInsights.purchaseCount(transactions.filter { $0.timestamp >= current.start && $0.timestamp < current.end })
             usualTimeOfDay = SpendingInsights.usualTimeOfDay(transactions, calendar: calendar)
-            averagePurchaseThisMonthMinor = nil
-            let merchantRefunds = SpendingInsights.refunds(transactions)
-            refunds = merchantRefunds.count > 0 ? merchantRefunds : nil
             let thisYearStart = calendar.dateInterval(of: .year, for: now())?.start ?? current.start
             let lastYearStart = calendar.date(byAdding: .year, value: -1, to: thisYearStart) ?? thisYearStart
             yearSoFar = SpendingInsights.yearSoFar(thisYear: allTime.filter { $0.timestamp >= thisYearStart },
@@ -159,10 +156,6 @@ final class SpendingHistoryModel {
                 .map { SpendingInsights.daysSince($0, now: now(), calendar: calendar) }
             purchasesThisMonth = SpendingInsights.purchaseCount(transactions.filter { $0.timestamp >= current.start && $0.timestamp < current.end })
             usualTimeOfDay = nil
-            refunds = nil
-            averagePurchaseThisMonthMinor = SpendingInsights.averagePurchaseMinor(transactions.filter {
-                $0.timestamp >= current.start && $0.timestamp < current.end
-            })
             let daysSoFar = (calendar.dateComponents([.day], from: current.start, to: calendar.startOfDay(for: now())).day ?? 0) + 1
             if let start = calendar.date(byAdding: .year, value: -1, to: current.start) {
                 let lastYear = SpendingInsights.month(containing: start, calendar: calendar)
@@ -199,6 +192,11 @@ final class SpendingHistoryModel {
             shareOfThisMonthPercent = nil
         }
         paymentStats = SpendingCalculator.paymentStats(transactions)
+        averagePurchaseThisMonthMinor = SpendingInsights.averagePurchaseMinor(transactions.filter {
+            $0.timestamp >= current.start && $0.timestamp < current.end
+        })
+        let pageRefunds = SpendingInsights.refunds(transactions)
+        refunds = pageRefunds.count > 0 ? pageRefunds : nil
         if case .merchant = scope {
             daysBetweenPayments = SpendingInsights.averageDaysBetweenPayments(transactions)
             usualWeekday = SpendingInsights.usualWeekday(transactions, calendar: calendar)

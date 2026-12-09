@@ -130,6 +130,24 @@ final class DailySummaryTests: XCTestCase {
         XCTAssertNil(DailySummaryPlan.monthSoFar(snapshot: withMonth, now: morning, calendar: calendar), "Last month's total")
     }
 
+    func testTheSummarySaysWhatsDueTomorrow() throws {
+        let morning = date(3, 9)
+        var withUpcoming = snapshot(at: morning)
+        withUpcoming.upcoming = [WidgetSnapshot.UpcomingPayment(merchant: "Netflix", amountMinor: 1_099, date: date(4, 0)),
+                                 WidgetSnapshot.UpcomingPayment(merchant: "Gym", amountMinor: 3_000, date: date(6, 0))]
+        XCTAssertEqual(DailySummaryPlan.dueTomorrow(snapshot: withUpcoming, now: morning, calendar: calendar),
+                       "Netflix (£10.99) is due tomorrow.")
+        let plan = try XCTUnwrap(DailySummaryPlan.make(snapshot: withUpcoming, now: morning, minutesAfterMidnight: 20 * 60,
+                                                       calendar: calendar))
+        XCTAssertTrue(plan.body.hasSuffix("Netflix (£10.99) is due tomorrow."), plan.body)
+        withUpcoming.upcoming?.append(WidgetSnapshot.UpcomingPayment(merchant: "Phone", amountMinor: 1_501, date: date(4, 0)))
+        XCTAssertEqual(DailySummaryPlan.dueTomorrow(snapshot: withUpcoming, now: morning, calendar: calendar),
+                       "2 regular payments (£26.00) are due tomorrow.")
+        XCTAssertNil(DailySummaryPlan.dueTomorrow(snapshot: withUpcoming, now: date(4, 9), calendar: calendar), "Yesterday's snapshot")
+        withUpcoming.upcoming = nil
+        XCTAssertNil(DailySummaryPlan.dueTomorrow(snapshot: withUpcoming, now: morning, calendar: calendar))
+    }
+
     func testTheSummaryGivesTheWeekSoFar() throws {
         let morning = date(3, 9)
         var withWeek = snapshot(at: morning)
@@ -495,6 +513,17 @@ final class WeeklySummaryTests: XCTestCase {
         XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [spend("a", 3_000, .shopping, monday), refund], lastWeek: [])
             .contains("£8.00 back in refunds."))
         XCTAssertFalse(WeeklySummaryPlan.body(thisWeek: [spend("a", 3_000, .shopping, monday)], lastWeek: []).contains("refunds"))
+    }
+
+    func testMerchantPaidMostOftenThisWeek() {
+        let monday = date(7, 1, 12)
+        var first = spend("p1", 400, .coffee, monday)
+        first.merchant = "Pret"
+        var second = spend("p2", 450, .coffee, date(7, 2, 12))
+        second.merchant = "Pret"
+        XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [first, second, spend("a", 3_000, .shopping, monday)], lastWeek: [])
+            .contains("Most often: Pret (2 times)."))
+        XCTAssertFalse(WeeklySummaryPlan.body(thisWeek: [first, spend("a", 3_000, .shopping, monday)], lastWeek: []).contains("Most often"))
     }
 
     func testNewMerchantsThisWeek() throws {
