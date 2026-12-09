@@ -63,6 +63,10 @@ final class SpendingHistoryModel {
     private(set) var monthsWithSpending: MonthsWithSpending?
     /// For a merchant: the most days between two payments in the 12 months.
     private(set) var longestGapDays: Int?
+    /// For a category: purchases in it this month.
+    private(set) var purchasesThisMonth: Int?
+    /// For a merchant: its first payment DayLedger has against the latest, when they differ.
+    private(set) var firstAndLatest: FirstAndLatestPayment?
 
     struct CategoryShare: Equatable {
         var category: SpendCategory
@@ -114,6 +118,8 @@ final class SpendingHistoryModel {
             firstKnown = transactions.map(\.timestamp).min()
             let allTime = repository.transactions(merchant: merchant, since: .distantPast)
             firstPayment = allTime.filter(SpendingCalculator.isSpend).map(\.timestamp).min()
+            firstAndLatest = SpendingInsights.firstAndLatestPayment(allTime)
+            purchasesThisMonth = nil
             let thisYearStart = calendar.dateInterval(of: .year, for: now())?.start ?? current.start
             let lastYearStart = calendar.date(byAdding: .year, value: -1, to: thisYearStart) ?? thisYearStart
             yearSoFar = SpendingInsights.yearSoFar(thisYear: allTime.filter { $0.timestamp >= thisYearStart },
@@ -126,6 +132,8 @@ final class SpendingHistoryModel {
             transactions = all.filter { $0.category == category }
             firstKnown = repository.earliestTransactionDate()
             yearSoFar = nil
+            firstAndLatest = nil
+            purchasesThisMonth = SpendingInsights.purchaseCount(transactions.filter { $0.timestamp >= current.start && $0.timestamp < current.end })
             let daysSoFar = (calendar.dateComponents([.day], from: current.start, to: calendar.startOfDay(for: now())).day ?? 0) + 1
             if let start = calendar.date(byAdding: .year, value: -1, to: current.start) {
                 let lastYear = SpendingInsights.month(containing: start, calendar: calendar)
@@ -303,6 +311,21 @@ struct SpendingHistoryView: View {
                 if let first = model.firstPayment {
                     LabeledContent("Paying since", value: first.formatted(.dateTime.month(.wide).year()))
                         .accessibilityIdentifier("merchantPayingSince")
+                }
+                if let change = model.firstAndLatest {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: change.latestMinor)).monospacedDigit()
+                    } label: {
+                        Text("Latest payment")
+                        Text("First was \(MoneyFormatting.string(minorUnits: change.firstMinor)) in \(change.firstDate.formatted(.dateTime.month(.wide).year()))")
+                    }
+                    .accessibilityIdentifier("merchantFirstAndLatest")
+                }
+                if let count = model.purchasesThisMonth, count > 0 {
+                    LabeledContent("Purchases this month") {
+                        Text(count, format: .number)
+                    }
+                    .accessibilityIdentifier("categoryPurchasesThisMonth")
                 }
                 if let stats = model.paymentStats {
                     LabeledContent("Average payment") {

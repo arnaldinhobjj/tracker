@@ -8,6 +8,15 @@ struct RecurringPaymentsView: View {
     let reminders: RenewalReminderService
     @State private var reminderRefused = false
 
+    /// "3 monthly".
+    private func cadenceCountText(_ cadence: RecurringPayment.Cadence, _ count: Int) -> String {
+        switch cadence {
+        case .weekly: return String(localized: "\(count) weekly")
+        case .monthly: return String(localized: "\(count) monthly")
+        case .yearly: return String(localized: "\(count) yearly")
+        }
+    }
+
     var body: some View {
         List {
             Section {
@@ -33,6 +42,19 @@ struct RecurringPaymentsView: View {
                         Text(String(localized: "\(top.merchant), a year"))
                     }
                     .accessibilityIdentifier("recurringMostExpensive")
+                }
+                let nextWeek = model.recurringNextSevenDays
+                if !nextWeek.isEmpty {
+                    LabeledContent("Due in the next 7 days",
+                                   value: MoneyFormatting.string(minorUnits: RecurringPaymentDetector.totalMinor(nextWeek)))
+                        .accessibilityIdentifier("recurringNextSevenDays")
+                }
+                let cadences = RecurringPaymentDetector.countsByCadence(model.recurring)
+                if cadences.count > 1 {
+                    Text(cadences.map { cadenceCountText($0.cadence, $0.count) }.formatted(.list(type: .and)))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("recurringCadences")
                 }
                 let stillToCome = model.recurringStillToCome
                 if !stillToCome.isEmpty {

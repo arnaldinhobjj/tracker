@@ -60,6 +60,11 @@ final class InsightsViewModel {
     private(set) var weekendSplit: WeekendSplit?
     /// The month's refunds.
     private(set) var refunds = Refunds(count: 0, totalMinor: 0)
+    /// The month's largest refund.
+    private(set) var biggestRefund: BankTransaction?
+    /// The last seven days against the seven before (not tied to the month shown; nil until
+    /// DayLedger's history covers both).
+    private(set) var sevenDays: SevenDays?
     /// The month's average and largest payment, and the comparison period's.
     private(set) var paymentStats: PaymentStats?
     private(set) var previousPaymentStats: PaymentStats?
@@ -186,6 +191,7 @@ final class InsightsViewModel {
         let finishedDays = isCurrentMonth ? daily.filter { $0.day < calendar.startOfDay(for: now()) } : daily
         weekendSplit = SpendingInsights.weekendSplit(finishedDays, since: earliest, calendar: calendar)
         refunds = SpendingInsights.refunds(transactions)
+        biggestRefund = SpendingInsights.biggestRefund(transactions)
         paymentStats = SpendingCalculator.paymentStats(transactions)
         previousPaymentStats = SpendingCalculator.paymentStats(comparison)
         previousIncomeMinor = SpendingInsights.moneyInAndOut(comparison).inMinor
@@ -203,6 +209,12 @@ final class InsightsViewModel {
                                                        now: current, calendar: calendar)
         } else {
             sincePayday = nil
+        }
+        if let fortnightStart = calendar.date(byAdding: .day, value: -13, to: calendar.startOfDay(for: current)) {
+            sevenDays = SpendingInsights.sevenDays(repository.transactions(from: fortnightStart, to: current.addingTimeInterval(1)),
+                                                   now: current, firstDay: earliest, calendar: calendar)
+        } else {
+            sevenDays = nil
         }
         if let historyStart = calendar.date(byAdding: .day, value: -Self.paydayHistoryDays, to: calendar.startOfDay(for: current)) {
             nextPayday = SpendingInsights.nextPayday(repository.transactions(from: historyStart, to: current.addingTimeInterval(1)),
@@ -363,6 +375,12 @@ final class InsightsViewModel {
     var purchaseCountChange: Int? {
         SpendingInsights.changeMinor(current: purchaseCount, previous: previousPurchaseCount, minimum: 1)
     }
+
+    /// The budget nearest its limit without being over.
+    var closestToLimit: BudgetStatus? { BudgetCalculator.closestToLimit(budgets) }
+
+    /// Regular payments expected in the next seven days.
+    var recurringNextSevenDays: [RecurringPayment] { RecurringPaymentDetector.upcoming(recurring, now: now(), calendar: calendar) }
 
     /// Budgets not over their limit.
     var budgetsUnder: Int { BudgetCalculator.underCount(budgets) }

@@ -467,6 +467,40 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(today.firstPurchaseToday?.id, "p3")
     }
 
+    func testBiggestRefundSevenDaysClosestBudgetAndNextWeeksPayments() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var refunds = [tx("r1", 2_000, date(3, 2), .shopping), tx("r2", 500, date(3, 3), .shopping)]
+        for index in refunds.indices { refunds[index].direction = .credit }
+        var gym = [tx("g1", 3_000, date(1, 18), .health), tx("g2", 3_000, date(2, 18), .health)]
+        for index in gym.indices { gym[index].merchant = "PureGym" }
+        // 3–9 March is the week before 10–16 March ("now" is the 16th).
+        try repository.apply(refunds + gym + [tx("early", 1_000, date(2, 20), .groceries), tx("before", 4_000, date(3, 5), .groceries),
+                                              tx("lately", 9_000, date(3, 12), .groceries)], refreshedAccountIDs: [])
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        settings.categoryBudgets = [.groceries: 15_000, .coffee: 1_000]
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 16) })
+        model.reload()
+        XCTAssertEqual(model.biggestRefund?.id, "r1")
+        XCTAssertEqual(model.sevenDays, SevenDays(thisMinor: 9_000, previousMinor: 3_500), "£40 less the £5 refund on the 3rd")
+        XCTAssertEqual(model.closestToLimit?.category, .groceries)
+        XCTAssertEqual(model.recurringNextSevenDays.map(\.merchant), ["PureGym"], "Due on the 18th")
+    }
+
+    func testMerchantFirstAndLatestAndCategoryPurchases() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var netflix = [tx("n1", 899, date(1, 1), .subscriptions), tx("n2", 1_099, date(3, 1), .subscriptions)]
+        for index in netflix.indices { netflix[index].merchant = "Netflix" }
+        try repository.apply(netflix + [tx("feb", 500, date(2, 1), .subscriptions)], refreshedAccountIDs: [])
+        let page = SpendingHistoryModel(scope: .merchant("Netflix"), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertEqual(page.firstAndLatest?.firstMinor, 899)
+        XCTAssertEqual(page.firstAndLatest?.latestMinor, 1_099)
+        XCTAssertNil(page.purchasesThisMonth)
+        let category = SpendingHistoryModel(scope: .category(.subscriptions), repository: repository, calendar: calendar,
+                                            now: { self.date(3, 10) })
+        XCTAssertEqual(category.purchasesThisMonth, 1)
+        XCTAssertNil(category.firstAndLatest)
+    }
+
     func testTodaysTopCategory() throws {
         let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
         try repository.apply([tx("coffee", 450, date(3, 4, 8), .coffee)], refreshedAccountIDs: [])
