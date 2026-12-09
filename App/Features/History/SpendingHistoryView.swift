@@ -57,6 +57,13 @@ final class SpendingHistoryModel {
     private(set) var biggestPurchase: BankTransaction?
     /// For a category: how many different merchants were paid in the 12 months.
     private(set) var merchantCount: Int?
+    /// A merchant's share of its category over the 12 months (the category of its latest payment).
+    private(set) var categoryShare: CategoryShare?
+
+    struct CategoryShare: Equatable {
+        var category: SpendCategory
+        var percent: Int
+    }
 
     /// The month of the 12 with the most spending (needs two months with spending to compare).
     var highestMonth: Month? {
@@ -136,6 +143,14 @@ final class SpendingHistoryModel {
         thisMonthMinor = max(0, net.last ?? 0)
         last12MonthsMinor = max(0, net.reduce(0, +))
         paymentCount = transactions.filter(SpendingCalculator.isSpend).count
+        if case .merchant = scope,
+           let category = transactions.filter(SpendingCalculator.isSpend).max(by: { $0.timestamp < $1.timestamp })?.category {
+            let categoryNet = SpendingCalculator.netSpendMinor(repository.transactions(from: intervals[0].start, to: current.end)
+                .filter { $0.category == category })
+            categoryShare = SpendingInsights.sharePercent(last12MonthsMinor, of: categoryNet).map { CategoryShare(category: category, percent: $0) }
+        } else {
+            categoryShare = nil
+        }
         paymentStats = SpendingCalculator.paymentStats(transactions)
         if case .merchant = scope {
             daysBetweenPayments = SpendingInsights.averageDaysBetweenPayments(transactions)
@@ -284,6 +299,12 @@ struct SpendingHistoryView: View {
                         Text(share.formatted(.percent.precision(.fractionLength(0))))
                     }
                     .accessibilityIdentifier("categoryShare")
+                }
+                if let share = model.categoryShare {
+                    LabeledContent("Share of \(share.category.displayName)") {
+                        Text((Double(share.percent) / 100).formatted(.percent.precision(.fractionLength(0))))
+                    }
+                    .accessibilityIdentifier("merchantCategoryShare")
                 }
             }
 

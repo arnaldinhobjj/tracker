@@ -9,6 +9,8 @@ struct WeeklySummaryPlan: Equatable {
     /// Sunday at 18:00.
     static let weekday = 1
     static let hour = 18
+    /// Weeks in the "usual week" the summary compares with.
+    static let averageWeeks = 4
 
     /// The next Sunday at 18:00. Within a day of it, the body has the week's figures so far (this
     /// week Monday to Sunday against last week, and the top category); further off, a general line
@@ -31,12 +33,16 @@ struct WeeklySummaryPlan: Equatable {
         // Finished days this week (before today) since DayLedger's first transaction.
         let daily = SpendingInsights.daily(thisWeek, in: DateInterval(start: monday, end: nextMonday), now: now, calendar: calendar)
         let noSpend = firstDay.flatMap { SpendingInsights.noSpendDays(daily, since: $0, before: now, calendar: calendar) }?.count ?? 0
+        let average = calendar.date(byAdding: .day, value: -7 * averageWeeks, to: monday).flatMap { start in
+            SpendingInsights.averageWeekMinor(transactions(start, monday), weeks: averageWeeks, before: monday, firstDay: firstDay,
+                                              calendar: calendar)
+        }
         return WeeklySummaryPlan(fireDate: fire, body: body(thisWeek: thisWeek, lastWeek: lastWeek, noSpendDays: noSpend,
-                                                            daily: daily, calendar: calendar))
+                                                            daily: daily, averageWeekMinor: average, calendar: calendar))
     }
 
     static func body(thisWeek: [BankTransaction], lastWeek: [BankTransaction], noSpendDays: Int = 0,
-                     daily: [DailySpend] = [], calendar: Calendar = .current) -> String {
+                     daily: [DailySpend] = [], averageWeekMinor: Int? = nil, calendar: Calendar = .current) -> String {
         let spent = max(0, SpendingCalculator.netSpendMinor(thisWeek))
         let before = max(0, SpendingCalculator.netSpendMinor(lastWeek))
         let spentText = MoneyFormatting.string(minorUnits: spent)
@@ -52,6 +58,17 @@ struct WeeklySummaryPlan: Equatable {
             headline = String(localized: "You spent \(spentText) this week, the same as last week.")
         }
         var text = headline
+        // Against the four weeks before; skipped without that much history.
+        if let average = averageWeekMinor, average > 0 {
+            let change = spent - average
+            if abs(change) < 100 {
+                text += " " + String(localized: "About your weekly average.")
+            } else if change > 0 {
+                text += " " + String(localized: "\(MoneyFormatting.string(minorUnits: change)) above your weekly average.")
+            } else {
+                text += " " + String(localized: "\(MoneyFormatting.string(minorUnits: -change)) below your weekly average.")
+            }
+        }
         // Sorted biggest first.
         if let top = SpendingInsights.byCategory(thisWeek).first {
             text += " " + String(localized: "Most on \(top.category.displayName) (\(MoneyFormatting.string(minorUnits: top.amountMinor))).")

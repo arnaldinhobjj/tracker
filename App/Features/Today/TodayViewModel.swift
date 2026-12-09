@@ -159,6 +159,12 @@ final class TodayViewModel {
         return SpendingInsights.biggestPurchases(transactions, limit: 1).first
     }
 
+    /// The category most of today's spending went to, once there are at least two purchases.
+    var topCategoryToday: CategorySpend? {
+        guard purchaseCountToday >= 2 else { return nil }
+        return SpendingInsights.byCategory(transactions).first
+    }
+
     /// "Today", "Tomorrow" or the weekday.
     func dueText(for payment: RecurringPayment) -> String {
         if calendar.isDate(payment.nextExpected, inSameDayAs: now()) { return String(localized: "Today") }

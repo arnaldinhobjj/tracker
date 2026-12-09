@@ -54,6 +54,25 @@ struct RecurringPaymentsView: View {
                 }
             }
 
+            let renewals = model.yearlyRenewalsSoon
+            if !renewals.isEmpty {
+                Section {
+                    ForEach(renewals) { payment in
+                        LabeledContent {
+                            Text(MoneyFormatting.string(minorUnits: payment.amountMinor)).monospacedDigit()
+                        } label: {
+                            Text(payment.merchant)
+                            Text(payment.nextExpected.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        }
+                        .accessibilityIdentifier("yearlyRenewal")
+                    }
+                } header: {
+                    Text("Yearly renewals in the next 30 days")
+                } footer: {
+                    Text("Check you still want them before they renew.")
+                }
+            }
+
             let overdue = model.recurringMayHaveStopped
             if !overdue.isEmpty {
                 Section {

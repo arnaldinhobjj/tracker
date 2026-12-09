@@ -168,6 +168,13 @@ struct TodayView: View {
                     .lineLimit(1)
                     .accessibilityIdentifier("todayBiggest")
             }
+            if let top = model.topCategoryToday {
+                Text("Mostly \(top.category.displayName) (\(MoneyFormatting.string(minorUnits: top.amountMinor)))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("todayTopCategory")
+            }
             if let comparison = comparisonText {
                 Text(comparison)
                     .font(.caption)
