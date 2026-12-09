@@ -83,6 +83,13 @@ struct ExportSettingsSection: View {
                 export(name: "refunds", csv: CSVExport.refunds(transactions))
             }
             .accessibilityIdentifier("exportRefunds")
+            Button("Export spending by day (CSV)", systemImage: "square.and.arrow.up") {
+                let interval = period.interval(now: Date())
+                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                    .filter { ExportPeriod.includes($0.timestamp, in: interval) }
+                export(name: "daily", csv: CSVExport.dailyTotals(transactions))
+            }
+            .accessibilityIdentifier("exportDailyTotals")
             Button("Export regular payments (CSV)", systemImage: "square.and.arrow.up") {
                 // The payments found today (the period doesn't apply), leaving out hidden ones.
                 let now = Date()

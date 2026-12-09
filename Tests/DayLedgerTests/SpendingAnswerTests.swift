@@ -85,6 +85,19 @@ final class DailySummaryTests: XCTestCase {
         XCTAssertNil(DailySummaryPlan.biggestToday(snapshot: withBiggest, now: date(4, 9), calendar: calendar), "Worked out yesterday")
     }
 
+    func testTheSummaryGivesYesterdaysTotal() throws {
+        let morning = date(3, 9)
+        var withYesterday = snapshot(at: morning)
+        withYesterday.recentDays = WidgetSnapshot.RecentDays(day: calendar.startOfDay(for: morning), yesterdayMinor: 1_400,
+                                                             typicalDayMinor: nil)
+        let plan = try XCTUnwrap(DailySummaryPlan.make(snapshot: withYesterday, now: morning, minutesAfterMidnight: 20 * 60,
+                                                       calendar: calendar))
+        XCTAssertTrue(plan.body.hasSuffix("Yesterday: £14.00."), plan.body)
+        XCTAssertNil(DailySummaryPlan.yesterdayTotal(snapshot: withYesterday, now: date(4, 9), calendar: calendar), "Worked out yesterday")
+        withYesterday.recentDays?.yesterdayMinor = nil
+        XCTAssertNil(DailySummaryPlan.yesterdayTotal(snapshot: withYesterday, now: morning, calendar: calendar), "History starts today")
+    }
+
     func testTheSummaryGivesTheWeekSoFar() throws {
         let morning = date(3, 9)
         var withWeek = snapshot(at: morning)
@@ -435,6 +448,16 @@ final class WeeklySummaryTests: XCTestCase {
         XCTAssertTrue(body.contains("\(SpendCategory.shopping.displayName) up £25.00 on last week."), body)
         XCTAssertFalse(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)], lastWeek: [spend("b", 950, .coffee, monday)])
             .contains("on last week."), "Under £1")
+    }
+
+    func testWeekendSpending() {
+        let monday = date(7, 1, 12)
+        let saturday = date(7, 6, 12)
+        let body = WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday), spend("b", 3_000, .shopping, saturday)],
+                                          lastWeek: [], calendar: calendar)
+        XCTAssertTrue(body.contains("£30.00 at the weekend."), body)
+        XCTAssertFalse(WeeklySummaryPlan.body(thisWeek: [spend("b", 3_000, .shopping, saturday)], lastWeek: [], calendar: calendar)
+            .contains("at the weekend"), "All of it was at the weekend")
     }
 
     func testAgainstTheWeeklyAverage() throws {

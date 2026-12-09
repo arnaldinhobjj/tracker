@@ -122,6 +122,10 @@ struct InsightsView: View {
                             Text("Nothing spent yet: \(unused.map(\.category.displayName).formatted(.list(type: .and))).")
                                 .accessibilityIdentifier("unusedBudgets")
                         }
+                        if model.isCurrentMonth, let closest = model.closestToLimit, closest.level == .nearLimit {
+                            Text("Closest to its limit: \(closest.category.displayName) (\(closest.fraction.formatted(.percent.precision(.fractionLength(0)))) used).")
+                                .accessibilityIdentifier("closestToLimit")
+                        }
                         if model.budgets.count > 1 {
                             Text("\(model.budgetsUnder) of \(model.budgets.count) budgets still under their limit.")
                                 .accessibilityIdentifier("budgetsUnder")
@@ -337,6 +341,10 @@ struct InsightsView: View {
                                 Text("Refunds")
                                 Text(model.refunds.count == 1 ? String(localized: "1 refund, already taken off spending")
                                                               : String(localized: "\(model.refunds.count) refunds, already taken off spending"))
+                                if model.refunds.count > 1, let biggest = model.biggestRefund {
+                                    Text("Biggest: \(biggest.merchant) (\(MoneyFormatting.string(minorUnits: biggest.amountMinor)))")
+                                        .accessibilityIdentifier("biggestRefund")
+                                }
                             }
                             .accessibilityIdentifier("monthRefunds")
                         }
@@ -529,6 +537,15 @@ struct InsightsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("monthPerDay")
+            }
+            if model.isCurrentMonth, let week = model.sevenDays, let change = SpendingInsights.changeMinor(current: week.thisMinor,
+                                                                                                          previous: week.previousMinor) {
+                Text(change > 0
+                     ? String(localized: "Last 7 days: \(MoneyFormatting.string(minorUnits: week.thisMinor)), \(MoneyFormatting.string(minorUnits: change)) more than the 7 before")
+                     : String(localized: "Last 7 days: \(MoneyFormatting.string(minorUnits: week.thisMinor)), \(MoneyFormatting.string(minorUnits: -change)) less than the 7 before"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("sevenDays")
             }
             if model.purchaseCount > 0 {
                 Text(purchaseCountText)

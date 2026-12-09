@@ -74,6 +74,10 @@ struct WeeklySummaryPlan: Equatable {
         if let top = categories.first {
             text += " " + String(localized: "Most on \(top.category.displayName) (\(MoneyFormatting.string(minorUnits: top.amountMinor))).")
         }
+        let weekend = SpendingInsights.weekendMinor(thisWeek, calendar: calendar)
+        if weekend > 0, weekend < spent {
+            text += " " + String(localized: "\(MoneyFormatting.string(minorUnits: weekend)) at the weekend.")
+        }
         let purchases = SpendingInsights.purchaseCount(thisWeek)
         if purchases == 1 {
             text += " " + String(localized: "1 purchase.")
