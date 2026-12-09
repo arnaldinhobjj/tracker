@@ -130,6 +130,10 @@ struct InsightsView: View {
                             Text("Closest to its limit: \(closest.category.displayName) (\(closest.fraction.formatted(.percent.precision(.fractionLength(0)))) used).")
                                 .accessibilityIdentifier("closestToLimit")
                         }
+                        if model.isCurrentMonth, let most = model.mostLeft {
+                            Text("Most left: \(most.category.displayName) (\(MoneyFormatting.string(minorUnits: most.remainingMinor))).")
+                                .accessibilityIdentifier("mostLeft")
+                        }
                         if let share = model.budgetedSharePercent, share < 100 {
                             Text("Your budgets cover \((Double(share) / 100).formatted(.percent.precision(.fractionLength(0)))) of this month's spending.")
                                 .accessibilityIdentifier("budgetedShare")
@@ -446,6 +450,18 @@ struct InsightsView: View {
         }
     }
 
+    /// "At 12 merchants, 3 more than the same days last month".
+    private var merchantCountText: String {
+        let count = String(localized: "At \(model.merchantCount) merchants")
+        guard let change = model.merchantCountChange else { return count }
+        switch (change > 0, model.isCurrentMonth) {
+        case (true, true): return String(localized: "\(count), \(change) more than the same days last month")
+        case (false, true): return String(localized: "\(count), \(-change) fewer than the same days last month")
+        case (true, false): return String(localized: "\(count), \(change) more than the month before")
+        case (false, false): return String(localized: "\(count), \(-change) fewer than the month before")
+        }
+    }
+
     /// "42 purchases, 5 more than the same days last month".
     private var purchaseCountText: String {
         let count = model.purchaseCount == 1 ? String(localized: "1 purchase") : String(localized: "\(model.purchaseCount) purchases")
@@ -579,6 +595,12 @@ struct InsightsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("monthPurchases")
+            }
+            if model.merchantCount > 1 {
+                Text(merchantCountText)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("monthMerchants")
             }
             if model.pendingMinor > 0 {
                 Text("Includes \(MoneyFormatting.string(minorUnits: model.pendingMinor)) still pending")

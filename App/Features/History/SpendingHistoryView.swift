@@ -73,6 +73,10 @@ final class SpendingHistoryModel {
     private(set) var usualTimeOfDay: TimeOfDaySpend.Part?
     /// For a category: net spending per purchase this month.
     private(set) var averagePurchaseThisMonthMinor: Int?
+    /// For a merchant: refunds from it over the 12 months (nil without any).
+    private(set) var refunds: Refunds?
+    /// For a merchant: its share of all spending this month, as a whole percentage.
+    private(set) var shareOfThisMonthPercent: Int?
 
     /// For a category: its top merchant's share of the 12 months, as a whole percentage.
     var topMerchantSharePercent: Int? {
@@ -136,6 +140,8 @@ final class SpendingHistoryModel {
             purchasesThisMonth = SpendingInsights.purchaseCount(transactions.filter { $0.timestamp >= current.start && $0.timestamp < current.end })
             usualTimeOfDay = SpendingInsights.usualTimeOfDay(transactions, calendar: calendar)
             averagePurchaseThisMonthMinor = nil
+            let merchantRefunds = SpendingInsights.refunds(transactions)
+            refunds = merchantRefunds.count > 0 ? merchantRefunds : nil
             let thisYearStart = calendar.dateInterval(of: .year, for: now())?.start ?? current.start
             let lastYearStart = calendar.date(byAdding: .year, value: -1, to: thisYearStart) ?? thisYearStart
             yearSoFar = SpendingInsights.yearSoFar(thisYear: allTime.filter { $0.timestamp >= thisYearStart },
@@ -149,9 +155,11 @@ final class SpendingHistoryModel {
             firstKnown = repository.earliestTransactionDate()
             yearSoFar = nil
             firstAndLatest = nil
-            daysSinceLastPayment = nil
+            daysSinceLastPayment = transactions.filter(SpendingCalculator.isSpend).map(\.timestamp).max()
+                .map { SpendingInsights.daysSince($0, now: now(), calendar: calendar) }
             purchasesThisMonth = SpendingInsights.purchaseCount(transactions.filter { $0.timestamp >= current.start && $0.timestamp < current.end })
             usualTimeOfDay = nil
+            refunds = nil
             averagePurchaseThisMonthMinor = SpendingInsights.averagePurchaseMinor(transactions.filter {
                 $0.timestamp >= current.start && $0.timestamp < current.end
             })
@@ -183,6 +191,12 @@ final class SpendingHistoryModel {
             categoryShare = SpendingInsights.sharePercent(last12MonthsMinor, of: categoryNet).map { CategoryShare(category: category, percent: $0) }
         } else {
             categoryShare = nil
+        }
+        if case .merchant = scope {
+            shareOfThisMonthPercent = SpendingInsights.sharePercent(
+                thisMonthMinor, of: SpendingCalculator.netSpendMinor(repository.transactions(from: current.start, to: current.end)))
+        } else {
+            shareOfThisMonthPercent = nil
         }
         paymentStats = SpendingCalculator.paymentStats(transactions)
         if case .merchant = scope {
@@ -324,6 +338,21 @@ struct SpendingHistoryView: View {
                     LabeledContent("Last paid", value: days == 0 ? String(localized: "today")
                                    : days == 1 ? String(localized: "yesterday") : String(localized: "\(days) days ago"))
                         .accessibilityIdentifier("merchantLastPaid")
+                }
+                if let refunds = model.refunds {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: refunds.totalMinor)).monospacedDigit()
+                    } label: {
+                        Text("Refunds in 12 months")
+                        Text(refunds.count == 1 ? String(localized: "1 refund") : String(localized: "\(refunds.count) refunds"))
+                    }
+                    .accessibilityIdentifier("merchantRefunds")
+                }
+                if let share = model.shareOfThisMonthPercent {
+                    LabeledContent("Share of this month's spending") {
+                        Text((Double(share) / 100).formatted(.percent.precision(.fractionLength(0))))
+                    }
+                    .accessibilityIdentifier("merchantMonthShare")
                 }
                 if let biggest = model.biggestPurchase {
                     LabeledContent {

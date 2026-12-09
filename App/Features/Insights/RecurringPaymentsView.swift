@@ -43,6 +43,15 @@ struct RecurringPaymentsView: View {
                     }
                     .accessibilityIdentifier("recurringMostExpensive")
                 }
+                if let cheapest = RecurringPaymentDetector.cheapest(model.recurring) {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: cheapest.yearlyCostMinor))
+                    } label: {
+                        Text("Costs the least")
+                        Text(String(localized: "\(cheapest.merchant), a year"))
+                    }
+                    .accessibilityIdentifier("recurringCheapest")
+                }
                 let nextWeek = model.recurringNextSevenDays
                 if !nextWeek.isEmpty {
                     LabeledContent("Due in the next 7 days",

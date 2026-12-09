@@ -36,6 +36,9 @@ struct DailySummaryPlan: Equatable {
             if let month = monthSoFar(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + month
             }
+            if let share = shareOfMonth(snapshot: snapshot, now: now, calendar: calendar) {
+                body += " " + share
+            }
             if let budgets = budgetsLeftPerDay(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + budgets
             }
@@ -92,6 +95,15 @@ extension DailySummaryPlan {
         guard let total = snapshot.monthTotal, calendar.isDate(total.month, equalTo: now, toGranularity: .month),
               calendar.component(.day, from: now) > 1, total.spentMinor > 0 else { return nil }
         return String(localized: "\(MoneyFormatting.string(minorUnits: total.spentMinor, currencyCode: snapshot.currency)) so far this month.")
+    }
+
+    /// "Today was 12% of the month so far." Nil when `monthSoFar` would be, or with nothing
+    /// spent today.
+    static func shareOfMonth(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
+        guard monthSoFar(snapshot: snapshot, now: now, calendar: calendar) != nil, let total = snapshot.monthTotal else { return nil }
+        let today = max(0, snapshot.displayed(at: now, calendar: calendar).totalSpentMinor)
+        guard let percent = SpendingInsights.sharePercent(today, of: total.spentMinor) else { return nil }
+        return String(localized: "Today was \((Double(percent) / 100).formatted(.percent.precision(.fractionLength(0)))) of the month so far.")
     }
 
     /// "£85.00 so far this week." Nil on the week's first day (it would repeat today's total) or
