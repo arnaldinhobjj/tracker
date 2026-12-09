@@ -31,10 +31,12 @@ struct WeeklySummaryPlan: Equatable {
         // Finished days this week (before today) since DayLedger's first transaction.
         let daily = SpendingInsights.daily(thisWeek, in: DateInterval(start: monday, end: nextMonday), now: now, calendar: calendar)
         let noSpend = firstDay.flatMap { SpendingInsights.noSpendDays(daily, since: $0, before: now, calendar: calendar) }?.count ?? 0
-        return WeeklySummaryPlan(fireDate: fire, body: body(thisWeek: thisWeek, lastWeek: lastWeek, noSpendDays: noSpend))
+        return WeeklySummaryPlan(fireDate: fire, body: body(thisWeek: thisWeek, lastWeek: lastWeek, noSpendDays: noSpend,
+                                                            daily: daily, calendar: calendar))
     }
 
-    static func body(thisWeek: [BankTransaction], lastWeek: [BankTransaction], noSpendDays: Int = 0) -> String {
+    static func body(thisWeek: [BankTransaction], lastWeek: [BankTransaction], noSpendDays: Int = 0,
+                     daily: [DailySpend] = [], calendar: Calendar = .current) -> String {
         let spent = max(0, SpendingCalculator.netSpendMinor(thisWeek))
         let before = max(0, SpendingCalculator.netSpendMinor(lastWeek))
         let spentText = MoneyFormatting.string(minorUnits: spent)
@@ -58,6 +60,12 @@ struct WeeklySummaryPlan: Equatable {
         if thisWeek.filter(SpendingCalculator.isSpend).count > 1,
            let biggest = SpendingInsights.biggestPurchases(thisWeek, limit: 1).first {
             text += " " + String(localized: "Biggest: \(biggest.merchant) (\(MoneyFormatting.string(minorUnits: biggest.amountMinor))).")
+        }
+        // Only worth naming when spending fell on more than one day.
+        if daily.filter({ $0.amountMinor > 0 }).count > 1, let day = SpendingInsights.mostExpensiveDay(daily) {
+            var style = Date.FormatStyle.dateTime.weekday(.wide)
+            style.timeZone = calendar.timeZone
+            text += " " + String(localized: "Most expensive day: \(day.day.formatted(style)) (\(MoneyFormatting.string(minorUnits: day.amountMinor))).")
         }
         if noSpendDays == 1 {
             text += " " + String(localized: "1 no-spend day.")

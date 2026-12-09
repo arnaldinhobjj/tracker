@@ -80,6 +80,20 @@ struct BiggestPurchaseIntent: AppIntent {
     }
 }
 
+/// "How much have I spent this week?", from the snapshot.
+struct SpentThisWeekIntent: AppIntent {
+    static var title: LocalizedStringResource { "Spent this week" }
+    static var description: IntentDescription {
+        IntentDescription("Tells you how much you've spent so far this week, from DayLedger's latest bank update.")
+    }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
+        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let answer = WeekSpendingAnswer(snapshot: snapshot, now: Date())
+        return .result(value: Double(answer.totalMinor) / 100, dialog: "\(answer.text)")
+    }
+}
+
 /// "How much did I spend yesterday?", from the snapshot.
 struct SpentYesterdayIntent: AppIntent {
     static var title: LocalizedStringResource { "Spent yesterday" }
@@ -206,6 +220,15 @@ struct DayLedgerShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Spent yesterday",
             systemImageName: "clock.arrow.circlepath"
+        )
+        AppShortcut(
+            intent: SpentThisWeekIntent(),
+            phrases: [
+                "How much have I spent this week in \(.applicationName)",
+                "\(.applicationName) spent this week",
+            ],
+            shortTitle: "Spent this week",
+            systemImageName: "calendar.badge.clock"
         )
         AppShortcut(
             intent: SpentThisMonthIntent(),
@@ -516,6 +539,34 @@ struct BiggestPurchaseAnswer: Equatable {
             amountMinor = 0
             sentence = String(localized: "You haven't spent anything yet in \(name).")
         }
+        if snapshot.needsReconnect {
+            sentence += " " + String(localized: "Your bank connection needs renewing in DayLedger.")
+        }
+        text = sentence
+    }
+}
+
+/// The sentence Siri says about this week's spending so far.
+struct WeekSpendingAnswer: Equatable {
+    let totalMinor: Int
+    let text: String
+
+    init(snapshot: WidgetSnapshot?, now: Date, calendar: Calendar = .current) {
+        guard let snapshot, snapshot.hasBankConnection else {
+            totalMinor = 0
+            text = String(localized: "Connect a bank in DayLedger to see what you've spent.")
+            return
+        }
+        // Worked out today, by a version that includes the week.
+        guard let days = snapshot.recentDays, calendar.isDate(days.day, inSameDayAs: now), let week = days.thisWeekMinor else {
+            totalMinor = 0
+            text = String(localized: "Open DayLedger to bring this week's spending up to date.")
+            return
+        }
+        totalMinor = max(0, week)
+        var sentence = week > 0
+            ? String(localized: "You've spent \(MoneyFormatting.string(minorUnits: week, currencyCode: snapshot.currency)) so far this week.")
+            : String(localized: "You haven't spent anything yet this week.")
         if snapshot.needsReconnect {
             sentence += " " + String(localized: "Your bank connection needs renewing in DayLedger.")
         }

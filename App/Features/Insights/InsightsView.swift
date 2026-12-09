@@ -103,6 +103,11 @@ struct InsightsView: View {
                                  : String(localized: "At this pace, budgeted categories end the month about \(MoneyFormatting.string(minorUnits: -projected)) under their budgets."))
                                 .accessibilityIdentifier("budgetsProjection")
                         }
+                        let unused = model.unusedBudgets
+                        if !unused.isEmpty {
+                            Text("Nothing spent yet: \(unused.map(\.category.displayName).formatted(.list(type: .and))).")
+                                .accessibilityIdentifier("unusedBudgets")
+                        }
                         if !model.budgets.isEmpty && model.unbudgetedMinor > 0 {
                             Text("\(MoneyFormatting.string(minorUnits: model.unbudgetedMinor)) went to categories without a budget.")
                                 .accessibilityIdentifier("unbudgetedSpend")
@@ -133,7 +138,7 @@ struct InsightsView: View {
                     }
                 }
 
-                Section("By category") {
+                Section {
                     if model.byCategory.isEmpty {
                         Text(model.isCurrentMonth ? LocalizedStringKey("No spending yet this month.") : LocalizedStringKey("No spending this month."))
                             .foregroundStyle(.secondary)
@@ -148,10 +153,19 @@ struct InsightsView: View {
                             .accessibilityIdentifier("categorySpend")
                         }
                     }
+                } header: {
+                    Text("By category")
+                } footer: {
+                    if let rise = model.biggestCategoryRise {
+                        Text(model.isCurrentMonth
+                             ? String(localized: "Up most: \(rise.category.displayName), \(MoneyFormatting.string(minorUnits: rise.changeMinor)) more than the same days last month.")
+                             : String(localized: "Up most: \(rise.category.displayName), \(MoneyFormatting.string(minorUnits: rise.changeMinor)) more than the month before."))
+                            .accessibilityIdentifier("biggestCategoryRise")
+                    }
                 }
 
                 if !model.topMerchants.isEmpty {
-                    Section("Top merchants") {
+                    Section {
                         ForEach(model.topMerchants) { merchant in
                             NavigationLink {
                                 SpendingHistoryView(model: SpendingHistoryModel(scope: .merchant(merchant.merchant),
@@ -166,6 +180,13 @@ struct InsightsView: View {
                                 }
                             }
                             .accessibilityIdentifier("topMerchantThisMonth")
+                        }
+                    } header: {
+                        Text("Top merchants")
+                    } footer: {
+                        if let frequent = model.mostFrequentMerchant {
+                            Text("Paid most often: \(frequent.merchant), \(frequent.paymentCount) times.")
+                                .accessibilityIdentifier("mostFrequentMerchant")
                         }
                     }
                 }

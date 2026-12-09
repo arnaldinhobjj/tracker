@@ -374,6 +374,21 @@ final class WeeklySummaryTests: XCTestCase {
         XCTAssertTrue(withDays.body.contains("Biggest: tesco (£30.00)."), withDays.body)
     }
 
+    func testTheWeeksMostExpensiveDay() {
+        let monday = date(7, 1, 12)
+        let saturday = date(7, 6, 12)
+        let daily = [DailySpend(day: calendar.startOfDay(for: monday), amountMinor: 1_000),
+                     DailySpend(day: calendar.startOfDay(for: date(7, 2, 12)), amountMinor: 0),
+                     DailySpend(day: calendar.startOfDay(for: saturday), amountMinor: 3_000)]
+        let body = WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday), spend("b", 3_000, .shopping, saturday)],
+                                          lastWeek: [], daily: daily, calendar: calendar)
+        XCTAssertTrue(body.contains("Most expensive day: "), body)
+        XCTAssertTrue(body.contains("(£30.00)."), body)
+        XCTAssertFalse(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)], lastWeek: [],
+                                              daily: Array(daily.prefix(2)), calendar: calendar).contains("Most expensive day"),
+                       "Only one day with spending")
+    }
+
     func testComparisons() {
         let monday = date(7, 1, 12)
         XCTAssertEqual(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)], lastWeek: []),
@@ -634,6 +649,24 @@ final class MonthSpendingAnswerTests: XCTestCase {
                                                 topCategoryMinor: 20_000)
         XCTAssertTrue(MonthSpendingAnswer(snapshot: snapshot(withTop), now: date(3, 12), calendar: calendar).text
             .hasSuffix("Most on \(SpendCategory.groceries.displayName) (£200.00)."))
+    }
+
+    func testSiriSpentThisWeek() {
+        var withWeek = snapshot(nil)
+        withWeek.recentDays = WidgetSnapshot.RecentDays(day: calendar.startOfDay(for: date(3, 10)), yesterdayMinor: nil,
+                                                        typicalDayMinor: nil, thisWeekMinor: 4_250)
+        let answer = WeekSpendingAnswer(snapshot: withWeek, now: date(3, 10), calendar: calendar)
+        XCTAssertEqual(answer.totalMinor, 4_250)
+        XCTAssertEqual(answer.text, "You've spent £42.50 so far this week.")
+        XCTAssertTrue(WeekSpendingAnswer(snapshot: withWeek, now: date(3, 11), calendar: calendar).text.contains("up to date"),
+                      "Worked out yesterday")
+        withWeek.recentDays?.thisWeekMinor = 0
+        XCTAssertEqual(WeekSpendingAnswer(snapshot: withWeek, now: date(3, 10), calendar: calendar).text,
+                       "You haven't spent anything yet this week.")
+        withWeek.recentDays?.thisWeekMinor = nil
+        XCTAssertTrue(WeekSpendingAnswer(snapshot: withWeek, now: date(3, 10), calendar: calendar).text.contains("up to date"),
+                      "An earlier version's snapshot has no week")
+        XCTAssertTrue(WeekSpendingAnswer(snapshot: nil, now: date(3, 10), calendar: calendar).text.contains("Connect a bank"))
     }
 
     func testSiriBiggestPurchaseThisMonth() {
