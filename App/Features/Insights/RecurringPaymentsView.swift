@@ -20,6 +20,12 @@ struct RecurringPaymentsView: View {
                                    value: MoneyFormatting.string(minorUnits: stillToCome.reduce(0) { $0 + $1.amountMinor }))
                         .accessibilityIdentifier("recurringStillToCome")
                 }
+                let rises = RecurringPaymentDetector.yearlyPriceRiseMinor(model.recurring)
+                if rises > 0 {
+                    LabeledContent("Price rises add a year", value: MoneyFormatting.string(minorUnits: rises))
+                        .foregroundStyle(.orange)
+                        .accessibilityIdentifier("recurringPriceRises")
+                }
             } footer: {
                 Text("Worked out on this iPhone from payments to the same merchant, of about the same amount, at a regular interval.")
             }

@@ -26,6 +26,8 @@ final class TodayViewModel {
     private(set) var upcoming: [RecurringPayment] = []
     /// This month's budgets together (nil without any).
     private(set) var budgetSummary: BudgetSummary?
+    /// What's left across all budgets per day for the rest of the month (nil with nothing left).
+    private(set) var budgetPerDayMinor: Int?
     var error: UserFacingError?
 
     private let repository: TransactionRepository
@@ -110,6 +112,11 @@ final class TodayViewModel {
             yesterdayMinor = nil
         }
         budgetSummary = monthBudgetSummary()
+        budgetPerDayMinor = budgetSummary.flatMap {
+            BudgetCalculator.dailyAllowanceMinor(remainingMinor: $0.remainingMinor,
+                                                 month: SpendingInsights.month(containing: current, calendar: calendar),
+                                                 now: current, calendar: calendar)
+        }
     }
 
     private func monthBudgetSummary() -> BudgetSummary? {

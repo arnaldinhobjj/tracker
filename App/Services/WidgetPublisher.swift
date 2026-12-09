@@ -36,8 +36,27 @@ final class WidgetPublisher {
             needsReconnect: connections.contains { $0.needsReconnect },
             budgets: budgetSnapshot(now: now),
             upcoming: upcomingPayments(now: now),
-            monthTotal: monthTotal(now: now)
+            monthTotal: monthTotal(now: now),
+            recentDays: recentDays(now: now)
         )
+    }
+
+    /// Yesterday and a typical day, for Siri's "spent yesterday" and the daily summary.
+    private func recentDays(now: Date) -> WidgetSnapshot.RecentDays {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        let earliest = repository.earliestTransactionDate()
+        var yesterdayMinor: Int?
+        if let earliest, let yesterday = calendar.date(byAdding: .day, value: -1, to: today), earliest <= yesterday {
+            yesterdayMinor = SpendingCalculator.netSpendMinor(repository.transactions(from: yesterday, to: today))
+        }
+        var typical: Int?
+        if let start = calendar.date(byAdding: .day, value: -TodayViewModel.typicalDayDays, to: today) {
+            typical = SpendingInsights.averageDailySpendMinor(repository.transactions(from: start, to: today),
+                                                              days: TodayViewModel.typicalDayDays, before: now,
+                                                              since: earliest, calendar: calendar)
+        }
+        return WidgetSnapshot.RecentDays(day: today, yesterdayMinor: yesterdayMinor, typicalDayMinor: typical)
     }
 
     /// This month's spending so far, for Siri's "spent this month".

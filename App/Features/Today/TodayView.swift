@@ -18,7 +18,7 @@ struct TodayView: View {
                         Button {
                             AppNavigation.shared.requestedTab = .insights
                         } label: {
-                            BudgetSummaryRow(summary: budgets)
+                            BudgetSummaryRow(summary: budgets, perDayMinor: model.budgetPerDayMinor)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("todayBudgets")
@@ -182,6 +182,8 @@ extension TodayView {
 /// "£120 left of £400 in budgets this month", with how many are close to or over.
 struct BudgetSummaryRow: View {
     let summary: BudgetSummary
+    /// What's left per day for the rest of the month.
+    var perDayMinor: Int?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -190,6 +192,11 @@ struct BudgetSummaryRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(headline)
+                if let perDayMinor {
+                    Text("About \(MoneyFormatting.string(minorUnits: perDayMinor)) a day for the rest of the month")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 if let detail {
                     Text(detail)
                         .font(.caption)

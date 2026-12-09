@@ -72,6 +72,41 @@ final class DailySummaryTests: XCTestCase {
         XCTAssertNil(DailySummaryPlan.make(snapshot: snapshot(at: morning, connected: false), now: morning, minutesAfterMidnight: 1_200, calendar: calendar))
     }
 
+    func testTheSummaryComparesTodayWithATypicalDay() throws {
+        let morning = date(3, 9)
+        var withDays = snapshot(at: morning)
+        withDays.recentDays = WidgetSnapshot.RecentDays(day: calendar.startOfDay(for: morning), yesterdayMinor: nil, typicalDayMinor: 2_000)
+        let plan = try XCTUnwrap(DailySummaryPlan.make(snapshot: withDays, now: morning, minutesAfterMidnight: 20 * 60, calendar: calendar))
+        XCTAssertTrue(plan.body.hasSuffix("£7.50 less than a typical day."), plan.body)
+
+        withDays.recentDays?.typicalDayMinor = 1_200
+        XCTAssertEqual(DailySummaryPlan.typicalDayComparison(snapshot: withDays, now: morning, calendar: calendar), "About a typical day.")
+        withDays.recentDays?.typicalDayMinor = 500
+        XCTAssertEqual(DailySummaryPlan.typicalDayComparison(snapshot: withDays, now: morning, calendar: calendar),
+                       "£7.50 more than a typical day.")
+        withDays.recentDays?.day = calendar.startOfDay(for: date(2, 9))
+        XCTAssertNil(DailySummaryPlan.typicalDayComparison(snapshot: withDays, now: morning, calendar: calendar), "Worked out yesterday")
+    }
+
+    func testSiriSpentYesterday() {
+        let morning = date(3, 9)
+        var withDays = snapshot(at: morning)
+        withDays.recentDays = WidgetSnapshot.RecentDays(day: calendar.startOfDay(for: morning), yesterdayMinor: 2_345, typicalDayMinor: nil)
+        let answer = YesterdaySpendingAnswer(snapshot: withDays, now: morning, calendar: calendar)
+        XCTAssertEqual(answer.totalMinor, 2_345)
+        XCTAssertEqual(answer.text, "You spent £23.45 yesterday.")
+
+        withDays.recentDays?.yesterdayMinor = 0
+        XCTAssertEqual(YesterdaySpendingAnswer(snapshot: withDays, now: morning, calendar: calendar).text, "You didn't spend anything yesterday.")
+        withDays.recentDays?.yesterdayMinor = nil
+        XCTAssertTrue(YesterdaySpendingAnswer(snapshot: withDays, now: morning, calendar: calendar).text.contains("doesn't have"))
+        XCTAssertTrue(YesterdaySpendingAnswer(snapshot: snapshot(at: morning), now: morning, calendar: calendar).text.contains("up to date"),
+                      "An earlier version's snapshot")
+        XCTAssertTrue(YesterdaySpendingAnswer(snapshot: withDays, now: date(4, 9), calendar: calendar).text.contains("up to date"),
+                      "Written the day before")
+        XCTAssertTrue(YesterdaySpendingAnswer(snapshot: nil, now: morning, calendar: calendar).text.contains("Connect a bank"))
+    }
+
     func testSchedulesOnlyWhenOnAndAllowedAndOnlyWhenSomethingChanged() async {
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         let scheduler = FakeScheduler()

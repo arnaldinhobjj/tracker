@@ -17,11 +17,27 @@ struct DailySummaryPlan: Equatable {
         let today = calendar.startOfDay(for: now)
         guard let fireToday = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: today) else { return nil }
         if fireToday > now {
-            return DailySummaryPlan(fireDate: fireToday, body: SpendingAnswer(snapshot: snapshot, now: now, calendar: calendar).text)
+            var body = SpendingAnswer(snapshot: snapshot, now: now, calendar: calendar).text
+            if let comparison = typicalDayComparison(snapshot: snapshot, now: now, calendar: calendar) {
+                body += " " + comparison
+            }
+            return DailySummaryPlan(fireDate: fireToday, body: body)
         }
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: today),
               let fireTomorrow = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: tomorrow) else { return nil }
         return DailySummaryPlan(fireDate: fireTomorrow, body: String(localized: "Tap to see what you spent today."))
+    }
+
+    /// "£4.00 more than a typical day." Nil without a typical day worked out today.
+    static func typicalDayComparison(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
+        guard let days = snapshot.recentDays, calendar.isDate(days.day, inSameDayAs: now),
+              let typical = days.typicalDayMinor, typical > 0 else { return nil }
+        let today = max(0, snapshot.displayed(at: now, calendar: calendar).totalSpentMinor)
+        let difference = today - typical
+        if abs(difference) < 100 { return String(localized: "About a typical day.") }
+        let amount = MoneyFormatting.string(minorUnits: abs(difference), currencyCode: snapshot.currency)
+        return difference > 0 ? String(localized: "\(amount) more than a typical day.")
+                              : String(localized: "\(amount) less than a typical day.")
     }
 }
 

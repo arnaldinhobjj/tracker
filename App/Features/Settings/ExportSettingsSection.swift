@@ -48,6 +48,15 @@ struct ExportSettingsSection: View {
                 export(name: "merchants", csv: CSVExport.merchantSummary(transactions))
             }
             .accessibilityIdentifier("exportMerchantSummary")
+            if !environment.settings.categoryBudgets.isEmpty {
+                Button("Export this month's budgets (CSV)", systemImage: "square.and.arrow.up") {
+                    let month = SpendingInsights.month(containing: Date())
+                    let spending = SpendingInsights.byCategory(environment.transactionRepository.transactions(from: month.start, to: month.end))
+                    let statuses = BudgetCalculator.statuses(budgets: environment.settings.categoryBudgets, spending: spending)
+                    export(name: "budgets", csv: CSVExport.budgets(statuses, month: month.start))
+                }
+                .accessibilityIdentifier("exportBudgets")
+            }
         } header: {
             Text("Export")
         } footer: {
