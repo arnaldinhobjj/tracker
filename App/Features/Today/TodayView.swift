@@ -175,6 +175,12 @@ struct TodayView: View {
                     .lineLimit(1)
                     .accessibilityIdentifier("todayTopCategory")
             }
+            if model.refundsToday.count > 0 {
+                Text("\(MoneyFormatting.string(minorUnits: model.refundsToday.totalMinor)) back in refunds")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("todayRefunds")
+            }
             if let first = model.firstPurchaseToday {
                 Text("First purchase at \(first.timestamp.formatted(date: .omitted, time: .shortened))")
                     .font(.caption)

@@ -24,6 +24,9 @@ struct DailySummaryPlan: Equatable {
             if let biggest = biggestToday(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + biggest
             }
+            if let againstYesterday = againstYesterday(snapshot: snapshot, now: now, calendar: calendar) {
+                body += " " + againstYesterday
+            }
             if let yesterday = yesterdayTotal(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + yesterday
             }
@@ -62,6 +65,17 @@ extension DailySummaryPlan {
         guard snapshot.transactionCount > 1, let days = snapshot.recentDays, calendar.isDate(days.day, inSameDayAs: now),
               let merchant = days.biggestTodayMerchant, let amount = days.biggestTodayMinor, amount > 0 else { return nil }
         return String(localized: "Biggest: \(merchant) (\(MoneyFormatting.string(minorUnits: amount, currencyCode: snapshot.currency))).")
+    }
+
+    /// "£4.00 more than yesterday." Nil without yesterday's figure worked out today, or when
+    /// either day had nothing to compare (or they're within £1).
+    static func againstYesterday(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
+        guard let days = snapshot.recentDays, calendar.isDate(days.day, inSameDayAs: now),
+              let yesterday = days.yesterdayMinor, yesterday > 0 else { return nil }
+        let today = max(0, snapshot.displayed(at: now, calendar: calendar).totalSpentMinor)
+        guard today > 0, let change = SpendingInsights.changeMinor(current: today, previous: yesterday) else { return nil }
+        let amount = MoneyFormatting.string(minorUnits: abs(change), currencyCode: snapshot.currency)
+        return change > 0 ? String(localized: "\(amount) more than yesterday.") : String(localized: "\(amount) less than yesterday.")
     }
 
     /// "Yesterday: £14.00." Nil without yesterday's figure worked out today (history starting

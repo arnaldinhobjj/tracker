@@ -159,6 +159,9 @@ final class TodayViewModel {
         return SpendingInsights.biggestPurchases(transactions, limit: 1).first
     }
 
+    /// Refunds that came in today.
+    var refundsToday: Refunds { SpendingInsights.refunds(transactions) }
+
     /// Today's earliest purchase with a time.
     var firstPurchaseToday: BankTransaction? { SpendingInsights.firstPurchase(transactions) }
 

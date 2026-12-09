@@ -81,6 +81,10 @@ struct WeeklySummaryPlan: Equatable {
         if weekend > 0, weekend < spent {
             text += " " + String(localized: "\(MoneyFormatting.string(minorUnits: weekend)) at the weekend.")
         }
+        let refunds = SpendingInsights.refunds(thisWeek)
+        if refunds.count > 0 {
+            text += " " + String(localized: "\(MoneyFormatting.string(minorUnits: refunds.totalMinor)) back in refunds.")
+        }
         let purchases = SpendingInsights.purchaseCount(thisWeek)
         if purchases == 1 {
             text += " " + String(localized: "1 purchase.")

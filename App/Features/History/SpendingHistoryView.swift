@@ -69,6 +69,16 @@ final class SpendingHistoryModel {
     private(set) var firstAndLatest: FirstAndLatestPayment?
     /// For a merchant: days since its latest payment.
     private(set) var daysSinceLastPayment: Int?
+    /// For a merchant: the part of the day most payments fall in, when there's a clear one.
+    private(set) var usualTimeOfDay: TimeOfDaySpend.Part?
+    /// For a category: net spending per purchase this month.
+    private(set) var averagePurchaseThisMonthMinor: Int?
+
+    /// For a category: its top merchant's share of the 12 months, as a whole percentage.
+    var topMerchantSharePercent: Int? {
+        guard case .category = scope, topMerchants.count > 1, let top = topMerchants.first else { return nil }
+        return SpendingInsights.sharePercent(top.amountMinor, of: last12MonthsMinor)
+    }
 
     struct CategoryShare: Equatable {
         var category: SpendCategory
@@ -123,7 +133,9 @@ final class SpendingHistoryModel {
             firstAndLatest = SpendingInsights.firstAndLatestPayment(allTime)
             daysSinceLastPayment = allTime.filter(SpendingCalculator.isSpend).map(\.timestamp).max()
                 .map { SpendingInsights.daysSince($0, now: now(), calendar: calendar) }
-            purchasesThisMonth = nil
+            purchasesThisMonth = SpendingInsights.purchaseCount(transactions.filter { $0.timestamp >= current.start && $0.timestamp < current.end })
+            usualTimeOfDay = SpendingInsights.usualTimeOfDay(transactions, calendar: calendar)
+            averagePurchaseThisMonthMinor = nil
             let thisYearStart = calendar.dateInterval(of: .year, for: now())?.start ?? current.start
             let lastYearStart = calendar.date(byAdding: .year, value: -1, to: thisYearStart) ?? thisYearStart
             yearSoFar = SpendingInsights.yearSoFar(thisYear: allTime.filter { $0.timestamp >= thisYearStart },
@@ -139,6 +151,10 @@ final class SpendingHistoryModel {
             firstAndLatest = nil
             daysSinceLastPayment = nil
             purchasesThisMonth = SpendingInsights.purchaseCount(transactions.filter { $0.timestamp >= current.start && $0.timestamp < current.end })
+            usualTimeOfDay = nil
+            averagePurchaseThisMonthMinor = SpendingInsights.averagePurchaseMinor(transactions.filter {
+                $0.timestamp >= current.start && $0.timestamp < current.end
+            })
             let daysSoFar = (calendar.dateComponents([.day], from: current.start, to: calendar.startOfDay(for: now())).day ?? 0) + 1
             if let start = calendar.date(byAdding: .year, value: -1, to: current.start) {
                 let lastYear = SpendingInsights.month(containing: start, calendar: calendar)
@@ -336,6 +352,27 @@ struct SpendingHistoryView: View {
                         Text(count, format: .number)
                     }
                     .accessibilityIdentifier("categoryPurchasesThisMonth")
+                }
+                if let average = model.averagePurchaseThisMonthMinor {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: average)).monospacedDigit()
+                    } label: {
+                        Text("Average purchase this month")
+                        if let stats = model.paymentStats {
+                            Text("\(MoneyFormatting.string(minorUnits: stats.averageMinor)) over 12 months")
+                        }
+                    }
+                    .accessibilityIdentifier("categoryAveragePurchase")
+                }
+                if let part = model.usualTimeOfDay {
+                    LabeledContent("Usually paid", value: part.title)
+                        .accessibilityIdentifier("merchantUsualTimeOfDay")
+                }
+                if let share = model.topMerchantSharePercent, let top = model.topMerchants.first {
+                    LabeledContent("Share at \(top.merchant)") {
+                        Text((Double(share) / 100).formatted(.percent.precision(.fractionLength(0))))
+                    }
+                    .accessibilityIdentifier("categoryTopMerchantShare")
                 }
                 if let stats = model.paymentStats {
                     LabeledContent("Average payment") {

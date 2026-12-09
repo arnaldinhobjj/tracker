@@ -56,6 +56,12 @@ struct RecurringPaymentsView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("recurringCadences")
                 }
+                if let busiest = RecurringPaymentDetector.busiestDayOfMonth(model.recurring) {
+                    Text("\(busiest.count) monthly payments are due on day \(busiest.day) of the month.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("recurringBusiestDay")
+                }
                 let stillToCome = model.recurringStillToCome
                 if !stillToCome.isEmpty {
                     LabeledContent("Still to come this month",

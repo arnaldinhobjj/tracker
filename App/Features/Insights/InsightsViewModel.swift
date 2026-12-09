@@ -392,6 +392,11 @@ final class InsightsViewModel {
         SpendingInsights.risingMonths(isCurrentMonth ? Array(trend.dropLast()) : trend)
     }
 
+    /// The share of this month's spending in categories with a budget.
+    var budgetedSharePercent: Int? {
+        BudgetCalculator.budgetedSharePercent(budgets: settings.categoryBudgets, spending: byCategory)
+    }
+
     /// How far over their limits over-budget categories are, together.
     var totalOverMinor: Int { BudgetCalculator.totalOverMinor(budgets) }
 

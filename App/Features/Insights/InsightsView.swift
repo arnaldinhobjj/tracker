@@ -130,6 +130,10 @@ struct InsightsView: View {
                             Text("Closest to its limit: \(closest.category.displayName) (\(closest.fraction.formatted(.percent.precision(.fractionLength(0)))) used).")
                                 .accessibilityIdentifier("closestToLimit")
                         }
+                        if let share = model.budgetedSharePercent, share < 100 {
+                            Text("Your budgets cover \((Double(share) / 100).formatted(.percent.precision(.fractionLength(0)))) of this month's spending.")
+                                .accessibilityIdentifier("budgetedShare")
+                        }
                         if model.totalOverMinor > 0 {
                             Text("\(MoneyFormatting.string(minorUnits: model.totalOverMinor)) over across the budgets you've gone over.")
                                 .accessibilityIdentifier("budgetsTotalOver")

@@ -531,6 +531,41 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(page.daysSinceLastPayment, 6)
     }
 
+    func testCategoryAverageAndTopMerchantShareAndMerchantTimeOfDay() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var pret = [tx("p1", 400, date(3, 1, 8), .coffee), tx("p2", 400, date(3, 4, 9), .coffee), tx("p3", 400, date(2, 6, 10), .coffee)]
+        for index in pret.indices { pret[index].merchant = "Pret" }
+        try repository.apply(pret + [tx("costa", 400, date(3, 2, 15), .coffee)], refreshedAccountIDs: [])
+        let coffee = SpendingHistoryModel(scope: .category(.coffee), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertEqual(coffee.averagePurchaseThisMonthMinor, 400)
+        XCTAssertEqual(coffee.topMerchantSharePercent, 75, "£12 of £16 at Pret")
+        XCTAssertNil(coffee.usualTimeOfDay)
+        let page = SpendingHistoryModel(scope: .merchant("Pret"), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertEqual(page.usualTimeOfDay, .morning)
+        XCTAssertEqual(page.purchasesThisMonth, 2)
+        XCTAssertNil(page.topMerchantSharePercent)
+    }
+
+    func testRefundsTodayAndBudgetedShare() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var refund = tx("back", 700, date(3, 4, 10), .shopping)
+        refund.direction = .credit
+        try repository.apply([refund, tx("shop", 3_000, date(3, 4, 9), .shopping), tx("food", 1_000, date(3, 2), .groceries)],
+                             refreshedAccountIDs: [])
+        let sync = TransactionSyncService(bank: MockBankService(connected: false), repository: repository,
+                                          defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let today = TodayViewModel(repository: repository, bank: MockBankService(connected: false), sync: sync,
+                                   calendar: calendar, now: { self.date(3, 4, 18) })
+        today.reloadFromCache()
+        XCTAssertEqual(today.refundsToday, Refunds(count: 1, totalMinor: 700))
+
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        settings.categoryBudgets = [.groceries: 5_000]
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        model.reload()
+        XCTAssertEqual(model.budgetedSharePercent, 30, "£10 of £33 (shopping is £23 after the refund)")
+    }
+
     func testTodaysTopCategory() throws {
         let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
         try repository.apply([tx("coffee", 450, date(3, 4, 8), .coffee)], refreshedAccountIDs: [])
