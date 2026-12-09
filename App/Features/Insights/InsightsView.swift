@@ -30,7 +30,13 @@ struct InsightsView: View {
                         }
                         .accessibilityIdentifier("sincePayday")
                     } footer: {
-                        Text(paydayText(payday))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(paydayText(payday))
+                            if let next = model.nextPayday {
+                                Text("Next pay most likely around \(next.formatted(.dateTime.weekday(.wide).day().month(.wide))).")
+                                    .accessibilityIdentifier("nextPayday")
+                            }
+                        }
                     }
                 }
 
@@ -50,6 +56,10 @@ struct InsightsView: View {
                             if let noSpend = model.noSpendDays, noSpend.count > 0 {
                                 Text(noSpendText(noSpend))
                                     .accessibilityIdentifier("noSpendDays")
+                            }
+                            if model.longestNoSpendRun > 1 {
+                                Text("Longest run without spending: \(model.longestNoSpendRun) days.")
+                                    .accessibilityIdentifier("longestNoSpendRun")
                             }
                         }
                     }
@@ -112,9 +122,17 @@ struct InsightsView: View {
                             Text("Nothing spent yet: \(unused.map(\.category.displayName).formatted(.list(type: .and))).")
                                 .accessibilityIdentifier("unusedBudgets")
                         }
+                        if model.budgets.count > 1 {
+                            Text("\(model.budgetsUnder) of \(model.budgets.count) budgets still under their limit.")
+                                .accessibilityIdentifier("budgetsUnder")
+                        }
                         if !model.budgets.isEmpty && model.unbudgetedMinor > 0 {
                             Text("\(MoneyFormatting.string(minorUnits: model.unbudgetedMinor)) went to categories without a budget.")
                                 .accessibilityIdentifier("unbudgetedSpend")
+                            if let largest = model.largestUnbudgeted {
+                                Text("The most in \(largest.category.displayName) (\(MoneyFormatting.string(minorUnits: largest.amountMinor))).")
+                                    .accessibilityIdentifier("largestUnbudgeted")
+                            }
                         }
                     }
                 }
@@ -287,7 +305,13 @@ struct InsightsView: View {
                     } header: {
                         Text("Money in and out")
                     } footer: {
-                        Text("Money in is income into your connected accounts (not refunds or transfers between them).")
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let change = model.incomeChangeMinor {
+                                Text(incomeChangeText(change))
+                                    .accessibilityIdentifier("incomeChange")
+                            }
+                            Text("Money in is income into your connected accounts (not refunds or transfers between them).")
+                        }
                     }
                 }
 
@@ -374,6 +398,29 @@ struct InsightsView: View {
         return payday.days == 1
             ? String(localized: "\(income) came in today.")
             : String(localized: "\(income) came in on \(date): \(payday.days) days, today included.")
+    }
+
+    /// "£200 more income than the same days last month".
+    private func incomeChangeText(_ change: Int) -> String {
+        let amount = MoneyFormatting.string(minorUnits: abs(change))
+        switch (change > 0, model.isCurrentMonth) {
+        case (true, true): return String(localized: "\(amount) more income than the same days last month.")
+        case (false, true): return String(localized: "\(amount) less income than the same days last month.")
+        case (true, false): return String(localized: "\(amount) more income than the month before.")
+        case (false, false): return String(localized: "\(amount) less income than the month before.")
+        }
+    }
+
+    /// "42 purchases, 5 more than the same days last month".
+    private var purchaseCountText: String {
+        let count = model.purchaseCount == 1 ? String(localized: "1 purchase") : String(localized: "\(model.purchaseCount) purchases")
+        guard let change = model.purchaseCountChange else { return count }
+        switch (change > 0, model.isCurrentMonth) {
+        case (true, true): return String(localized: "\(count), \(change) more than the same days last month")
+        case (false, true): return String(localized: "\(count), \(-change) fewer than the same days last month")
+        case (true, false): return String(localized: "\(count), \(change) more than the month before")
+        case (false, false): return String(localized: "\(count), \(-change) fewer than the month before")
+        }
     }
 
     private func mostExpensiveDayText(_ day: DailySpend) -> String {
@@ -483,11 +530,25 @@ struct InsightsView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("monthPerDay")
             }
+            if model.purchaseCount > 0 {
+                Text(purchaseCountText)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("monthPurchases")
+            }
             if model.pendingMinor > 0 {
                 Text("Includes \(MoneyFormatting.string(minorUnits: model.pendingMinor)) still pending")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("monthPending")
+            }
+            if model.cash.count > 0 {
+                Text(model.cash.count == 1
+                     ? String(localized: "\(MoneyFormatting.string(minorUnits: model.cash.totalMinor)) taken out in cash")
+                     : String(localized: "\(MoneyFormatting.string(minorUnits: model.cash.totalMinor)) taken out in cash, \(model.cash.count) withdrawals"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("monthCash")
             }
         }
         .padding(.vertical, 6)

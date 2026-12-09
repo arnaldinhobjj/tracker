@@ -168,6 +168,19 @@ struct TodayView: View {
                     .lineLimit(1)
                     .accessibilityIdentifier("todayBiggest")
             }
+            if let top = model.topCategoryToday {
+                Text("Mostly \(top.category.displayName) (\(MoneyFormatting.string(minorUnits: top.amountMinor)))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("todayTopCategory")
+            }
+            if let first = model.firstPurchaseToday {
+                Text("First purchase at \(first.timestamp.formatted(date: .omitted, time: .shortened))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("todayFirstPurchase")
+            }
             if let comparison = comparisonText {
                 Text(comparison)
                     .font(.caption)

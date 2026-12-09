@@ -24,6 +24,9 @@ struct DailySummaryPlan: Equatable {
             if let biggest = biggestToday(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + biggest
             }
+            if let week = weekSoFar(snapshot: snapshot, now: now, calendar: calendar) {
+                body += " " + week
+            }
             if let budgets = budgetsLeftPerDay(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + budgets
             }
@@ -53,6 +56,14 @@ extension DailySummaryPlan {
         guard snapshot.transactionCount > 1, let days = snapshot.recentDays, calendar.isDate(days.day, inSameDayAs: now),
               let merchant = days.biggestTodayMerchant, let amount = days.biggestTodayMinor, amount > 0 else { return nil }
         return String(localized: "Biggest: \(merchant) (\(MoneyFormatting.string(minorUnits: amount, currencyCode: snapshot.currency))).")
+    }
+
+    /// "£85.00 so far this week." Nil on the week's first day (it would repeat today's total) or
+    /// without a week total worked out today.
+    static func weekSoFar(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
+        guard let days = snapshot.recentDays, calendar.isDate(days.day, inSameDayAs: now),
+              let week = days.thisWeekMinor, week > 0 else { return nil }
+        return String(localized: "\(MoneyFormatting.string(minorUnits: week, currencyCode: snapshot.currency)) so far this week.")
     }
 
     /// "£12.00 a day left in your budgets for the rest of the month." Counted from tomorrow (the

@@ -74,6 +74,29 @@ final class InsightsViewModel {
     private(set) var overAgain: [SpendCategory] = []
     /// The merchant paid most often in the month shown (at least twice).
     private(set) var mostFrequentMerchant: MerchantSpend?
+    /// Income and purchases over the comparison period.
+    private(set) var previousIncomeMinor = 0
+    private(set) var purchaseCount = 0
+    private(set) var previousPurchaseCount = 0
+    /// The month's cash withdrawals.
+    private(set) var cash = CashWithdrawals(count: 0, totalMinor: 0)
+    /// The longest run of no-spend days in the month shown (finished days since the first transaction).
+    private(set) var longestNoSpendRun = 0
+    /// This month's biggest category without a budget.
+    private(set) var largestUnbudgeted: CategorySpend?
+    /// When pay most likely comes in next, from the gaps between recent paydays (not tied to the
+    /// month shown).
+    private(set) var nextPayday: Date?
+
+    /// Yearly payments due in the next 30 days (not hidden), soonest first.
+    private(set) var yearlyRenewalsSoon: [RecurringPayment] = []
+
+    /// A yearly payment due soon was last paid about a year ago and before that about two: the
+    /// usual 400 days of history can't see both.
+    static let yearlyRenewalHistoryDays = 760
+
+    /// Long enough to see four monthly paydays.
+    static let paydayHistoryDays = 130
 
     static let newMerchantHistoryDays = 400
 
@@ -128,6 +151,10 @@ final class InsightsViewModel {
         noSpendDays = repository.earliestTransactionDate().flatMap {
             SpendingInsights.noSpendDays(daily, since: $0, before: isCurrentMonth ? now() : nil, calendar: calendar)
         }
+        longestNoSpendRun = repository.earliestTransactionDate().map {
+            SpendingInsights.longestNoSpendRun(daily, since: $0, before: isCurrentMonth ? now() : nil, calendar: calendar)
+        } ?? 0
+        cash = SpendingInsights.cashWithdrawals(transactions)
 
         let previous = SpendingInsights.previousMonth(before: month, calendar: calendar)
         let previousTransactions = repository.transactions(from: previous.start, to: previous.end)
@@ -161,6 +188,9 @@ final class InsightsViewModel {
         refunds = SpendingInsights.refunds(transactions)
         paymentStats = SpendingCalculator.paymentStats(transactions)
         previousPaymentStats = SpendingCalculator.paymentStats(comparison)
+        previousIncomeMinor = SpendingInsights.moneyInAndOut(comparison).inMinor
+        purchaseCount = SpendingInsights.purchaseCount(transactions)
+        previousPurchaseCount = SpendingInsights.purchaseCount(comparison)
         if let historyStart = calendar.date(byAdding: .day, value: -Self.newMerchantHistoryDays, to: month.start) {
             newMerchants = SpendingInsights.newMerchants(transactions, earlier: repository.transactions(from: historyStart, to: month.start),
                                                          hasEarlierHistory: earliest.map { $0 < month.start } ?? false)
@@ -174,12 +204,19 @@ final class InsightsViewModel {
         } else {
             sincePayday = nil
         }
+        if let historyStart = calendar.date(byAdding: .day, value: -Self.paydayHistoryDays, to: calendar.startOfDay(for: current)) {
+            nextPayday = SpendingInsights.nextPayday(repository.transactions(from: historyStart, to: current.addingTimeInterval(1)),
+                                                     now: current, calendar: calendar)
+        } else {
+            nextPayday = nil
+        }
 
         projectedTotalMinor = isCurrentMonth
             ? SpendingInsights.projectedMonthEndMinor(spentMinor: totalMinor, month: month, now: now()) : nil
 
         budgets = BudgetCalculator.statuses(budgets: settings.categoryBudgets, spending: byCategory)
         unbudgetedMinor = BudgetCalculator.unbudgetedSpendMinor(budgets: settings.categoryBudgets, spending: byCategory)
+        largestUnbudgeted = BudgetCalculator.largestUnbudgeted(budgets: settings.categoryBudgets, spending: byCategory)
         overAgain = BudgetCalculator.overAgain(budgets, lastMonth: SpendingInsights.byCategory(previousTransactions))
         averagePerDayMinor = hasTransactions
             ? SpendingInsights.averagePerDayMinor(totalMinor: totalMinor, month: month, now: now(), calendar: calendar) : nil
@@ -205,6 +242,12 @@ final class InsightsViewModel {
                                                     now: now(), calendar: calendar)
         recurring = found.filter { !settings.hiddenRegularPayments.contains($0.id) }
         hiddenRecurring = found.filter { settings.hiddenRegularPayments.contains($0.id) }
+
+        let renewalStart = calendar.date(byAdding: .day, value: -Self.yearlyRenewalHistoryDays, to: now()) ?? now()
+        let yearly = RecurringPaymentDetector.detect(in: repository.transactions(from: renewalStart, to: now().addingTimeInterval(86_400)),
+                                                     now: now(), calendar: calendar)
+            .filter { !settings.hiddenRegularPayments.contains($0.id) }
+        yearlyRenewalsSoon = RecurringPaymentDetector.yearlyRenewals(yearly, now: now(), calendar: calendar)
     }
 
     /// How much more (positive) or less a category is than over the comparison period. Nil when
@@ -309,6 +352,23 @@ final class InsightsViewModel {
         guard isCurrentMonth else { return nil }
         return BudgetCalculator.projectedAgainstBudgetsMinor(budgets, month: month, now: now())
     }
+
+    /// Money in against the comparison period (positive when more). Nil without income then, or
+    /// within £1.
+    var incomeChangeMinor: Int? {
+        SpendingInsights.changeMinor(current: moneyInAndOut.inMinor, previous: previousIncomeMinor)
+    }
+
+    /// Purchases against the comparison period. Nil without any then, or the same number.
+    var purchaseCountChange: Int? {
+        SpendingInsights.changeMinor(current: purchaseCount, previous: previousPurchaseCount, minimum: 1)
+    }
+
+    /// Budgets not over their limit.
+    var budgetsUnder: Int { BudgetCalculator.underCount(budgets) }
+
+    /// The regular payment that costs the most a year.
+    var mostExpensiveRecurring: RecurringPayment? { RecurringPaymentDetector.mostExpensive(recurring) }
 
     /// Regular payments later than their schedule allows: they may have been cancelled.
     var recurringMayHaveStopped: [RecurringPayment] {

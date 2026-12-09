@@ -25,6 +25,15 @@ struct RecurringPaymentsView: View {
                     .accessibilityIdentifier("recurringYearlyTotal")
                 LabeledContent("Per day, about", value: MoneyFormatting.string(minorUnits: RecurringPaymentDetector.dailyCostMinor(model.recurring)))
                     .accessibilityIdentifier("recurringDailyCost")
+                if let top = model.mostExpensiveRecurring {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: top.yearlyCostMinor)).monospacedDigit()
+                    } label: {
+                        Text("Costs the most")
+                        Text(String(localized: "\(top.merchant), a year"))
+                    }
+                    .accessibilityIdentifier("recurringMostExpensive")
+                }
                 let stillToCome = model.recurringStillToCome
                 if !stillToCome.isEmpty {
                     LabeledContent("Still to come this month",
@@ -51,6 +60,25 @@ struct RecurringPaymentsView: View {
                             Label(spend.category.displayName, systemImage: spend.category.symbolName)
                         }
                     }
+                }
+            }
+
+            let renewals = model.yearlyRenewalsSoon
+            if !renewals.isEmpty {
+                Section {
+                    ForEach(renewals) { payment in
+                        LabeledContent {
+                            Text(MoneyFormatting.string(minorUnits: payment.amountMinor)).monospacedDigit()
+                        } label: {
+                            Text(payment.merchant)
+                            Text(payment.nextExpected.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        }
+                        .accessibilityIdentifier("yearlyRenewal")
+                    }
+                } header: {
+                    Text("Yearly renewals in the next 30 days")
+                } footer: {
+                    Text("Check you still want them before they renew.")
                 }
             }
 
