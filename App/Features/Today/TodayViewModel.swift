@@ -15,6 +15,9 @@ final class TodayViewModel {
     /// The same day last week, up to this time of day.
     private(set) var sameTimeLastWeekMinor: Int?
 
+    /// This week so far (today included); nil on the week's first day, when it's just today.
+    private(set) var weekSoFarMinor: Int?
+
     /// Yesterday's spending; nil when DayLedger's history starts after yesterday began.
     private(set) var yesterdayMinor: Int?
 
@@ -110,6 +113,12 @@ final class TodayViewModel {
                                                               on: yesterday, calendar: calendar)
         } else {
             yesterdayMinor = nil
+        }
+        if let week = calendar.dateInterval(of: .weekOfYear, for: current), week.start < calendar.startOfDay(for: current) {
+            weekSoFarMinor = SpendingInsights.weekToDateMinor(repository.transactions(from: week.start, to: current.addingTimeInterval(1)),
+                                                              now: current, calendar: calendar)
+        } else {
+            weekSoFarMinor = nil
         }
         budgetSummary = monthBudgetSummary()
         budgetPerDayMinor = budgetSummary.flatMap {

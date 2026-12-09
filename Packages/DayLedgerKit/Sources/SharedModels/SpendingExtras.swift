@@ -115,11 +115,14 @@ extension WidgetSnapshot {
         public var yesterdayMinor: Int?
         /// Average day over the last 30 days DayLedger has.
         public var typicalDayMinor: Int?
+        /// This week so far, today included. Missing in snapshots written by earlier versions.
+        public var thisWeekMinor: Int?
 
-        public init(day: Date, yesterdayMinor: Int?, typicalDayMinor: Int?) {
+        public init(day: Date, yesterdayMinor: Int?, typicalDayMinor: Int?, thisWeekMinor: Int? = nil) {
             self.day = day
             self.yesterdayMinor = yesterdayMinor
             self.typicalDayMinor = typicalDayMinor
+            self.thisWeekMinor = thisWeekMinor
         }
     }
 }

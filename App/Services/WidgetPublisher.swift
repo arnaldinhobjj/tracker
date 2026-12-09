@@ -56,7 +56,10 @@ final class WidgetPublisher {
                                                               days: TodayViewModel.typicalDayDays, before: now,
                                                               since: earliest, calendar: calendar)
         }
-        return WidgetSnapshot.RecentDays(day: today, yesterdayMinor: yesterdayMinor, typicalDayMinor: typical)
+        let weekStart = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? today
+        let thisWeek = SpendingInsights.weekToDateMinor(repository.transactions(from: weekStart, to: now.addingTimeInterval(1)),
+                                                        now: now, calendar: calendar)
+        return WidgetSnapshot.RecentDays(day: today, yesterdayMinor: yesterdayMinor, typicalDayMinor: typical, thisWeekMinor: thisWeek)
     }
 
     /// This month's spending so far, for Siri's "spent this month".

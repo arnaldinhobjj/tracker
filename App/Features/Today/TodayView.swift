@@ -149,6 +149,12 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayYesterday")
             }
+            if let week = model.weekSoFarMinor {
+                Text("This week \(MoneyFormatting.string(minorUnits: max(0, week)))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("todayWeek")
+            }
             if let biggest = model.biggestPurchaseToday {
                 Text("Biggest: \(biggest.merchant) (\(MoneyFormatting.string(minorUnits: biggest.amountMinor)))")
                     .font(.caption)

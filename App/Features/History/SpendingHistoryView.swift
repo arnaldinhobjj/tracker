@@ -46,6 +46,11 @@ final class SpendingHistoryModel {
     private(set) var firstPayment: Date?
     /// For a merchant: average days between payments over the 12 months.
     private(set) var daysBetweenPayments: Int?
+    /// For a merchant: this calendar year so far, and last year to the same day.
+    private(set) var yearSoFar: YearSoFar?
+    /// For a category: the same days of the same month last year (nil when DayLedger's history
+    /// doesn't cover that month).
+    private(set) var sameMonthLastYearMinor: Int?
     /// For a category: how many different merchants were paid in the 12 months.
     private(set) var merchantCount: Int?
 
@@ -92,12 +97,29 @@ final class SpendingHistoryModel {
         case .merchant(let merchant):
             transactions = repository.transactions(merchant: merchant, since: intervals[0].start)
             firstKnown = transactions.map(\.timestamp).min()
-            firstPayment = repository.transactions(merchant: merchant, since: .distantPast)
-                .filter(SpendingCalculator.isSpend).map(\.timestamp).min()
+            let allTime = repository.transactions(merchant: merchant, since: .distantPast)
+            firstPayment = allTime.filter(SpendingCalculator.isSpend).map(\.timestamp).min()
+            let thisYearStart = calendar.dateInterval(of: .year, for: now())?.start ?? current.start
+            let lastYearStart = calendar.date(byAdding: .year, value: -1, to: thisYearStart) ?? thisYearStart
+            yearSoFar = SpendingInsights.yearSoFar(thisYear: allTime.filter { $0.timestamp >= thisYearStart },
+                                                   lastYear: allTime.filter { $0.timestamp >= lastYearStart && $0.timestamp < thisYearStart },
+                                                   hasDataFromLastYear: repository.earliestTransactionDate().map { $0 < thisYearStart } ?? false,
+                                                   now: now(), calendar: calendar)
+            sameMonthLastYearMinor = nil
         case .category(let category):
             let all = repository.transactions(from: intervals[0].start, to: current.end)
             transactions = all.filter { $0.category == category }
             firstKnown = repository.earliestTransactionDate()
+            yearSoFar = nil
+            let daysSoFar = (calendar.dateComponents([.day], from: current.start, to: calendar.startOfDay(for: now())).day ?? 0) + 1
+            if let start = calendar.date(byAdding: .year, value: -1, to: current.start) {
+                let lastYear = SpendingInsights.month(containing: start, calendar: calendar)
+                sameMonthLastYearMinor = SpendingInsights.sameMonthLastYearMinor(
+                    repository.transactions(from: lastYear.start, to: lastYear.end).filter { $0.category == category },
+                    month: current, firstDays: daysSoFar, earliest: firstKnown, calendar: calendar)
+            } else {
+                sameMonthLastYearMinor = nil
+            }
             let allNet = SpendingCalculator.netSpendMinor(all)
             let categoryNet = SpendingCalculator.netSpendMinor(transactions)
             shareOfAllSpending = allNet > 0 && categoryNet > 0 ? Double(categoryNet) / Double(allNet) : nil
@@ -160,6 +182,23 @@ struct SpendingHistoryView: View {
                     Text(MoneyFormatting.string(minorUnits: model.thisMonthMinor)).monospacedDigit()
                 }
                 .accessibilityIdentifier("merchantThisMonth")
+                if let lastYear = model.sameMonthLastYearMinor {
+                    LabeledContent("Same days last year") {
+                        Text(MoneyFormatting.string(minorUnits: max(0, lastYear))).monospacedDigit()
+                    }
+                    .accessibilityIdentifier("categorySameMonthLastYear")
+                }
+                if let year = model.yearSoFar {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: max(0, year.totalMinor))).monospacedDigit()
+                    } label: {
+                        Text("This year")
+                        if let lastYear = year.lastYearSameStretchMinor {
+                            Text("\(MoneyFormatting.string(minorUnits: max(0, lastYear))) last year by now")
+                        }
+                    }
+                    .accessibilityIdentifier("merchantYearSoFar")
+                }
                 LabeledContent("Last 12 months") {
                     Text(MoneyFormatting.string(minorUnits: model.last12MonthsMinor)).monospacedDigit()
                 }

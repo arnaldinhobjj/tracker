@@ -68,7 +68,8 @@ struct RecurringPaymentsView: View {
                 } header: {
                     Text("May have stopped")
                 } footer: {
-                    Text("Later than usual. If you've cancelled one, hide it so it isn't counted in the totals.")
+                    Text("Later than usual. Together they cost \(MoneyFormatting.string(minorUnits: model.mayHaveStoppedYearlyMinor)) a year. If you've cancelled one, hide it so it isn't counted in the totals.")
+                        .accessibilityIdentifier("mayHaveStoppedYearly")
                 }
             }
 

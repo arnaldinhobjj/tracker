@@ -68,6 +68,8 @@ final class InsightsViewModel {
     private(set) var sameMonthLastYearMinor: Int?
     /// The month's payments the bank still shows as pending.
     private(set) var pendingMinor = 0
+    /// The merchant paid most often in the month shown (at least twice).
+    private(set) var mostFrequentMerchant: MerchantSpend?
 
     static let newMerchantHistoryDays = 400
 
@@ -114,6 +116,7 @@ final class InsightsViewModel {
         totalMinor = SpendingCalculator.netSpendMinor(transactions)
         byCategory = SpendingInsights.byCategory(transactions)
         topMerchants = SpendingInsights.topMerchants(transactions)
+        mostFrequentMerchant = SpendingInsights.mostFrequentMerchant(transactions)
         biggestPurchases = SpendingInsights.biggestPurchases(transactions)
         moneyInAndOut = SpendingInsights.moneyInAndOut(transactions)
         daily = SpendingInsights.daily(transactions, in: month, now: now(), calendar: calendar)
@@ -304,6 +307,22 @@ final class InsightsViewModel {
     /// Regular payments later than their schedule allows: they may have been cancelled.
     var recurringMayHaveStopped: [RecurringPayment] {
         RecurringPaymentDetector.mayHaveStopped(recurring, now: now(), calendar: calendar)
+    }
+
+    /// The category up most against the comparison period.
+    var biggestCategoryRise: CategoryChange? {
+        SpendingInsights.biggestCategoryRise(current: byCategory, previous: previousByCategory)
+    }
+
+    /// This month's budgets with nothing spent yet (only for the current month: a past month's
+    /// unused budget isn't something to act on).
+    var unusedBudgets: [BudgetStatus] {
+        isCurrentMonth ? BudgetCalculator.unused(budgets) : []
+    }
+
+    /// What the regular payments that may have stopped cost a year.
+    var mayHaveStoppedYearlyMinor: Int {
+        RecurringPaymentDetector.yearlyTotalMinor(recurringMayHaveStopped)
     }
 
     /// Change from the comparison period, as a fraction (0.1 is 10% more). Nil when last month
