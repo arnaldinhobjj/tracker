@@ -125,12 +125,17 @@ extension WidgetSnapshot {
         /// written by earlier versions.
         public var topCategory: String?
         public var topCategoryMinor: Int?
+        /// Spending per category (`SpendCategory` raw value). Missing in snapshots written by
+        /// earlier versions.
+        public var byCategory: [String: Int]?
 
-        public init(month: Date, spentMinor: Int, topCategory: String? = nil, topCategoryMinor: Int? = nil) {
+        public init(month: Date, spentMinor: Int, topCategory: String? = nil, topCategoryMinor: Int? = nil,
+                    byCategory: [String: Int]? = nil) {
             self.month = month
             self.spentMinor = spentMinor
             self.topCategory = topCategory
             self.topCategoryMinor = topCategoryMinor
+            self.byCategory = byCategory
         }
     }
 }

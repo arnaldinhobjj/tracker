@@ -11,6 +11,15 @@ struct RecurringPaymentsView: View {
     var body: some View {
         List {
             Section {
+                if let next = RecurringPaymentDetector.next(model.recurring, now: Date()) {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: next.amountMinor)).monospacedDigit()
+                    } label: {
+                        Text("Next: \(next.merchant)")
+                        Text(next.nextExpected.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                    }
+                    .accessibilityIdentifier("recurringNext")
+                }
                 LabeledContent("Per month, about", value: MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor))
                 LabeledContent("Per year", value: MoneyFormatting.string(minorUnits: model.recurringYearlyTotalMinor))
                     .accessibilityIdentifier("recurringYearlyTotal")

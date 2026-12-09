@@ -201,6 +201,16 @@ struct TransactionDetailView: View {
         if let previous = history.previousPayment {
             parts.append(String(localized: "last before this on \(previous.formatted(date: .long, time: .omitted))"))
         }
+        if SpendingCalculator.isSpend(model.transaction),
+           let change = history.changeFromPreviousMinor(model.transaction.amountMinor) {
+            if change == 0 {
+                parts.append(String(localized: "the same as last time"))
+            } else {
+                let amount = MoneyFormatting.string(minorUnits: abs(change))
+                parts.append(change > 0 ? String(localized: "\(amount) more than last time")
+                                        : String(localized: "\(amount) less than last time"))
+            }
+        }
         return parts.joined(separator: " · ")
     }
 

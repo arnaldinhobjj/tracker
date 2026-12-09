@@ -242,6 +242,18 @@ final class InsightsViewModel {
         RecurringPaymentDetector.monthlyTotalMinor(recurring)
     }
 
+    /// Regular payments as a share of the usual month's spending (the six-month average); nil
+    /// without an average.
+    var recurringShareOfSpending: Double? {
+        guard let average = trendAverageMinor, average > 0, recurringMonthlyTotalMinor > 0 else { return nil }
+        return min(1, Double(recurringMonthlyTotalMinor) / Double(average))
+    }
+
+    /// The highest and lowest finished month of the six shown.
+    var trendRange: MonthRange? {
+        SpendingInsights.monthRange(trend, excluding: isCurrentMonth ? month.start : nil)
+    }
+
     /// Each category's average spending over the last three full months, rounded up to £5: a
     /// starting point for budgets, worked out on this iPhone.
     func averageBudgets() -> [SpendCategory: Int] {

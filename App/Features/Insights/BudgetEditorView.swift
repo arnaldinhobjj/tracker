@@ -64,7 +64,19 @@ struct BudgetEditorView: View {
                         row(for: category)
                     }
                 } footer: {
-                    Text("Budgets reset at the start of each month and are kept on this iPhone.")
+                    VStack(alignment: .leading, spacing: 4) {
+                        let total = Self.totalMinor(texts)
+                        if total > 0 {
+                            if let usual = model.trendAverageMinor, usual > 0 {
+                                Text("These add up to \(MoneyFormatting.string(minorUnits: total)) a month. You usually spend about \(MoneyFormatting.string(minorUnits: usual)) a month in all.")
+                                    .accessibilityIdentifier("budgetsTotal")
+                            } else {
+                                Text("These add up to \(MoneyFormatting.string(minorUnits: total)) a month.")
+                                    .accessibilityIdentifier("budgetsTotal")
+                            }
+                        }
+                        Text("Budgets reset at the start of each month and are kept on this iPhone.")
+                    }
                 }
             }
             .alert(item: Binding(get: { assistant?.error }, set: { assistant?.error = $0 })) { error in
@@ -162,6 +174,11 @@ struct BudgetEditorView: View {
         }
         model.setBudgets(budgets)
         dismiss()
+    }
+
+    /// What the typed budgets add up to (blank and invalid fields count as nothing).
+    static func totalMinor(_ texts: [SpendCategory: String]) -> Int {
+        texts.values.compactMap { BudgetCalculator.minorUnits(fromTyped: $0) }.filter { $0 > 0 }.reduce(0, +)
     }
 
     /// 15000 -> "150", 1250 -> "12.50".
