@@ -87,6 +87,10 @@ struct InsightsView: View {
                                 Text(trendRangeText(range))
                                     .accessibilityIdentifier("trendRange")
                             }
+                            if model.risingMonths >= 2 {
+                                Text("Up \(model.risingMonths) months in a row.")
+                                    .accessibilityIdentifier("risingMonths")
+                            }
                         }
                     }
                 }
@@ -125,6 +129,10 @@ struct InsightsView: View {
                         if model.isCurrentMonth, let closest = model.closestToLimit, closest.level == .nearLimit {
                             Text("Closest to its limit: \(closest.category.displayName) (\(closest.fraction.formatted(.percent.precision(.fractionLength(0)))) used).")
                                 .accessibilityIdentifier("closestToLimit")
+                        }
+                        if model.totalOverMinor > 0 {
+                            Text("\(MoneyFormatting.string(minorUnits: model.totalOverMinor)) over across the budgets you've gone over.")
+                                .accessibilityIdentifier("budgetsTotalOver")
                         }
                         if model.budgets.count > 1 {
                             Text("\(model.budgetsUnder) of \(model.budgets.count) budgets still under their limit.")
@@ -182,11 +190,20 @@ struct InsightsView: View {
                 } header: {
                     Text("By category")
                 } footer: {
-                    if let rise = model.biggestCategoryRise {
-                        Text(model.isCurrentMonth
-                             ? String(localized: "Up most: \(rise.category.displayName), \(MoneyFormatting.string(minorUnits: rise.changeMinor)) more than the same days last month.")
-                             : String(localized: "Up most: \(rise.category.displayName), \(MoneyFormatting.string(minorUnits: rise.changeMinor)) more than the month before."))
-                            .accessibilityIdentifier("biggestCategoryRise")
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let rise = model.biggestCategoryRise {
+                            Text(model.isCurrentMonth
+                                 ? String(localized: "Up most: \(rise.category.displayName), \(MoneyFormatting.string(minorUnits: rise.changeMinor)) more than the same days last month.")
+                                 : String(localized: "Up most: \(rise.category.displayName), \(MoneyFormatting.string(minorUnits: rise.changeMinor)) more than the month before."))
+                                .accessibilityIdentifier("biggestCategoryRise")
+                        }
+                        let quiet = model.quietCategories
+                        if !quiet.isEmpty {
+                            Text(model.isCurrentMonth
+                                 ? String(localized: "Nothing yet on \(quiet.map(\.displayName).formatted(.list(type: .and))), unlike the same days last month.")
+                                 : String(localized: "Nothing on \(quiet.map(\.displayName).formatted(.list(type: .and))), unlike the month before."))
+                                .accessibilityIdentifier("quietCategories")
+                        }
                     }
                 }
 
@@ -210,9 +227,15 @@ struct InsightsView: View {
                     } header: {
                         Text("Top merchants")
                     } footer: {
-                        if let frequent = model.mostFrequentMerchant {
-                            Text("Paid most often: \(frequent.merchant), \(frequent.paymentCount) times.")
-                                .accessibilityIdentifier("mostFrequentMerchant")
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let share = model.topMerchantSharePercent, let top = model.topMerchants.first {
+                                Text("\(top.merchant) was \((Double(share) / 100).formatted(.percent.precision(.fractionLength(0)))) of the month's spending.")
+                                    .accessibilityIdentifier("topMerchantShare")
+                            }
+                            if let frequent = model.mostFrequentMerchant {
+                                Text("Paid most often: \(frequent.merchant), \(frequent.paymentCount) times.")
+                                    .accessibilityIdentifier("mostFrequentMerchant")
+                            }
                         }
                     }
                 }

@@ -30,6 +30,9 @@ struct DailySummaryPlan: Equatable {
             if let week = weekSoFar(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + week
             }
+            if let month = monthSoFar(snapshot: snapshot, now: now, calendar: calendar) {
+                body += " " + month
+            }
             if let budgets = budgetsLeftPerDay(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + budgets
             }
@@ -67,6 +70,14 @@ extension DailySummaryPlan {
         guard let days = snapshot.recentDays, calendar.isDate(days.day, inSameDayAs: now),
               let yesterday = days.yesterdayMinor else { return nil }
         return String(localized: "Yesterday: \(MoneyFormatting.string(minorUnits: max(0, yesterday), currencyCode: snapshot.currency)).")
+    }
+
+    /// "£420.00 so far this month." Nil without this month's total (an older snapshot, or one
+    /// from last month) or on the month's first day (it would repeat today's total).
+    static func monthSoFar(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
+        guard let total = snapshot.monthTotal, calendar.isDate(total.month, equalTo: now, toGranularity: .month),
+              calendar.component(.day, from: now) > 1, total.spentMinor > 0 else { return nil }
+        return String(localized: "\(MoneyFormatting.string(minorUnits: total.spentMinor, currencyCode: snapshot.currency)) so far this month.")
     }
 
     /// "£85.00 so far this week." Nil on the week's first day (it would repeat today's total) or

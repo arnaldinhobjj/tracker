@@ -68,6 +68,17 @@ struct RecurringPaymentsView: View {
                         .foregroundStyle(.orange)
                         .accessibilityIdentifier("recurringPriceRises")
                 }
+                let cuts = RecurringPaymentDetector.priceCuts(model.recurring)
+                if !cuts.isEmpty {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: RecurringPaymentDetector.yearlyPriceCutMinor(cuts)))
+                    } label: {
+                        Text("Price cuts save a year")
+                        Text(cuts.map(\.merchant).formatted(.list(type: .and)))
+                    }
+                    .foregroundStyle(.green)
+                    .accessibilityIdentifier("recurringPriceCuts")
+                }
             } footer: {
                 Text("Worked out on this iPhone from payments to the same merchant, of about the same amount, at a regular interval.")
             }

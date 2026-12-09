@@ -376,6 +376,25 @@ final class InsightsViewModel {
         SpendingInsights.changeMinor(current: purchaseCount, previous: previousPurchaseCount, minimum: 1)
     }
 
+    /// The top merchant's share of the month's spending, as a whole percentage.
+    var topMerchantSharePercent: Int? {
+        guard topMerchants.count > 1, let top = topMerchants.first else { return nil }
+        return SpendingInsights.sharePercent(top.amountMinor, of: totalMinor)
+    }
+
+    /// Categories with spending over the comparison period and none in the month shown.
+    var quietCategories: [SpendCategory] {
+        SpendingInsights.quietCategories(current: byCategory, previous: previousByCategory)
+    }
+
+    /// Finished months in a row, up to the latest, with more spending than the one before.
+    var risingMonths: Int {
+        SpendingInsights.risingMonths(isCurrentMonth ? Array(trend.dropLast()) : trend)
+    }
+
+    /// How far over their limits over-budget categories are, together.
+    var totalOverMinor: Int { BudgetCalculator.totalOverMinor(budgets) }
+
     /// The budget nearest its limit without being over.
     var closestToLimit: BudgetStatus? { BudgetCalculator.closestToLimit(budgets) }
 

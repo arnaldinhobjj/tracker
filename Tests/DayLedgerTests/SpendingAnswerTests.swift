@@ -98,6 +98,17 @@ final class DailySummaryTests: XCTestCase {
         XCTAssertNil(DailySummaryPlan.yesterdayTotal(snapshot: withYesterday, now: morning, calendar: calendar), "History starts today")
     }
 
+    func testTheSummaryGivesTheMonthSoFar() throws {
+        let morning = date(3, 9)
+        var withMonth = snapshot(at: morning)
+        withMonth.monthTotal = WidgetSnapshot.MonthTotal(month: calendar.startOfDay(for: date(1, 0)), spentMinor: 42_000)
+        let plan = try XCTUnwrap(DailySummaryPlan.make(snapshot: withMonth, now: morning, minutesAfterMidnight: 20 * 60, calendar: calendar))
+        XCTAssertTrue(plan.body.hasSuffix("£420.00 so far this month."), plan.body)
+        XCTAssertNil(DailySummaryPlan.monthSoFar(snapshot: withMonth, now: date(1, 9), calendar: calendar), "The month's first day")
+        withMonth.monthTotal?.month = calendar.date(byAdding: .month, value: -1, to: calendar.startOfDay(for: date(1, 0)))!
+        XCTAssertNil(DailySummaryPlan.monthSoFar(snapshot: withMonth, now: morning, calendar: calendar), "Last month's total")
+    }
+
     func testTheSummaryGivesTheWeekSoFar() throws {
         let morning = date(3, 9)
         var withWeek = snapshot(at: morning)
@@ -430,7 +441,7 @@ final class WeeklySummaryTests: XCTestCase {
     func testComparisons() {
         let monday = date(7, 1, 12)
         XCTAssertEqual(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)], lastWeek: []),
-                       "You spent £10.00 this week. Most on \(SpendCategory.coffee.displayName) (£10.00). 1 purchase.")
+                       "You spent £10.00 this week. Most on \(SpendCategory.coffee.displayName) (£10.00). About £1.43 a day. 1 purchase.")
         XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_500, .coffee, monday)],
                                              lastWeek: [spend("b", 1_000, .coffee, monday)]).contains("£5.00 more than last week"))
         XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)],
@@ -448,6 +459,12 @@ final class WeeklySummaryTests: XCTestCase {
         XCTAssertTrue(body.contains("\(SpendCategory.shopping.displayName) up £25.00 on last week."), body)
         XCTAssertFalse(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)], lastWeek: [spend("b", 950, .coffee, monday)])
             .contains("on last week."), "Under £1")
+    }
+
+    func testAboutADay() {
+        let monday = date(7, 1, 12)
+        XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [spend("a", 7_000, .coffee, monday)], lastWeek: []).contains("About £10.00 a day."))
+        XCTAssertFalse(WeeklySummaryPlan.body(thisWeek: [], lastWeek: []).contains("a day."), "Nothing spent")
     }
 
     func testWeekendSpending() {

@@ -67,6 +67,8 @@ final class SpendingHistoryModel {
     private(set) var purchasesThisMonth: Int?
     /// For a merchant: its first payment DayLedger has against the latest, when they differ.
     private(set) var firstAndLatest: FirstAndLatestPayment?
+    /// For a merchant: days since its latest payment.
+    private(set) var daysSinceLastPayment: Int?
 
     struct CategoryShare: Equatable {
         var category: SpendCategory
@@ -119,6 +121,8 @@ final class SpendingHistoryModel {
             let allTime = repository.transactions(merchant: merchant, since: .distantPast)
             firstPayment = allTime.filter(SpendingCalculator.isSpend).map(\.timestamp).min()
             firstAndLatest = SpendingInsights.firstAndLatestPayment(allTime)
+            daysSinceLastPayment = allTime.filter(SpendingCalculator.isSpend).map(\.timestamp).max()
+                .map { SpendingInsights.daysSince($0, now: now(), calendar: calendar) }
             purchasesThisMonth = nil
             let thisYearStart = calendar.dateInterval(of: .year, for: now())?.start ?? current.start
             let lastYearStart = calendar.date(byAdding: .year, value: -1, to: thisYearStart) ?? thisYearStart
@@ -133,6 +137,7 @@ final class SpendingHistoryModel {
             firstKnown = repository.earliestTransactionDate()
             yearSoFar = nil
             firstAndLatest = nil
+            daysSinceLastPayment = nil
             purchasesThisMonth = SpendingInsights.purchaseCount(transactions.filter { $0.timestamp >= current.start && $0.timestamp < current.end })
             let daysSoFar = (calendar.dateComponents([.day], from: current.start, to: calendar.startOfDay(for: now())).day ?? 0) + 1
             if let start = calendar.date(byAdding: .year, value: -1, to: current.start) {
@@ -170,7 +175,7 @@ final class SpendingHistoryModel {
             biggestPurchase = nil
         } else {
             daysBetweenPayments = nil
-            usualWeekday = nil
+            usualWeekday = SpendingInsights.usualWeekday(transactions, calendar: calendar)
             biggestPurchase = SpendingInsights.biggestPurchases(transactions, limit: 1).first
         }
 
@@ -298,6 +303,11 @@ struct SpendingHistoryView: View {
                 if let weekday = model.usualWeekday {
                     LabeledContent("Usually on", value: model.weekdayName(weekday))
                         .accessibilityIdentifier("merchantUsualWeekday")
+                }
+                if let days = model.daysSinceLastPayment {
+                    LabeledContent("Last paid", value: days == 0 ? String(localized: "today")
+                                   : days == 1 ? String(localized: "yesterday") : String(localized: "\(days) days ago"))
+                        .accessibilityIdentifier("merchantLastPaid")
                 }
                 if let biggest = model.biggestPurchase {
                     LabeledContent {
