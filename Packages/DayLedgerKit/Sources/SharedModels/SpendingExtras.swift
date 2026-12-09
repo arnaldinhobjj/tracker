@@ -117,12 +117,18 @@ extension WidgetSnapshot {
         public var typicalDayMinor: Int?
         /// This week so far, today included. Missing in snapshots written by earlier versions.
         public var thisWeekMinor: Int?
+        /// Today's largest single purchase. Missing in snapshots written by earlier versions.
+        public var biggestTodayMerchant: String?
+        public var biggestTodayMinor: Int?
 
-        public init(day: Date, yesterdayMinor: Int?, typicalDayMinor: Int?, thisWeekMinor: Int? = nil) {
+        public init(day: Date, yesterdayMinor: Int?, typicalDayMinor: Int?, thisWeekMinor: Int? = nil,
+                    biggestTodayMerchant: String? = nil, biggestTodayMinor: Int? = nil) {
             self.day = day
             self.yesterdayMinor = yesterdayMinor
             self.typicalDayMinor = typicalDayMinor
             self.thisWeekMinor = thisWeekMinor
+            self.biggestTodayMerchant = biggestTodayMerchant
+            self.biggestTodayMinor = biggestTodayMinor
         }
     }
 }

@@ -72,6 +72,19 @@ final class DailySummaryTests: XCTestCase {
         XCTAssertNil(DailySummaryPlan.make(snapshot: snapshot(at: morning, connected: false), now: morning, minutesAfterMidnight: 1_200, calendar: calendar))
     }
 
+    func testTheSummaryNamesTodaysBiggestPurchase() throws {
+        let morning = date(3, 9)
+        var withBiggest = snapshot(at: morning)
+        withBiggest.recentDays = WidgetSnapshot.RecentDays(day: calendar.startOfDay(for: morning), yesterdayMinor: nil, typicalDayMinor: nil,
+                                                           biggestTodayMerchant: "Currys", biggestTodayMinor: 600)
+        let plan = try XCTUnwrap(DailySummaryPlan.make(snapshot: withBiggest, now: morning, minutesAfterMidnight: 20 * 60, calendar: calendar))
+        XCTAssertTrue(plan.body.hasSuffix("Biggest: Currys (£6.00)."), plan.body)
+        withBiggest.transactionCount = 1
+        XCTAssertNil(DailySummaryPlan.biggestToday(snapshot: withBiggest, now: morning, calendar: calendar), "One purchase is its own biggest")
+        withBiggest.transactionCount = 2
+        XCTAssertNil(DailySummaryPlan.biggestToday(snapshot: withBiggest, now: date(4, 9), calendar: calendar), "Worked out yesterday")
+    }
+
     func testTheSummaryGivesWhatsLeftInBudgetsPerDay() throws {
         let morning = date(21, 9)
         var withBudgets = snapshot(at: morning)
@@ -649,6 +662,25 @@ final class MonthSpendingAnswerTests: XCTestCase {
                                                 topCategoryMinor: 20_000)
         XCTAssertTrue(MonthSpendingAnswer(snapshot: snapshot(withTop), now: date(3, 12), calendar: calendar).text
             .hasSuffix("Most on \(SpendCategory.groceries.displayName) (£200.00)."))
+    }
+
+    func testSiriRegularPayments() {
+        let march = WidgetSnapshot.MonthTotal(month: calendar.startOfDay(for: date(3, 1)), spentMinor: 30_000,
+                                              regularPaymentsMonthlyMinor: 4_599, regularPaymentsCount: 3)
+        let answer = RegularPaymentsAnswer(snapshot: snapshot(march), now: date(3, 12), calendar: calendar)
+        XCTAssertEqual(answer.monthlyMinor, 4_599)
+        XCTAssertEqual(answer.text, "Your 3 regular payments cost about £45.99 a month.")
+        let one = WidgetSnapshot.MonthTotal(month: march.month, spentMinor: 0, regularPaymentsMonthlyMinor: 999, regularPaymentsCount: 1)
+        XCTAssertEqual(RegularPaymentsAnswer(snapshot: snapshot(one), now: date(3, 12), calendar: calendar).text,
+                       "Your one regular payment costs about £9.99 a month.")
+        let none = WidgetSnapshot.MonthTotal(month: march.month, spentMinor: 0, regularPaymentsMonthlyMinor: 0, regularPaymentsCount: 0)
+        XCTAssertTrue(RegularPaymentsAnswer(snapshot: snapshot(none), now: date(3, 12), calendar: calendar).text.contains("hasn't found"))
+        let older = WidgetSnapshot.MonthTotal(month: march.month, spentMinor: 30_000)
+        XCTAssertTrue(RegularPaymentsAnswer(snapshot: snapshot(older), now: date(3, 12), calendar: calendar).text.contains("up to date"),
+                      "An earlier version's snapshot")
+        XCTAssertTrue(RegularPaymentsAnswer(snapshot: snapshot(march), now: date(4, 2), calendar: calendar).text.contains("up to date"))
+        XCTAssertTrue(RegularPaymentsAnswer(snapshot: snapshot(march, connected: false), now: date(3, 12), calendar: calendar).text
+            .contains("Connect a bank"))
     }
 
     func testSiriSpentThisWeek() {

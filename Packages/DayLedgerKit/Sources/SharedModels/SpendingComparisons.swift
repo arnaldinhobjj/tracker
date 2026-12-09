@@ -132,10 +132,15 @@ extension WidgetSnapshot {
         public var biggestPurchaseMerchant: String?
         public var biggestPurchaseMinor: Int?
         public var biggestPurchaseDate: Date?
+        /// What the regular payments cost a month, and how many. Missing in snapshots written by
+        /// earlier versions.
+        public var regularPaymentsMonthlyMinor: Int?
+        public var regularPaymentsCount: Int?
 
         public init(month: Date, spentMinor: Int, topCategory: String? = nil, topCategoryMinor: Int? = nil,
                     byCategory: [String: Int]? = nil, biggestPurchaseMerchant: String? = nil,
-                    biggestPurchaseMinor: Int? = nil, biggestPurchaseDate: Date? = nil) {
+                    biggestPurchaseMinor: Int? = nil, biggestPurchaseDate: Date? = nil,
+                    regularPaymentsMonthlyMinor: Int? = nil, regularPaymentsCount: Int? = nil) {
             self.month = month
             self.spentMinor = spentMinor
             self.topCategory = topCategory
@@ -144,6 +149,8 @@ extension WidgetSnapshot {
             self.biggestPurchaseMerchant = biggestPurchaseMerchant
             self.biggestPurchaseMinor = biggestPurchaseMinor
             self.biggestPurchaseDate = biggestPurchaseDate
+            self.regularPaymentsMonthlyMinor = regularPaymentsMonthlyMinor
+            self.regularPaymentsCount = regularPaymentsCount
         }
     }
 }

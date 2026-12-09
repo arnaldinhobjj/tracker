@@ -436,6 +436,44 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertNil(health.yearSoFar, "Only for a merchant")
     }
 
+    func testTimeOfDayOverBudgetAgainAndAUsualMonth() throws {
+        let (model, settings) = try makeModel(now: date(3, 10, 18))
+        XCTAssertEqual(model.timeOfDay.map(\.amountMinor), [400, 3_500, 0, 0], "Coffee at 8am; the rest at noon")
+        XCTAssertGreaterThan(try XCTUnwrap(model.projectedAgainstAverageMinor), 0, "Heading past February's £80")
+
+        settings.categoryBudgets = [.groceries: 500, .eatingOut: 1_000]
+        model.reload()
+        XCTAssertEqual(model.overAgain, [.groceries], "Eating out is over now but wasn't in February")
+    }
+
+    func testPurchasesTodayAndAMerchantsUsualDay() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        // Saturdays 2, 9 and 16 March 2024 and Tuesday the 5th.
+        var market = [tx("s1", 2_000, date(3, 2), .groceries), tx("s2", 2_000, date(3, 9), .groceries),
+                      tx("s3", 2_000, date(3, 16), .groceries), tx("t1", 2_000, date(3, 5), .groceries)]
+        for index in market.indices { market[index].merchant = "Market" }
+        var tesco = tx("big", 5_000, date(3, 10), .groceries)
+        tesco.merchant = "Tesco"
+        try repository.apply(market + [tesco, tx("today1", 300, date(3, 20, 8), .coffee), tx("today2", 900, date(3, 20, 13), .eatingOut)],
+                             refreshedAccountIDs: [])
+
+        let page = SpendingHistoryModel(scope: .merchant("Market"), repository: repository, calendar: calendar, now: { self.date(3, 20) })
+        XCTAssertEqual(page.usualWeekday, 7)
+        XCTAssertEqual(page.weekdayName(7), calendar.standaloneWeekdaySymbols[6])
+        XCTAssertNil(page.biggestPurchase, "Only for a category")
+        let groceries = SpendingHistoryModel(scope: .category(.groceries), repository: repository, calendar: calendar,
+                                             now: { self.date(3, 20) })
+        XCTAssertEqual(groceries.biggestPurchase?.merchant, "Tesco")
+        XCTAssertNil(groceries.usualWeekday, "Only for a merchant")
+
+        let sync = TransactionSyncService(bank: MockBankService(connected: false), repository: repository,
+                                          defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let today = TodayViewModel(repository: repository, bank: MockBankService(connected: false), sync: sync,
+                                   calendar: calendar, now: { self.date(3, 20, 18) })
+        today.reloadFromCache()
+        XCTAssertEqual(today.purchaseCountToday, 2)
+    }
+
     func testRegularPaymentsStillToComeThisMonth() throws {
         let (model, _) = try makeModel(now: date(3, 4, 18))
         XCTAssertTrue(model.recurringStillToCome.allSatisfy { $0.nextExpected < date(4, 1, 0) })

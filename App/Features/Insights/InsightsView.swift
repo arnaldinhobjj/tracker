@@ -103,6 +103,10 @@ struct InsightsView: View {
                                  : String(localized: "At this pace, budgeted categories end the month about \(MoneyFormatting.string(minorUnits: -projected)) under their budgets."))
                                 .accessibilityIdentifier("budgetsProjection")
                         }
+                        if !model.overAgain.isEmpty {
+                            Text("Over budget last month too: \(model.overAgain.map(\.displayName).formatted(.list(type: .and))).")
+                                .accessibilityIdentifier("overAgain")
+                        }
                         let unused = model.unusedBudgets
                         if !unused.isEmpty {
                             Text("Nothing spent yet: \(unused.map(\.category.displayName).formatted(.list(type: .and))).")
@@ -188,6 +192,25 @@ struct InsightsView: View {
                             Text("Paid most often: \(frequent.merchant), \(frequent.paymentCount) times.")
                                 .accessibilityIdentifier("mostFrequentMerchant")
                         }
+                    }
+                }
+
+                if model.timeOfDay.contains(where: { $0.paymentCount > 0 }) {
+                    Section {
+                        ForEach(model.timeOfDay) { spend in
+                            LabeledContent {
+                                Text(MoneyFormatting.string(minorUnits: spend.amountMinor)).monospacedDigit()
+                            } label: {
+                                Text(spend.part.title)
+                                Text(spend.paymentCount == 1 ? String(localized: "1 payment")
+                                                             : String(localized: "\(spend.paymentCount) payments"))
+                            }
+                            .accessibilityIdentifier("timeOfDay")
+                        }
+                    } header: {
+                        Text("By time of day")
+                    } footer: {
+                        Text("Payments your bank gave a time for. Morning is 5am to noon, afternoon to 5pm, evening to 10pm.")
                     }
                 }
 
@@ -445,6 +468,14 @@ struct InsightsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("monthProjection")
+            }
+            if let usual = model.projectedAgainstAverageMinor {
+                Text(usual > 0
+                     ? String(localized: "\(MoneyFormatting.string(minorUnits: usual)) more than a usual month")
+                     : String(localized: "\(MoneyFormatting.string(minorUnits: -usual)) less than a usual month"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("projectionAgainstUsual")
             }
             if let perDay = model.averagePerDayMinor, perDay > 0 {
                 Text("About \(MoneyFormatting.string(minorUnits: perDay)) a day")
@@ -745,5 +776,16 @@ struct YearSoFarView: View {
         }
         .navigationTitle("Year so far")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+extension TimeOfDaySpend.Part {
+    var title: String {
+        switch self {
+        case .morning: String(localized: "Morning")
+        case .afternoon: String(localized: "Afternoon")
+        case .evening: String(localized: "Evening")
+        case .night: String(localized: "Night")
+        }
     }
 }

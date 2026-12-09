@@ -51,6 +51,10 @@ final class SpendingHistoryModel {
     /// For a category: the same days of the same month last year (nil when DayLedger's history
     /// doesn't cover that month).
     private(set) var sameMonthLastYearMinor: Int?
+    /// For a merchant: the weekday most payments fall on (1 is Sunday), when there's a clear one.
+    private(set) var usualWeekday: Int?
+    /// For a category: the largest single purchase in the 12 months.
+    private(set) var biggestPurchase: BankTransaction?
     /// For a category: how many different merchants were paid in the 12 months.
     private(set) var merchantCount: Int?
 
@@ -135,8 +139,12 @@ final class SpendingHistoryModel {
         paymentStats = SpendingCalculator.paymentStats(transactions)
         if case .merchant = scope {
             daysBetweenPayments = SpendingInsights.averageDaysBetweenPayments(transactions)
+            usualWeekday = SpendingInsights.usualWeekday(transactions, calendar: calendar)
+            biggestPurchase = nil
         } else {
             daysBetweenPayments = nil
+            usualWeekday = nil
+            biggestPurchase = SpendingInsights.biggestPurchases(transactions, limit: 1).first
         }
 
         if !transactions.isEmpty, let first = firstKnown {
@@ -162,6 +170,12 @@ final class SpendingHistoryModel {
             merchantCount = nil
             topMerchants = []
         }
+    }
+
+    /// "Saturday" for weekday 7, in the user's language.
+    func weekdayName(_ weekday: Int) -> String {
+        let names = calendar.standaloneWeekdaySymbols
+        return names.indices.contains(weekday - 1) ? names[weekday - 1] : ""
     }
 
     var title: String {
@@ -237,6 +251,19 @@ struct SpendingHistoryView: View {
                         Text(count, format: .number)
                     }
                     .accessibilityIdentifier("categoryMerchantCount")
+                }
+                if let weekday = model.usualWeekday {
+                    LabeledContent("Usually on", value: model.weekdayName(weekday))
+                        .accessibilityIdentifier("merchantUsualWeekday")
+                }
+                if let biggest = model.biggestPurchase {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: biggest.amountMinor)).monospacedDigit()
+                    } label: {
+                        Text("Biggest purchase")
+                        Text("\(biggest.merchant), \(biggest.timestamp.formatted(.dateTime.day().month(.abbreviated).year()))")
+                    }
+                    .accessibilityIdentifier("categoryBiggestPurchase")
                 }
                 if let first = model.firstPayment {
                     LabeledContent("Paying since", value: first.formatted(.dateTime.month(.wide).year()))
