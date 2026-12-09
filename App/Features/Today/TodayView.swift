@@ -149,6 +149,13 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayYesterday")
             }
+            if let biggest = model.biggestPurchaseToday {
+                Text("Biggest: \(biggest.merchant) (\(MoneyFormatting.string(minorUnits: biggest.amountMinor)))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("todayBiggest")
+            }
             if let comparison = comparisonText {
                 Text(comparison)
                     .font(.caption)

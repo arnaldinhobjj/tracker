@@ -63,6 +63,11 @@ final class InsightsViewModel {
     /// The month's average and largest payment, and the comparison period's.
     private(set) var paymentStats: PaymentStats?
     private(set) var previousPaymentStats: PaymentStats?
+    /// The same month last year (to the same day, for this month); nil when DayLedger's history
+    /// doesn't reach back that far.
+    private(set) var sameMonthLastYearMinor: Int?
+    /// The month's payments the bank still shows as pending.
+    private(set) var pendingMinor = 0
 
     static let newMerchantHistoryDays = 400
 
@@ -126,6 +131,17 @@ final class InsightsViewModel {
             comparison = previousTransactions
         }
         previousTotalMinor = SpendingCalculator.netSpendMinor(comparison)
+        pendingMinor = SpendingInsights.pendingSpendMinor(transactions)
+        let daysShown = isCurrentMonth
+            ? (calendar.dateComponents([.day], from: month.start, to: calendar.startOfDay(for: now())).day ?? 0) + 1 : nil
+        if let lastYearStart = calendar.date(byAdding: .year, value: -1, to: month.start) {
+            let lastYear = SpendingInsights.month(containing: lastYearStart, calendar: calendar)
+            sameMonthLastYearMinor = SpendingInsights.sameMonthLastYearMinor(
+                repository.transactions(from: lastYear.start, to: lastYear.end), month: month, firstDays: daysShown,
+                earliest: repository.earliestTransactionDate(), calendar: calendar)
+        } else {
+            sameMonthLastYearMinor = nil
+        }
         previousByCategory = Dictionary(SpendingInsights.byCategory(comparison).map { ($0.category, $0.amountMinor) },
                                         uniquingKeysWith: +)
         merchantRises = SpendingInsights.merchantRises(current: transactions, previous: comparison)
@@ -270,6 +286,24 @@ final class InsightsViewModel {
     func setBudgets(_ budgets: [SpendCategory: Int]) {
         settings.categoryBudgets = budgets.filter { $0.value > 0 }
         reload()
+    }
+
+    /// Change from the same month last year, as a fraction; nil without spending then to compare.
+    var changeFromLastYear: Double? {
+        guard let lastYear = sameMonthLastYearMinor, lastYear > 0 else { return nil }
+        return Double(totalMinor - lastYear) / Double(lastYear)
+    }
+
+    /// Where the budgeted categories are heading against their budgets by the end of this month
+    /// (positive when over); nil for past months, in the first week or without budgets.
+    var projectedAgainstBudgetsMinor: Int? {
+        guard isCurrentMonth else { return nil }
+        return BudgetCalculator.projectedAgainstBudgetsMinor(budgets, month: month, now: now())
+    }
+
+    /// Regular payments later than their schedule allows: they may have been cancelled.
+    var recurringMayHaveStopped: [RecurringPayment] {
+        RecurringPaymentDetector.mayHaveStopped(recurring, now: now(), calendar: calendar)
     }
 
     /// Change from the comparison period, as a fraction (0.1 is 10% more). Nil when last month

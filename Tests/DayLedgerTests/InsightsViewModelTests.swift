@@ -304,6 +304,74 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(BudgetEditorView.totalMinor([.groceries: "150", .coffee: "12.50", .eatingOut: "", .shopping: "abc"]), 16_250)
     }
 
+    func testThisMonthAgainstTheSameDaysLastYearAndWhatsPending() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        func lastYear(_ month: Int, _ day: Int) -> Date { calendar.date(from: DateComponents(year: 2023, month: month, day: day, hour: 12))! }
+        var pending = tx("mar2", 2_000, date(3, 3), .shopping)
+        pending.isPending = true
+        try repository.apply([tx("feb23", 1_000, lastYear(2, 20), .groceries), tx("mar23a", 2_000, lastYear(3, 2), .groceries),
+                              tx("mar23b", 9_000, lastYear(3, 20), .groceries), tx("mar1", 1_000, date(3, 1), .groceries), pending],
+                             refreshedAccountIDs: [])
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 4, 18) })
+        model.reload()
+        XCTAssertEqual(model.sameMonthLastYearMinor, 2_000, "1 to 4 March 2023 only")
+        XCTAssertEqual(model.changeFromLastYear ?? 0, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(model.pendingMinor, 2_000)
+
+        model.showPreviousMonth()
+        XCTAssertNil(model.sameMonthLastYearMinor, "DayLedger's history starts partway through February 2023")
+        XCTAssertNil(model.changeFromLastYear)
+        XCTAssertEqual(model.pendingMinor, 0)
+    }
+
+    func testBudgetsProjectionOnlyForThisMonth() throws {
+        let (model, settings) = try makeModel(now: date(3, 10, 18))
+        XCTAssertNil(model.projectedAgainstBudgetsMinor, "No budgets")
+        settings.categoryBudgets = [.groceries: 2_000, .eatingOut: 3_000]
+        model.reload()
+        let projected = try XCTUnwrap(model.projectedAgainstBudgetsMinor)
+        XCTAssertGreaterThan(projected, 0, "3,500 in ten days heads well past 5,000")
+        model.showPreviousMonth()
+        XCTAssertNil(model.projectedAgainstBudgetsMinor)
+    }
+
+    func testRegularPaymentsThatMayHaveStoppedAndAPagesHighestMonth() throws {
+        let repository = try gymHistory()
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let onTime = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        onTime.reload()
+        XCTAssertTrue(onTime.recurringMayHaveStopped.isEmpty)
+        let late = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(4, 8) })
+        late.reload()
+        XCTAssertEqual(late.recurringMayHaveStopped.map(\.merchant), ["PureGym"], "38 days since the last monthly payment")
+
+        var extra = tx("g4", 5_000, date(2, 10), .health)
+        extra.merchant = "Spin Studio"
+        try repository.apply([extra], refreshedAccountIDs: [])
+        let gym = SpendingHistoryModel(scope: .merchant("PureGym"), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertNil(gym.highestMonth, "Every month is the same")
+        XCTAssertNil(gym.merchantCount, "Only for a category")
+        let health = SpendingHistoryModel(scope: .category(.health), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertEqual(health.highestMonth?.start, date(2, 1, 0))
+        XCTAssertEqual(health.highestMonth?.amountMinor, 7_499)
+        XCTAssertEqual(health.merchantCount, 2)
+    }
+
+    func testTodaysBiggestPurchase() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        try repository.apply([tx("coffee", 450, date(3, 4, 8), .coffee)], refreshedAccountIDs: [])
+        let sync = TransactionSyncService(bank: MockBankService(connected: false), repository: repository,
+                                          defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let model = TodayViewModel(repository: repository, bank: MockBankService(connected: false), sync: sync,
+                                   calendar: calendar, now: { self.date(3, 4, 18) })
+        model.reloadFromCache()
+        XCTAssertNil(model.biggestPurchaseToday, "One purchase is its own biggest")
+        try repository.apply([tx("lunch", 1_200, date(3, 4, 13), .eatingOut)], refreshedAccountIDs: [])
+        model.reloadFromCache()
+        XCTAssertEqual(model.biggestPurchaseToday?.id, "lunch")
+    }
+
     func testRegularPaymentsStillToComeThisMonth() throws {
         let (model, _) = try makeModel(now: date(3, 4, 18))
         XCTAssertTrue(model.recurringStillToCome.allSatisfy { $0.nextExpected < date(4, 1, 0) })

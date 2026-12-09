@@ -66,6 +66,20 @@ struct SpentThisMonthIntent: AppIntent {
     }
 }
 
+/// "What was my biggest purchase this month?", from the snapshot.
+struct BiggestPurchaseIntent: AppIntent {
+    static var title: LocalizedStringResource { "Biggest purchase this month" }
+    static var description: IntentDescription {
+        IntentDescription("Tells you this month's largest single purchase, from DayLedger's latest bank update.")
+    }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
+        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let answer = BiggestPurchaseAnswer(snapshot: snapshot, now: Date())
+        return .result(value: Double(answer.amountMinor) / 100, dialog: "\(answer.text)")
+    }
+}
+
 /// "How much did I spend yesterday?", from the snapshot.
 struct SpentYesterdayIntent: AppIntent {
     static var title: LocalizedStringResource { "Spent yesterday" }
@@ -201,6 +215,15 @@ struct DayLedgerShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Spent this month",
             systemImageName: "calendar"
+        )
+        AppShortcut(
+            intent: BiggestPurchaseIntent(),
+            phrases: [
+                "What was my biggest purchase this month in \(.applicationName)",
+                "\(.applicationName) biggest purchase",
+            ],
+            shortTitle: "Biggest purchase",
+            systemImageName: "arrow.up.circle"
         )
         AppShortcut(
             intent: OpenInsightsIntent(),
@@ -450,6 +473,49 @@ struct CategoryMonthAnswer: Equatable {
         var sentence = spent > 0
             ? String(localized: "You've spent \(MoneyFormatting.string(minorUnits: spent, currencyCode: snapshot.currency)) on \(category.displayName) so far this month.")
             : String(localized: "You haven't spent anything on \(category.displayName) this month.")
+        if snapshot.needsReconnect {
+            sentence += " " + String(localized: "Your bank connection needs renewing in DayLedger.")
+        }
+        text = sentence
+    }
+}
+
+/// The sentence Siri says about this month's largest single purchase.
+struct BiggestPurchaseAnswer: Equatable {
+    let amountMinor: Int
+    let text: String
+
+    init(snapshot: WidgetSnapshot?, now: Date, calendar: Calendar = .current) {
+        guard let snapshot, snapshot.hasBankConnection else {
+            amountMinor = 0
+            text = String(localized: "Connect a bank in DayLedger to see what you've spent.")
+            return
+        }
+        guard let month = snapshot.monthTotal, calendar.isDate(month.month, equalTo: now, toGranularity: .month),
+              month.biggestPurchaseMinor != nil || month.spentMinor <= 0 else {
+            // A snapshot from an earlier version has the total but not the biggest purchase.
+            amountMinor = 0
+            text = String(localized: "Open DayLedger to bring this month's spending up to date.")
+            return
+        }
+        var style = Date.FormatStyle.dateTime.month(.wide)
+        style.timeZone = calendar.timeZone
+        let name = month.month.formatted(style)
+        var sentence: String
+        if let biggest = month.biggestPurchase, biggest.amountMinor > 0 {
+            amountMinor = biggest.amountMinor
+            let amount = MoneyFormatting.string(minorUnits: biggest.amountMinor, currencyCode: snapshot.currency)
+            if let date = biggest.date {
+                var dayStyle = Date.FormatStyle.dateTime.day().month(.wide)
+                dayStyle.timeZone = calendar.timeZone
+                sentence = String(localized: "Your biggest purchase in \(name) was \(amount) at \(biggest.merchant), on \(date.formatted(dayStyle)).")
+            } else {
+                sentence = String(localized: "Your biggest purchase in \(name) was \(amount) at \(biggest.merchant).")
+            }
+        } else {
+            amountMinor = 0
+            sentence = String(localized: "You haven't spent anything yet in \(name).")
+        }
         if snapshot.needsReconnect {
             sentence += " " + String(localized: "Your bank connection needs renewing in DayLedger.")
         }

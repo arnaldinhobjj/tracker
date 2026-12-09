@@ -128,14 +128,22 @@ extension WidgetSnapshot {
         /// Spending per category (`SpendCategory` raw value). Missing in snapshots written by
         /// earlier versions.
         public var byCategory: [String: Int]?
+        /// The month's largest single purchase. Missing in snapshots written by earlier versions.
+        public var biggestPurchaseMerchant: String?
+        public var biggestPurchaseMinor: Int?
+        public var biggestPurchaseDate: Date?
 
         public init(month: Date, spentMinor: Int, topCategory: String? = nil, topCategoryMinor: Int? = nil,
-                    byCategory: [String: Int]? = nil) {
+                    byCategory: [String: Int]? = nil, biggestPurchaseMerchant: String? = nil,
+                    biggestPurchaseMinor: Int? = nil, biggestPurchaseDate: Date? = nil) {
             self.month = month
             self.spentMinor = spentMinor
             self.topCategory = topCategory
             self.topCategoryMinor = topCategoryMinor
             self.byCategory = byCategory
+            self.biggestPurchaseMerchant = biggestPurchaseMerchant
+            self.biggestPurchaseMinor = biggestPurchaseMinor
+            self.biggestPurchaseDate = biggestPurchaseDate
         }
     }
 }

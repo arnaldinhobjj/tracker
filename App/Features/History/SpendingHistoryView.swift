@@ -46,6 +46,14 @@ final class SpendingHistoryModel {
     private(set) var firstPayment: Date?
     /// For a merchant: average days between payments over the 12 months.
     private(set) var daysBetweenPayments: Int?
+    /// For a category: how many different merchants were paid in the 12 months.
+    private(set) var merchantCount: Int?
+
+    /// The month of the 12 with the most spending (needs two months with spending to compare).
+    var highestMonth: Month? {
+        SpendingInsights.highestMonth(months.map { MonthlySpend(month: $0.start, amountMinor: $0.amountMinor) })
+            .map { Month(start: $0.month, amountMinor: $0.amountMinor) }
+    }
 
     /// This month against the monthly average (positive when more); nil without an average or
     /// within £1 of it.
@@ -119,6 +127,7 @@ final class SpendingHistoryModel {
         recent = Array(transactions.prefix(Self.recentCount))
 
         if case .category = scope {
+            merchantCount = SpendingInsights.merchantCount(transactions)
             var totals: [String: Int] = [:]
             for transaction in transactions {
                 totals[transaction.merchant, default: 0] += SpendingCalculator.netSpendMinor([transaction])
@@ -128,6 +137,7 @@ final class SpendingHistoryModel {
                 .prefix(Self.topMerchantCount)
                 .map { MerchantTotal(merchant: $0.key, amountMinor: $0.value) }
         } else {
+            merchantCount = nil
             topMerchants = []
         }
     }
@@ -173,6 +183,21 @@ struct SpendingHistoryView: View {
                 if let days = model.daysBetweenPayments {
                     LabeledContent("Paid about every", value: days == 1 ? String(localized: "day") : String(localized: "\(days) days"))
                         .accessibilityIdentifier("merchantFrequency")
+                }
+                if let highest = model.highestMonth {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: highest.amountMinor)).monospacedDigit()
+                    } label: {
+                        Text("Highest month")
+                        Text(highest.start.formatted(.dateTime.month(.wide).year()))
+                    }
+                    .accessibilityIdentifier("highestMonth")
+                }
+                if let count = model.merchantCount, count > 0 {
+                    LabeledContent("Merchants in 12 months") {
+                        Text(count, format: .number)
+                    }
+                    .accessibilityIdentifier("categoryMerchantCount")
                 }
                 if let first = model.firstPayment {
                     LabeledContent("Paying since", value: first.formatted(.dateTime.month(.wide).year()))

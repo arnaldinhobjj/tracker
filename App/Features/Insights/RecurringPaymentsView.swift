@@ -52,6 +52,26 @@ struct RecurringPaymentsView: View {
                 }
             }
 
+            let overdue = model.recurringMayHaveStopped
+            if !overdue.isEmpty {
+                Section {
+                    ForEach(overdue) { payment in
+                        LabeledContent {
+                            Button("Hide") { hide(payment) }
+                                .buttonStyle(.borderless)
+                        } label: {
+                            Text(payment.merchant)
+                            Text("Last paid \(payment.lastPaid.formatted(.dateTime.day().month(.wide)))")
+                        }
+                        .accessibilityIdentifier("recurringMayHaveStopped")
+                    }
+                } header: {
+                    Text("May have stopped")
+                } footer: {
+                    Text("Later than usual. If you've cancelled one, hide it so it isn't counted in the totals.")
+                }
+            }
+
             Section {
                 ForEach(model.recurring) { payment in
                     RecurringPaymentRow(payment: payment, showsYearlyCost: true,

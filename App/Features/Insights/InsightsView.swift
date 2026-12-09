@@ -96,9 +96,17 @@ struct InsightsView: View {
                 } header: {
                     Text("Budgets")
                 } footer: {
-                    if !model.budgets.isEmpty && model.unbudgetedMinor > 0 {
-                        Text("\(MoneyFormatting.string(minorUnits: model.unbudgetedMinor)) went to categories without a budget.")
-                            .accessibilityIdentifier("unbudgetedSpend")
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let projected = model.projectedAgainstBudgetsMinor, abs(projected) >= 100 {
+                            Text(projected > 0
+                                 ? String(localized: "At this pace, budgeted categories end the month about \(MoneyFormatting.string(minorUnits: projected)) over their budgets.")
+                                 : String(localized: "At this pace, budgeted categories end the month about \(MoneyFormatting.string(minorUnits: -projected)) under their budgets."))
+                                .accessibilityIdentifier("budgetsProjection")
+                        }
+                        if !model.budgets.isEmpty && model.unbudgetedMinor > 0 {
+                            Text("\(MoneyFormatting.string(minorUnits: model.unbudgetedMinor)) went to categories without a budget.")
+                                .accessibilityIdentifier("unbudgetedSpend")
+                        }
                     }
                 }
 
@@ -405,6 +413,12 @@ struct InsightsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            if let lastYear = lastYearComparison {
+                Text(lastYear)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("monthVsLastYear")
+            }
             if let projected = model.projectedTotalMinor {
                 Text("On track for about \(MoneyFormatting.string(minorUnits: projected)) this month")
                     .font(.footnote)
@@ -417,8 +431,30 @@ struct InsightsView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("monthPerDay")
             }
+            if model.pendingMinor > 0 {
+                Text("Includes \(MoneyFormatting.string(minorUnits: model.pendingMinor)) still pending")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("monthPending")
+            }
         }
         .padding(.vertical, 6)
+    }
+
+    /// "8% more than the same days last year", or nil without last year to compare with.
+    private var lastYearComparison: String? {
+        guard let change = model.changeFromLastYear else { return nil }
+        let percent = abs(change).formatted(.percent.precision(.fractionLength(0)))
+        if abs(change) < 0.005 {
+            return model.isCurrentMonth ? String(localized: "About the same as the same days last year")
+                                        : String(localized: "About the same as a year before")
+        }
+        if change > 0 {
+            return model.isCurrentMonth ? String(localized: "\(percent) more than the same days last year")
+                                        : String(localized: "\(percent) more than a year before")
+        }
+        return model.isCurrentMonth ? String(localized: "\(percent) less than the same days last year")
+                                    : String(localized: "\(percent) less than a year before")
     }
 
     /// "12% less than the same days last month", or nil with nothing to compare with.
