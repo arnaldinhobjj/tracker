@@ -150,6 +150,9 @@ final class TodayViewModel {
         return RecurringPaymentDetector.upcoming(recurring, now: current, calendar: calendar)
     }
 
+    /// How many purchases (payments counted in spending) there have been today.
+    var purchaseCountToday: Int { transactions.filter(SpendingCalculator.isSpend).count }
+
     /// Today's largest single purchase, once there are at least two to pick from.
     var biggestPurchaseToday: BankTransaction? {
         guard transactions.filter(SpendingCalculator.isSpend).count >= 2 else { return nil }

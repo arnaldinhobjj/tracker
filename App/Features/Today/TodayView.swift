@@ -155,6 +155,12 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayWeek")
             }
+            if model.purchaseCountToday > 1 {
+                Text("\(model.purchaseCountToday) purchases")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("todayPurchaseCount")
+            }
             if let biggest = model.biggestPurchaseToday {
                 Text("Biggest: \(biggest.merchant) (\(MoneyFormatting.string(minorUnits: biggest.amountMinor)))")
                     .font(.caption)

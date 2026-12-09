@@ -29,14 +29,15 @@ final class WidgetPublisher {
     /// Today's spending as the widget (and Siri, and the daily summary) show it.
     func snapshot(now: Date = Date()) -> WidgetSnapshot {
         let connections = bank.connections()
+        let recurring = regularPayments(now: now)
         return WidgetSnapshot.make(
             from: repository.transactions(on: now),
             now: now,
             hasBankConnection: !connections.isEmpty,
             needsReconnect: connections.contains { $0.needsReconnect },
             budgets: budgetSnapshot(now: now),
-            upcoming: upcomingPayments(now: now),
-            monthTotal: monthTotal(now: now),
+            upcoming: upcomingPayments(recurring, now: now),
+            monthTotal: monthTotal(now: now, recurring: recurring),
             recentDays: recentDays(now: now)
         )
     }
@@ -59,11 +60,14 @@ final class WidgetPublisher {
         let weekStart = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? today
         let thisWeek = SpendingInsights.weekToDateMinor(repository.transactions(from: weekStart, to: now.addingTimeInterval(1)),
                                                         now: now, calendar: calendar)
-        return WidgetSnapshot.RecentDays(day: today, yesterdayMinor: yesterdayMinor, typicalDayMinor: typical, thisWeekMinor: thisWeek)
+        let todays = SpendingCalculator.transactions(repository.transactions(on: now), on: now, calendar: calendar)
+        let biggest = SpendingInsights.biggestPurchases(todays, limit: 1).first
+        return WidgetSnapshot.RecentDays(day: today, yesterdayMinor: yesterdayMinor, typicalDayMinor: typical, thisWeekMinor: thisWeek,
+                                         biggestTodayMerchant: biggest?.merchant, biggestTodayMinor: biggest?.amountMinor)
     }
 
     /// This month's spending so far, for Siri's "spent this month".
-    private func monthTotal(now: Date) -> WidgetSnapshot.MonthTotal {
+    private func monthTotal(now: Date, recurring: [RecurringPayment]) -> WidgetSnapshot.MonthTotal {
         let month = SpendingInsights.month(containing: now)
         let transactions = repository.transactions(from: month.start, to: month.end)
         let top = SpendingInsights.byCategory(transactions).first
@@ -72,20 +76,26 @@ final class WidgetPublisher {
                                          topCategory: top?.category.rawValue, topCategoryMinor: top?.amountMinor,
                                          byCategory: SpendingInsights.byCategoryRaw(transactions),
                                          biggestPurchaseMerchant: biggest?.merchant, biggestPurchaseMinor: biggest?.amountMinor,
-                                         biggestPurchaseDate: biggest?.timestamp)
+                                         biggestPurchaseDate: biggest?.timestamp,
+                                         regularPaymentsMonthlyMinor: RecurringPaymentDetector.monthlyTotalMinor(recurring),
+                                         regularPaymentsCount: recurring.count)
     }
 
     /// Regular payments expected in the next week, for Siri's "what's coming up".
-    private func upcomingPayments(now: Date) -> [WidgetSnapshot.UpcomingPayment] {
+    /// The regular payments found in history, leaving out the ones the user hid.
+    private func regularPayments(now: Date) -> [RecurringPayment] {
         let calendar = Calendar.current
         guard let start = calendar.date(byAdding: .day, value: -TodayViewModel.recurringHistoryDays, to: calendar.startOfDay(for: now)) else {
             return []
         }
         let hidden = hiddenRegularPayments()
-        let recurring = RecurringPaymentDetector.detect(in: repository.transactions(from: start, to: now.addingTimeInterval(86_400)),
-                                                        now: now, calendar: calendar)
+        return RecurringPaymentDetector.detect(in: repository.transactions(from: start, to: now.addingTimeInterval(86_400)),
+                                               now: now, calendar: calendar)
             .filter { !hidden.contains($0.id) }
-        return RecurringPaymentDetector.upcoming(recurring, now: now, calendar: calendar).map {
+    }
+
+    private func upcomingPayments(_ recurring: [RecurringPayment], now: Date) -> [WidgetSnapshot.UpcomingPayment] {
+        RecurringPaymentDetector.upcoming(recurring, now: now, calendar: Calendar.current).map {
             WidgetSnapshot.UpcomingPayment(merchant: $0.merchant, amountMinor: $0.amountMinor, date: $0.nextExpected)
         }
     }

@@ -21,6 +21,9 @@ struct DailySummaryPlan: Equatable {
             if let comparison = typicalDayComparison(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + comparison
             }
+            if let biggest = biggestToday(snapshot: snapshot, now: now, calendar: calendar) {
+                body += " " + biggest
+            }
             if let budgets = budgetsLeftPerDay(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + budgets
             }
@@ -45,6 +48,13 @@ struct DailySummaryPlan: Equatable {
 }
 
 extension DailySummaryPlan {
+    /// "Biggest: Currys (£60.00)." Only with more than one purchase today, worked out today.
+    static func biggestToday(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
+        guard snapshot.transactionCount > 1, let days = snapshot.recentDays, calendar.isDate(days.day, inSameDayAs: now),
+              let merchant = days.biggestTodayMerchant, let amount = days.biggestTodayMinor, amount > 0 else { return nil }
+        return String(localized: "Biggest: \(merchant) (\(MoneyFormatting.string(minorUnits: amount, currencyCode: snapshot.currency))).")
+    }
+
     /// "£12.00 a day left in your budgets for the rest of the month." Counted from tomorrow (the
     /// summary comes at the end of the day). Nil without this month's budgets, on the last day, or
     /// with nothing left.

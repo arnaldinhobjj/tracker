@@ -94,6 +94,20 @@ struct SpentThisWeekIntent: AppIntent {
     }
 }
 
+/// "What do my regular payments cost?", from the snapshot.
+struct RegularPaymentsCostIntent: AppIntent {
+    static var title: LocalizedStringResource { "Regular payments cost" }
+    static var description: IntentDescription {
+        IntentDescription("Tells you about what your subscriptions and other regular payments cost a month, from DayLedger's latest bank update.")
+    }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
+        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let answer = RegularPaymentsAnswer(snapshot: snapshot, now: Date())
+        return .result(value: Double(answer.monthlyMinor) / 100, dialog: "\(answer.text)")
+    }
+}
+
 /// "How much did I spend yesterday?", from the snapshot.
 struct SpentYesterdayIntent: AppIntent {
     static var title: LocalizedStringResource { "Spent yesterday" }
@@ -220,6 +234,15 @@ struct DayLedgerShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Spent yesterday",
             systemImageName: "clock.arrow.circlepath"
+        )
+        AppShortcut(
+            intent: RegularPaymentsCostIntent(),
+            phrases: [
+                "What do my regular payments cost in \(.applicationName)",
+                "\(.applicationName) subscriptions cost",
+            ],
+            shortTitle: "Regular payments",
+            systemImageName: "repeat"
         )
         AppShortcut(
             intent: SpentThisWeekIntent(),
@@ -567,6 +590,40 @@ struct WeekSpendingAnswer: Equatable {
         var sentence = week > 0
             ? String(localized: "You've spent \(MoneyFormatting.string(minorUnits: week, currencyCode: snapshot.currency)) so far this week.")
             : String(localized: "You haven't spent anything yet this week.")
+        if snapshot.needsReconnect {
+            sentence += " " + String(localized: "Your bank connection needs renewing in DayLedger.")
+        }
+        text = sentence
+    }
+}
+
+/// The sentence Siri says about what the regular payments cost.
+struct RegularPaymentsAnswer: Equatable {
+    let monthlyMinor: Int
+    let text: String
+
+    init(snapshot: WidgetSnapshot?, now: Date, calendar: Calendar = .current) {
+        guard let snapshot, snapshot.hasBankConnection else {
+            monthlyMinor = 0
+            text = String(localized: "Connect a bank in DayLedger to find your regular payments.")
+            return
+        }
+        guard let month = snapshot.monthTotal, calendar.isDate(month.month, equalTo: now, toGranularity: .month),
+              let regular = month.regularPayments else {
+            monthlyMinor = 0
+            text = String(localized: "Open DayLedger to bring your regular payments up to date.")
+            return
+        }
+        guard regular.count > 0 else {
+            monthlyMinor = 0
+            text = String(localized: "DayLedger hasn't found any regular payments yet.")
+            return
+        }
+        monthlyMinor = regular.monthlyMinor
+        let amount = MoneyFormatting.string(minorUnits: regular.monthlyMinor, currencyCode: snapshot.currency)
+        var sentence = regular.count == 1
+            ? String(localized: "Your one regular payment costs about \(amount) a month.")
+            : String(localized: "Your \(regular.count) regular payments cost about \(amount) a month.")
         if snapshot.needsReconnect {
             sentence += " " + String(localized: "Your bank connection needs renewing in DayLedger.")
         }

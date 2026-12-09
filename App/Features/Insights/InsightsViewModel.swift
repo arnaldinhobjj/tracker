@@ -68,6 +68,10 @@ final class InsightsViewModel {
     private(set) var sameMonthLastYearMinor: Int?
     /// The month's payments the bank still shows as pending.
     private(set) var pendingMinor = 0
+    /// The month's payments by part of the day (only ones the bank gave a time for).
+    private(set) var timeOfDay: [TimeOfDaySpend] = []
+    /// Categories over budget that went over last month too.
+    private(set) var overAgain: [SpendCategory] = []
     /// The merchant paid most often in the month shown (at least twice).
     private(set) var mostFrequentMerchant: MerchantSpend?
 
@@ -117,6 +121,7 @@ final class InsightsViewModel {
         byCategory = SpendingInsights.byCategory(transactions)
         topMerchants = SpendingInsights.topMerchants(transactions)
         mostFrequentMerchant = SpendingInsights.mostFrequentMerchant(transactions)
+        timeOfDay = SpendingInsights.byTimeOfDay(transactions, calendar: calendar)
         biggestPurchases = SpendingInsights.biggestPurchases(transactions)
         moneyInAndOut = SpendingInsights.moneyInAndOut(transactions)
         daily = SpendingInsights.daily(transactions, in: month, now: now(), calendar: calendar)
@@ -175,6 +180,7 @@ final class InsightsViewModel {
 
         budgets = BudgetCalculator.statuses(budgets: settings.categoryBudgets, spending: byCategory)
         unbudgetedMinor = BudgetCalculator.unbudgetedSpendMinor(budgets: settings.categoryBudgets, spending: byCategory)
+        overAgain = BudgetCalculator.overAgain(budgets, lastMonth: SpendingInsights.byCategory(previousTransactions))
         averagePerDayMinor = hasTransactions
             ? SpendingInsights.averagePerDayMinor(totalMinor: totalMinor, month: month, now: now(), calendar: calendar) : nil
 
@@ -307,6 +313,12 @@ final class InsightsViewModel {
     /// Regular payments later than their schedule allows: they may have been cancelled.
     var recurringMayHaveStopped: [RecurringPayment] {
         RecurringPaymentDetector.mayHaveStopped(recurring, now: now(), calendar: calendar)
+    }
+
+    /// Where this month is heading against a usual month (the six-month average; positive when
+    /// more); nil without a projection or an average.
+    var projectedAgainstAverageMinor: Int? {
+        SpendingInsights.projectedAgainstAverageMinor(projectedMinor: projectedTotalMinor, averageMinor: trendAverageMinor)
     }
 
     /// The category up most against the comparison period.

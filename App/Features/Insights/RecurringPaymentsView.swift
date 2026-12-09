@@ -23,6 +23,8 @@ struct RecurringPaymentsView: View {
                 LabeledContent("Per month, about", value: MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor))
                 LabeledContent("Per year", value: MoneyFormatting.string(minorUnits: model.recurringYearlyTotalMinor))
                     .accessibilityIdentifier("recurringYearlyTotal")
+                LabeledContent("Per day, about", value: MoneyFormatting.string(minorUnits: RecurringPaymentDetector.dailyCostMinor(model.recurring)))
+                    .accessibilityIdentifier("recurringDailyCost")
                 let stillToCome = model.recurringStillToCome
                 if !stillToCome.isEmpty {
                     LabeledContent("Still to come this month",
