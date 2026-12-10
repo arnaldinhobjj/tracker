@@ -494,7 +494,7 @@ final class InsightsViewModelTests: XCTestCase {
         let page = SpendingHistoryModel(scope: .merchant("Netflix"), repository: repository, calendar: calendar, now: { self.date(3, 10) })
         XCTAssertEqual(page.firstAndLatest?.firstMinor, 899)
         XCTAssertEqual(page.firstAndLatest?.latestMinor, 1_099)
-        XCTAssertNil(page.purchasesThisMonth)
+        XCTAssertEqual(page.purchasesThisMonth, 1, "A merchant's page counts this month's purchases too")
         let category = SpendingHistoryModel(scope: .category(.subscriptions), repository: repository, calendar: calendar,
                                             now: { self.date(3, 10) })
         XCTAssertEqual(category.purchasesThisMonth, 1)
