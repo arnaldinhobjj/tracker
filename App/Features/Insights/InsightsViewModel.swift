@@ -83,6 +83,9 @@ final class InsightsViewModel {
     private(set) var previousIncomeMinor = 0
     private(set) var purchaseCount = 0
     private(set) var previousPurchaseCount = 0
+    /// Different merchants paid in the month, and in the comparison period.
+    private(set) var merchantCount = 0
+    private(set) var previousMerchantCount = 0
     /// The month's cash withdrawals.
     private(set) var cash = CashWithdrawals(count: 0, totalMinor: 0)
     /// The longest run of no-spend days in the month shown (finished days since the first transaction).
@@ -197,6 +200,8 @@ final class InsightsViewModel {
         previousIncomeMinor = SpendingInsights.moneyInAndOut(comparison).inMinor
         purchaseCount = SpendingInsights.purchaseCount(transactions)
         previousPurchaseCount = SpendingInsights.purchaseCount(comparison)
+        merchantCount = SpendingInsights.merchantCount(transactions)
+        previousMerchantCount = SpendingInsights.merchantCount(comparison)
         if let historyStart = calendar.date(byAdding: .day, value: -Self.newMerchantHistoryDays, to: month.start) {
             newMerchants = SpendingInsights.newMerchants(transactions, earlier: repository.transactions(from: historyStart, to: month.start),
                                                          hasEarlierHistory: earliest.map { $0 < month.start } ?? false)
@@ -375,6 +380,38 @@ final class InsightsViewModel {
     var purchaseCountChange: Int? {
         SpendingInsights.changeMinor(current: purchaseCount, previous: previousPurchaseCount, minimum: 1)
     }
+
+    /// Merchants paid against the comparison period. Nil without any then, or the same number.
+    var merchantCountChange: Int? {
+        SpendingInsights.changeMinor(current: merchantCount, previous: previousMerchantCount, minimum: 1)
+    }
+
+    /// The budget with the most left this month.
+    var mostLeft: BudgetStatus? { BudgetCalculator.mostLeft(budgets) }
+
+    /// The top merchant's share of the month's spending, as a whole percentage.
+    var topMerchantSharePercent: Int? {
+        guard topMerchants.count > 1, let top = topMerchants.first else { return nil }
+        return SpendingInsights.sharePercent(top.amountMinor, of: totalMinor)
+    }
+
+    /// Categories with spending over the comparison period and none in the month shown.
+    var quietCategories: [SpendCategory] {
+        SpendingInsights.quietCategories(current: byCategory, previous: previousByCategory)
+    }
+
+    /// Finished months in a row, up to the latest, with more spending than the one before.
+    var risingMonths: Int {
+        SpendingInsights.risingMonths(isCurrentMonth ? Array(trend.dropLast()) : trend)
+    }
+
+    /// The share of this month's spending in categories with a budget.
+    var budgetedSharePercent: Int? {
+        BudgetCalculator.budgetedSharePercent(budgets: settings.categoryBudgets, spending: byCategory)
+    }
+
+    /// How far over their limits over-budget categories are, together.
+    var totalOverMinor: Int { BudgetCalculator.totalOverMinor(budgets) }
 
     /// The budget nearest its limit without being over.
     var closestToLimit: BudgetStatus? { BudgetCalculator.closestToLimit(budgets) }

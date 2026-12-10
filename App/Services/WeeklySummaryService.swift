@@ -11,6 +11,8 @@ struct WeeklySummaryPlan: Equatable {
     static let hour = 18
     /// Weeks in the "usual week" the summary compares with.
     static let averageWeeks = 4
+    /// Days before the week a merchant must not have been paid in to count as new.
+    static let newMerchantHistoryDays = 365
 
     /// The next Sunday at 18:00. Within a day of it, the body has the week's figures so far (this
     /// week Monday to Sunday against last week, and the top category); further off, a general line
@@ -37,12 +39,19 @@ struct WeeklySummaryPlan: Equatable {
             SpendingInsights.averageWeekMinor(transactions(start, monday), weeks: averageWeeks, before: monday, firstDay: firstDay,
                                               calendar: calendar)
         }
+        // New against the weeks before, once DayLedger's history goes back before last week.
+        let newMerchants = calendar.date(byAdding: .day, value: -newMerchantHistoryDays, to: monday).map { start in
+            SpendingInsights.newMerchants(thisWeek, earlier: transactions(start, monday),
+                                          hasEarlierHistory: firstDay.map { $0 < lastMonday } ?? false).count
+        } ?? 0
         return WeeklySummaryPlan(fireDate: fire, body: body(thisWeek: thisWeek, lastWeek: lastWeek, noSpendDays: noSpend,
-                                                            daily: daily, averageWeekMinor: average, calendar: calendar))
+                                                            daily: daily, averageWeekMinor: average, newMerchants: newMerchants,
+                                                            calendar: calendar))
     }
 
     static func body(thisWeek: [BankTransaction], lastWeek: [BankTransaction], noSpendDays: Int = 0,
-                     daily: [DailySpend] = [], averageWeekMinor: Int? = nil, calendar: Calendar = .current) -> String {
+                     daily: [DailySpend] = [], averageWeekMinor: Int? = nil, newMerchants: Int = 0,
+                     calendar: Calendar = .current) -> String {
         let spent = max(0, SpendingCalculator.netSpendMinor(thisWeek))
         let before = max(0, SpendingCalculator.netSpendMinor(lastWeek))
         let spentText = MoneyFormatting.string(minorUnits: spent)
@@ -74,9 +83,16 @@ struct WeeklySummaryPlan: Equatable {
         if let top = categories.first {
             text += " " + String(localized: "Most on \(top.category.displayName) (\(MoneyFormatting.string(minorUnits: top.amountMinor))).")
         }
+        if spent > 0 {
+            text += " " + String(localized: "About \(MoneyFormatting.string(minorUnits: Int((Double(spent) / 7).rounded()))) a day.")
+        }
         let weekend = SpendingInsights.weekendMinor(thisWeek, calendar: calendar)
         if weekend > 0, weekend < spent {
             text += " " + String(localized: "\(MoneyFormatting.string(minorUnits: weekend)) at the weekend.")
+        }
+        let refunds = SpendingInsights.refunds(thisWeek)
+        if refunds.count > 0 {
+            text += " " + String(localized: "\(MoneyFormatting.string(minorUnits: refunds.totalMinor)) back in refunds.")
         }
         let purchases = SpendingInsights.purchaseCount(thisWeek)
         if purchases == 1 {
@@ -99,6 +115,11 @@ struct WeeklySummaryPlan: Equatable {
             var style = Date.FormatStyle.dateTime.weekday(.wide)
             style.timeZone = calendar.timeZone
             text += " " + String(localized: "Most expensive day: \(day.day.formatted(style)) (\(MoneyFormatting.string(minorUnits: day.amountMinor))).")
+        }
+        if newMerchants == 1 {
+            text += " " + String(localized: "1 new merchant.")
+        } else if newMerchants > 1 {
+            text += " " + String(localized: "\(newMerchants) new merchants.")
         }
         if noSpendDays == 1 {
             text += " " + String(localized: "1 no-spend day.")

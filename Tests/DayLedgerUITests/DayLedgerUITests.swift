@@ -112,8 +112,10 @@ final class DayLedgerUITests: XCTestCase {
         merchantPage.tap()
         XCTAssertTrue(app.descendants(matching: .any)["merchantLast12Months"].firstMatch.waitForExistence(timeout: 5),
                       app.debugDescription)
-        XCTAssertTrue(app.descendants(matching: .any)["merchantTransaction"].firstMatch.waitForExistence(timeout: 5),
-                      "Yesterday's PureGym payment is listed")
+        // The payments come after the page's figures, so they may be below the screen.
+        let transaction = app.descendants(matching: .any)["merchantTransaction"].firstMatch
+        scroll(app, until: transaction, maxSwipes: 12)
+        XCTAssertTrue(transaction.waitForExistence(timeout: 5), "Yesterday's PureGym payment is listed")
     }
 
     @MainActor

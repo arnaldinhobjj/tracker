@@ -494,11 +494,115 @@ final class InsightsViewModelTests: XCTestCase {
         let page = SpendingHistoryModel(scope: .merchant("Netflix"), repository: repository, calendar: calendar, now: { self.date(3, 10) })
         XCTAssertEqual(page.firstAndLatest?.firstMinor, 899)
         XCTAssertEqual(page.firstAndLatest?.latestMinor, 1_099)
-        XCTAssertNil(page.purchasesThisMonth)
+        XCTAssertEqual(page.purchasesThisMonth, 1, "A merchant's page counts this month's purchases too")
         let category = SpendingHistoryModel(scope: .category(.subscriptions), repository: repository, calendar: calendar,
                                             now: { self.date(3, 10) })
         XCTAssertEqual(category.purchasesThisMonth, 1)
         XCTAssertNil(category.firstAndLatest)
+    }
+
+    func testTopMerchantShareQuietCategoriesRisingMonthsAndTotalOver() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        let december = calendar.date(from: DateComponents(year: 2023, month: 12, day: 5, hour: 12))!
+        try repository.apply([tx("dec", 500, december, .groceries), tx("jan", 1_000, date(1, 5), .groceries),
+                              tx("feb", 2_000, date(2, 5), .groceries), tx("trip", 5_000, date(2, 3), .travel),
+                              tx("shop", 3_000, date(3, 2), .groceries), tx("meal", 1_000, date(3, 3), .eatingOut)],
+                             refreshedAccountIDs: [])
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        settings.categoryBudgets = [.eatingOut: 500]
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        model.reload()
+        XCTAssertEqual(model.topMerchantSharePercent, 75)
+        XCTAssertEqual(model.quietCategories, [.travel], "Travel on 1–10 February, nothing this month")
+        XCTAssertEqual(model.risingMonths, 2, "December to January to February; March is still going")
+        XCTAssertEqual(model.totalOverMinor, 500)
+    }
+
+    func testCategoryUsualWeekdayAndMerchantLastPaid() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        // Mondays 19 and 26 February and 4 March 2024.
+        var pret = [tx("p1", 400, date(2, 19), .coffee), tx("p2", 400, date(2, 26), .coffee), tx("p3", 400, date(3, 4), .coffee)]
+        for index in pret.indices { pret[index].merchant = "Pret" }
+        try repository.apply(pret, refreshedAccountIDs: [])
+        let coffee = SpendingHistoryModel(scope: .category(.coffee), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertEqual(coffee.usualWeekday, 2)
+        XCTAssertEqual(coffee.daysSinceLastPayment, 6, "A category's latest purchase too")
+        let page = SpendingHistoryModel(scope: .merchant("Pret"), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertEqual(page.daysSinceLastPayment, 6)
+    }
+
+    func testCategoryAverageAndTopMerchantShareAndMerchantTimeOfDay() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var pret = [tx("p1", 400, date(3, 1, 8), .coffee), tx("p2", 400, date(3, 4, 9), .coffee), tx("p3", 400, date(2, 6, 10), .coffee)]
+        for index in pret.indices { pret[index].merchant = "Pret" }
+        try repository.apply(pret + [tx("costa", 400, date(3, 2, 15), .coffee)], refreshedAccountIDs: [])
+        let coffee = SpendingHistoryModel(scope: .category(.coffee), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertEqual(coffee.averagePurchaseThisMonthMinor, 400)
+        XCTAssertEqual(coffee.topMerchantSharePercent, 75, "£12 of £16 at Pret")
+        XCTAssertNil(coffee.usualTimeOfDay)
+        let page = SpendingHistoryModel(scope: .merchant("Pret"), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertEqual(page.usualTimeOfDay, .morning)
+        XCTAssertEqual(page.purchasesThisMonth, 2)
+        XCTAssertNil(page.topMerchantSharePercent)
+    }
+
+    func testRefundsTodayAndBudgetedShare() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var refund = tx("back", 700, date(3, 4, 10), .shopping)
+        refund.direction = .credit
+        try repository.apply([refund, tx("shop", 3_000, date(3, 4, 9), .shopping), tx("food", 1_000, date(3, 2), .groceries)],
+                             refreshedAccountIDs: [])
+        let sync = TransactionSyncService(bank: MockBankService(connected: false), repository: repository,
+                                          defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let today = TodayViewModel(repository: repository, bank: MockBankService(connected: false), sync: sync,
+                                   calendar: calendar, now: { self.date(3, 4, 18) })
+        today.reloadFromCache()
+        XCTAssertEqual(today.refundsToday, Refunds(count: 1, totalMinor: 700))
+
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        settings.categoryBudgets = [.groceries: 5_000]
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        model.reload()
+        XCTAssertEqual(model.budgetedSharePercent, 30, "£10 of £33 (shopping is £23 after the refund)")
+    }
+
+    func testMerchantCountsAndMostLeft() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        try repository.apply([tx("a", 1_000, date(3, 2), .groceries), tx("b", 500, date(3, 3), .eatingOut), tx("c", 300, date(3, 4), .shopping),
+                              tx("d", 800, date(2, 2), .groceries), tx("e", 900, date(2, 20), .groceries)],
+                             refreshedAccountIDs: [])
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        settings.categoryBudgets = [.groceries: 5_000, .eatingOut: 2_000]
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        model.reload()
+        XCTAssertEqual(model.merchantCount, 3)
+        XCTAssertEqual(model.previousMerchantCount, 1, "1–10 February only")
+        XCTAssertEqual(model.merchantCountChange, 2)
+        XCTAssertEqual(model.mostLeft?.category, .groceries)
+        XCTAssertEqual(model.mostLeft?.remainingMinor, 4_000)
+    }
+
+    func testMerchantRefundsMonthShareAndMerchantsToday() throws {
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        var refund = tx("p3", 200, date(3, 5), .coffee)
+        refund.direction = .credit
+        var pret = [tx("p1", 400, date(3, 1), .coffee), tx("p2", 400, date(3, 4, 9), .coffee), refund, tx("p4", 300, date(3, 4, 11), .coffee)]
+        for index in pret.indices { pret[index].merchant = "Pret" }
+        try repository.apply(pret + [tx("costa", 1_100, date(3, 4, 15), .coffee)], refreshedAccountIDs: [])
+        let page = SpendingHistoryModel(scope: .merchant("Pret"), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertEqual(page.refunds, Refunds(count: 1, totalMinor: 200))
+        XCTAssertEqual(page.shareOfThisMonthPercent, 45, "£9 of £20")
+        let coffee = SpendingHistoryModel(scope: .category(.coffee), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertNil(coffee.refunds)
+        XCTAssertNil(coffee.shareOfThisMonthPercent)
+
+        let sync = TransactionSyncService(bank: MockBankService(connected: false), repository: repository,
+                                          defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let today = TodayViewModel(repository: repository, bank: MockBankService(connected: false), sync: sync,
+                                   calendar: calendar, now: { self.date(3, 4, 18) })
+        today.reloadFromCache()
+        XCTAssertEqual(today.purchaseCountToday, 3)
+        XCTAssertEqual(today.merchantCountToday, 2)
     }
 
     func testTodaysTopCategory() throws {
@@ -608,7 +712,7 @@ final class InsightsViewModelTests: XCTestCase {
         let groceries = SpendingHistoryModel(scope: .category(.groceries), repository: repository, calendar: calendar,
                                              now: { self.date(3, 20) })
         XCTAssertEqual(groceries.biggestPurchase?.merchant, "Tesco")
-        XCTAssertNil(groceries.usualWeekday, "Only for a merchant")
+        XCTAssertEqual(groceries.usualWeekday, 7, "Categories have one too: three of the five payments were on Saturdays")
 
         let sync = TransactionSyncService(bank: MockBankService(connected: false), repository: repository,
                                           defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)

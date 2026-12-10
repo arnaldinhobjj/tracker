@@ -43,6 +43,15 @@ struct RecurringPaymentsView: View {
                     }
                     .accessibilityIdentifier("recurringMostExpensive")
                 }
+                if let cheapest = RecurringPaymentDetector.cheapest(model.recurring) {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: cheapest.yearlyCostMinor))
+                    } label: {
+                        Text("Costs the least")
+                        Text(String(localized: "\(cheapest.merchant), a year"))
+                    }
+                    .accessibilityIdentifier("recurringCheapest")
+                }
                 let nextWeek = model.recurringNextSevenDays
                 if !nextWeek.isEmpty {
                     LabeledContent("Due in the next 7 days",
@@ -56,6 +65,12 @@ struct RecurringPaymentsView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("recurringCadences")
                 }
+                if let busiest = RecurringPaymentDetector.busiestDayOfMonth(model.recurring) {
+                    Text("\(busiest.count) monthly payments are due on day \(busiest.day) of the month.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("recurringBusiestDay")
+                }
                 let stillToCome = model.recurringStillToCome
                 if !stillToCome.isEmpty {
                     LabeledContent("Still to come this month",
@@ -67,6 +82,17 @@ struct RecurringPaymentsView: View {
                     LabeledContent("Price rises add a year", value: MoneyFormatting.string(minorUnits: rises))
                         .foregroundStyle(.orange)
                         .accessibilityIdentifier("recurringPriceRises")
+                }
+                let cuts = RecurringPaymentDetector.priceCuts(model.recurring)
+                if !cuts.isEmpty {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: RecurringPaymentDetector.yearlyPriceCutMinor(cuts)))
+                    } label: {
+                        Text("Price cuts save a year")
+                        Text(cuts.map(\.merchant).formatted(.list(type: .and)))
+                    }
+                    .foregroundStyle(.green)
+                    .accessibilityIdentifier("recurringPriceCuts")
                 }
             } footer: {
                 Text("Worked out on this iPhone from payments to the same merchant, of about the same amount, at a regular interval.")

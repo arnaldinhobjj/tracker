@@ -161,6 +161,13 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayPurchaseCount")
             }
+            // Only adds something when some merchant was paid more than once.
+            if model.merchantCountToday > 1, model.merchantCountToday < model.purchaseCountToday {
+                Text("At \(model.merchantCountToday) different merchants")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("todayMerchantCount")
+            }
             if let biggest = model.biggestPurchaseToday {
                 Text("Biggest: \(biggest.merchant) (\(MoneyFormatting.string(minorUnits: biggest.amountMinor)))")
                     .font(.caption)
@@ -174,6 +181,12 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .accessibilityIdentifier("todayTopCategory")
+            }
+            if model.refundsToday.count > 0 {
+                Text("\(MoneyFormatting.string(minorUnits: model.refundsToday.totalMinor)) back in refunds")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("todayRefunds")
             }
             if let first = model.firstPurchaseToday {
                 Text("First purchase at \(first.timestamp.formatted(date: .omitted, time: .shortened))")

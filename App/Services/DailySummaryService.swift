@@ -24,11 +24,20 @@ struct DailySummaryPlan: Equatable {
             if let biggest = biggestToday(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + biggest
             }
+            if let againstYesterday = againstYesterday(snapshot: snapshot, now: now, calendar: calendar) {
+                body += " " + againstYesterday
+            }
             if let yesterday = yesterdayTotal(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + yesterday
             }
             if let week = weekSoFar(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + week
+            }
+            if let month = monthSoFar(snapshot: snapshot, now: now, calendar: calendar) {
+                body += " " + month
+            }
+            if let share = shareOfMonth(snapshot: snapshot, now: now, calendar: calendar) {
+                body += " " + share
             }
             if let budgets = budgetsLeftPerDay(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + budgets
@@ -61,12 +70,40 @@ extension DailySummaryPlan {
         return String(localized: "Biggest: \(merchant) (\(MoneyFormatting.string(minorUnits: amount, currencyCode: snapshot.currency))).")
     }
 
+    /// "£4.00 more than yesterday." Nil without yesterday's figure worked out today, or when
+    /// either day had nothing to compare (or they're within £1).
+    static func againstYesterday(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
+        guard let days = snapshot.recentDays, calendar.isDate(days.day, inSameDayAs: now),
+              let yesterday = days.yesterdayMinor, yesterday > 0 else { return nil }
+        let today = max(0, snapshot.displayed(at: now, calendar: calendar).totalSpentMinor)
+        guard today > 0, let change = SpendingInsights.changeMinor(current: today, previous: yesterday) else { return nil }
+        let amount = MoneyFormatting.string(minorUnits: abs(change), currencyCode: snapshot.currency)
+        return change > 0 ? String(localized: "\(amount) more than yesterday.") : String(localized: "\(amount) less than yesterday.")
+    }
+
     /// "Yesterday: £14.00." Nil without yesterday's figure worked out today (history starting
     /// today, or an older snapshot).
     static func yesterdayTotal(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
         guard let days = snapshot.recentDays, calendar.isDate(days.day, inSameDayAs: now),
               let yesterday = days.yesterdayMinor else { return nil }
         return String(localized: "Yesterday: \(MoneyFormatting.string(minorUnits: max(0, yesterday), currencyCode: snapshot.currency)).")
+    }
+
+    /// "£420.00 so far this month." Nil without this month's total (an older snapshot, or one
+    /// from last month) or on the month's first day (it would repeat today's total).
+    static func monthSoFar(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
+        guard let total = snapshot.monthTotal, calendar.isDate(total.month, equalTo: now, toGranularity: .month),
+              calendar.component(.day, from: now) > 1, total.spentMinor > 0 else { return nil }
+        return String(localized: "\(MoneyFormatting.string(minorUnits: total.spentMinor, currencyCode: snapshot.currency)) so far this month.")
+    }
+
+    /// "Today was 12% of the month so far." Nil when `monthSoFar` would be, or with nothing
+    /// spent today.
+    static func shareOfMonth(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
+        guard monthSoFar(snapshot: snapshot, now: now, calendar: calendar) != nil, let total = snapshot.monthTotal else { return nil }
+        let today = max(0, snapshot.displayed(at: now, calendar: calendar).totalSpentMinor)
+        guard let percent = SpendingInsights.sharePercent(today, of: total.spentMinor) else { return nil }
+        return String(localized: "Today was \((Double(percent) / 100).formatted(.percent.precision(.fractionLength(0)))) of the month so far.")
     }
 
     /// "£85.00 so far this week." Nil on the week's first day (it would repeat today's total) or

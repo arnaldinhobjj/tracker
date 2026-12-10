@@ -67,6 +67,22 @@ final class SpendingHistoryModel {
     private(set) var purchasesThisMonth: Int?
     /// For a merchant: its first payment DayLedger has against the latest, when they differ.
     private(set) var firstAndLatest: FirstAndLatestPayment?
+    /// For a merchant: days since its latest payment.
+    private(set) var daysSinceLastPayment: Int?
+    /// For a merchant: the part of the day most payments fall in, when there's a clear one.
+    private(set) var usualTimeOfDay: TimeOfDaySpend.Part?
+    /// For a category: net spending per purchase this month.
+    private(set) var averagePurchaseThisMonthMinor: Int?
+    /// For a merchant: refunds from it over the 12 months (nil without any).
+    private(set) var refunds: Refunds?
+    /// For a merchant: its share of all spending this month, as a whole percentage.
+    private(set) var shareOfThisMonthPercent: Int?
+
+    /// For a category: its top merchant's share of the 12 months, as a whole percentage.
+    var topMerchantSharePercent: Int? {
+        guard case .category = scope, topMerchants.count > 1, let top = topMerchants.first else { return nil }
+        return SpendingInsights.sharePercent(top.amountMinor, of: last12MonthsMinor)
+    }
 
     struct CategoryShare: Equatable {
         var category: SpendCategory
@@ -119,7 +135,13 @@ final class SpendingHistoryModel {
             let allTime = repository.transactions(merchant: merchant, since: .distantPast)
             firstPayment = allTime.filter(SpendingCalculator.isSpend).map(\.timestamp).min()
             firstAndLatest = SpendingInsights.firstAndLatestPayment(allTime)
-            purchasesThisMonth = nil
+            daysSinceLastPayment = allTime.filter(SpendingCalculator.isSpend).map(\.timestamp).max()
+                .map { SpendingInsights.daysSince($0, now: now(), calendar: calendar) }
+            purchasesThisMonth = SpendingInsights.purchaseCount(transactions.filter { $0.timestamp >= current.start && $0.timestamp < current.end })
+            usualTimeOfDay = SpendingInsights.usualTimeOfDay(transactions, calendar: calendar)
+            averagePurchaseThisMonthMinor = nil
+            let merchantRefunds = SpendingInsights.refunds(transactions)
+            refunds = merchantRefunds.count > 0 ? merchantRefunds : nil
             let thisYearStart = calendar.dateInterval(of: .year, for: now())?.start ?? current.start
             let lastYearStart = calendar.date(byAdding: .year, value: -1, to: thisYearStart) ?? thisYearStart
             yearSoFar = SpendingInsights.yearSoFar(thisYear: allTime.filter { $0.timestamp >= thisYearStart },
@@ -133,7 +155,14 @@ final class SpendingHistoryModel {
             firstKnown = repository.earliestTransactionDate()
             yearSoFar = nil
             firstAndLatest = nil
+            daysSinceLastPayment = transactions.filter(SpendingCalculator.isSpend).map(\.timestamp).max()
+                .map { SpendingInsights.daysSince($0, now: now(), calendar: calendar) }
             purchasesThisMonth = SpendingInsights.purchaseCount(transactions.filter { $0.timestamp >= current.start && $0.timestamp < current.end })
+            usualTimeOfDay = nil
+            refunds = nil
+            averagePurchaseThisMonthMinor = SpendingInsights.averagePurchaseMinor(transactions.filter {
+                $0.timestamp >= current.start && $0.timestamp < current.end
+            })
             let daysSoFar = (calendar.dateComponents([.day], from: current.start, to: calendar.startOfDay(for: now())).day ?? 0) + 1
             if let start = calendar.date(byAdding: .year, value: -1, to: current.start) {
                 let lastYear = SpendingInsights.month(containing: start, calendar: calendar)
@@ -163,6 +192,12 @@ final class SpendingHistoryModel {
         } else {
             categoryShare = nil
         }
+        if case .merchant = scope {
+            shareOfThisMonthPercent = SpendingInsights.sharePercent(
+                thisMonthMinor, of: SpendingCalculator.netSpendMinor(repository.transactions(from: current.start, to: current.end)))
+        } else {
+            shareOfThisMonthPercent = nil
+        }
         paymentStats = SpendingCalculator.paymentStats(transactions)
         if case .merchant = scope {
             daysBetweenPayments = SpendingInsights.averageDaysBetweenPayments(transactions)
@@ -170,7 +205,7 @@ final class SpendingHistoryModel {
             biggestPurchase = nil
         } else {
             daysBetweenPayments = nil
-            usualWeekday = nil
+            usualWeekday = SpendingInsights.usualWeekday(transactions, calendar: calendar)
             biggestPurchase = SpendingInsights.biggestPurchases(transactions, limit: 1).first
         }
 
@@ -299,6 +334,26 @@ struct SpendingHistoryView: View {
                     LabeledContent("Usually on", value: model.weekdayName(weekday))
                         .accessibilityIdentifier("merchantUsualWeekday")
                 }
+                if let days = model.daysSinceLastPayment {
+                    LabeledContent("Last paid", value: days == 0 ? String(localized: "today")
+                                   : days == 1 ? String(localized: "yesterday") : String(localized: "\(days) days ago"))
+                        .accessibilityIdentifier("merchantLastPaid")
+                }
+                if let refunds = model.refunds {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: refunds.totalMinor)).monospacedDigit()
+                    } label: {
+                        Text("Refunds in 12 months")
+                        Text(refunds.count == 1 ? String(localized: "1 refund") : String(localized: "\(refunds.count) refunds"))
+                    }
+                    .accessibilityIdentifier("merchantRefunds")
+                }
+                if let share = model.shareOfThisMonthPercent {
+                    LabeledContent("Share of this month's spending") {
+                        Text((Double(share) / 100).formatted(.percent.precision(.fractionLength(0))))
+                    }
+                    .accessibilityIdentifier("merchantMonthShare")
+                }
                 if let biggest = model.biggestPurchase {
                     LabeledContent {
                         Text(MoneyFormatting.string(minorUnits: biggest.amountMinor)).monospacedDigit()
@@ -326,6 +381,27 @@ struct SpendingHistoryView: View {
                         Text(count, format: .number)
                     }
                     .accessibilityIdentifier("categoryPurchasesThisMonth")
+                }
+                if let average = model.averagePurchaseThisMonthMinor {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: average)).monospacedDigit()
+                    } label: {
+                        Text("Average purchase this month")
+                        if let stats = model.paymentStats {
+                            Text("\(MoneyFormatting.string(minorUnits: stats.averageMinor)) over 12 months")
+                        }
+                    }
+                    .accessibilityIdentifier("categoryAveragePurchase")
+                }
+                if let part = model.usualTimeOfDay {
+                    LabeledContent("Usually paid", value: part.title)
+                        .accessibilityIdentifier("merchantUsualTimeOfDay")
+                }
+                if let share = model.topMerchantSharePercent, let top = model.topMerchants.first {
+                    LabeledContent("Share at \(top.merchant)") {
+                        Text((Double(share) / 100).formatted(.percent.precision(.fractionLength(0))))
+                    }
+                    .accessibilityIdentifier("categoryTopMerchantShare")
                 }
                 if let stats = model.paymentStats {
                     LabeledContent("Average payment") {
