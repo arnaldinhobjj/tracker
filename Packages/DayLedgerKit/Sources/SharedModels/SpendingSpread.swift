@@ -7,7 +7,7 @@ extension SpendingInsights {
                                     calendar: Calendar = .current) -> (days: Int, of: Int)? {
         let start = calendar.startOfDay(for: firstDay)
         let end = today.map { calendar.startOfDay(for: $0) }
-        let counted = daily.filter { $0.day >= start && (end.map { day in $0.day <= day } ?? true) }
+        let counted = daily.filter { item in item.day >= start && (end.map { item.day <= $0 } ?? true) }
         guard !counted.isEmpty else { return nil }
         return (counted.filter { $0.amountMinor > 0 }.count, counted.count)
     }
