@@ -618,8 +618,10 @@ final class InsightsViewModelTests: XCTestCase {
                               tx("c", 300, date(3, 2, 17), .coffee), tx("d", 2_000, date(3, 5), .shopping)],
                              refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        settings.largePaymentThresholdMinor = 1_000
         let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
         model.reload()
+        XCTAssertEqual(model.largePurchases, LargePurchases(count: 3, totalMinor: 5_499), "£10 or more: PureGym, a and d")
         XCTAssertEqual(model.averagePerSpendingDayMinor, 2_100, "£62.99 over 1, 2 and 5 March")
         XCTAssertEqual(model.busiestDay, DayPurchases(day: calendar.startOfDay(for: date(3, 2)), count: 3))
 
