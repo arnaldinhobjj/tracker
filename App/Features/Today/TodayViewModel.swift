@@ -174,6 +174,9 @@ final class TodayViewModel {
     /// Today's earliest purchase with a time.
     var firstPurchaseToday: BankTransaction? { SpendingInsights.firstPurchase(transactions) }
 
+    /// Today's smallest purchase, among two or more, when it's less than the biggest.
+    var smallestPurchaseToday: BankTransaction? { SpendingInsights.smallestPurchase(transactions) }
+
     /// Today's latest purchase with a time, once two or more have one.
     var lastPurchaseToday: BankTransaction? { SpendingInsights.lastPurchase(transactions) }
 

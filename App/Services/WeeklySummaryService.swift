@@ -116,6 +116,10 @@ struct WeeklySummaryPlan: Equatable {
         if let often = SpendingInsights.mostFrequentMerchant(thisWeek) {
             text += " " + String(localized: "Most often: \(often.merchant) (\(often.paymentCount) times).")
         }
+        let cash = SpendingInsights.cashWithdrawals(thisWeek)
+        if cash.count > 0 {
+            text += " " + String(localized: "\(MoneyFormatting.string(minorUnits: cash.totalMinor)) taken out in cash.")
+        }
         // Only worth naming when spending fell on more than one day.
         if daily.filter({ $0.amountMinor > 0 }).count > 1, let day = SpendingInsights.mostExpensiveDay(daily) {
             var style = Date.FormatStyle.dateTime.weekday(.wide)
