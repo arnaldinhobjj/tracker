@@ -39,6 +39,9 @@ struct DailySummaryPlan: Equatable {
             if let share = shareOfMonth(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + share
             }
+            if let due = dueTomorrow(snapshot: snapshot, now: now, calendar: calendar) {
+                body += " " + due
+            }
             if let budgets = budgetsLeftPerDay(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + budgets
             }
@@ -104,6 +107,18 @@ extension DailySummaryPlan {
         let today = max(0, snapshot.displayed(at: now, calendar: calendar).totalSpentMinor)
         guard let percent = SpendingInsights.sharePercent(today, of: total.spentMinor) else { return nil }
         return String(localized: "Today was \((Double(percent) / 100).formatted(.percent.precision(.fractionLength(0)))) of the month so far.")
+    }
+
+    /// "Netflix (£10.99) is due tomorrow." or "3 regular payments (£40.00) are due tomorrow."
+    /// Nil without payments due tomorrow in a snapshot from today.
+    static func dueTomorrow(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
+        guard calendar.isDate(snapshot.day, inSameDayAs: now),
+              let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else { return nil }
+        let due = (snapshot.upcoming ?? []).filter { calendar.isDate($0.date, inSameDayAs: tomorrow) }
+        guard let first = due.first else { return nil }
+        let total = MoneyFormatting.string(minorUnits: due.reduce(0) { $0 + $1.amountMinor }, currencyCode: snapshot.currency)
+        return due.count == 1 ? String(localized: "\(first.merchant) (\(total)) is due tomorrow.")
+                              : String(localized: "\(due.count) regular payments (\(total)) are due tomorrow.")
     }
 
     /// "£85.00 so far this week." Nil on the week's first day (it would repeat today's total) or

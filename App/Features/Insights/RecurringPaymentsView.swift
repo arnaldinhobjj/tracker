@@ -58,6 +58,12 @@ struct RecurringPaymentsView: View {
                                    value: MoneyFormatting.string(minorUnits: RecurringPaymentDetector.totalMinor(nextWeek)))
                         .accessibilityIdentifier("recurringNextSevenDays")
                 }
+                let nextMonth = RecurringPaymentDetector.upcoming(model.recurring, now: Date(), withinDays: 30)
+                if nextMonth.count > nextWeek.count {
+                    LabeledContent("Due in the next 30 days",
+                                   value: MoneyFormatting.string(minorUnits: RecurringPaymentDetector.totalMinor(nextMonth)))
+                        .accessibilityIdentifier("recurringNextThirtyDays")
+                }
                 let cadences = RecurringPaymentDetector.countsByCadence(model.recurring)
                 if cadences.count > 1 {
                     Text(cadences.map { cadenceCountText($0.cadence, $0.count) }.formatted(.list(type: .and)))

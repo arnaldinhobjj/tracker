@@ -86,6 +86,11 @@ final class InsightsViewModel {
     /// Different merchants paid in the month, and in the comparison period.
     private(set) var merchantCount = 0
     private(set) var previousMerchantCount = 0
+    /// Days with spending in the month, of the days DayLedger knows about up to today.
+    private(set) var spendingDays: (days: Int, of: Int)?
+    /// The month's spending at merchants that aren't regular payments (nil without any regular
+    /// payments).
+    private(set) var outsideRegularMinor: Int?
     /// The month's cash withdrawals.
     private(set) var cash = CashWithdrawals(count: 0, totalMinor: 0)
     /// The longest run of no-spend days in the month shown (finished days since the first transaction).
@@ -163,6 +168,9 @@ final class InsightsViewModel {
             SpendingInsights.longestNoSpendRun(daily, since: $0, before: isCurrentMonth ? now() : nil, calendar: calendar)
         } ?? 0
         cash = SpendingInsights.cashWithdrawals(transactions)
+        spendingDays = repository.earliestTransactionDate().flatMap {
+            SpendingInsights.spendingDays(daily, since: $0, through: isCurrentMonth ? now() : nil, calendar: calendar)
+        }
 
         let previous = SpendingInsights.previousMonth(before: month, calendar: calendar)
         let previousTransactions = repository.transactions(from: previous.start, to: previous.end)
@@ -259,6 +267,7 @@ final class InsightsViewModel {
                                                     now: now(), calendar: calendar)
         recurring = found.filter { !settings.hiddenRegularPayments.contains($0.id) }
         hiddenRecurring = found.filter { settings.hiddenRegularPayments.contains($0.id) }
+        outsideRegularMinor = recurring.isEmpty ? nil : SpendingInsights.outsideRegularMinor(transactions, regular: recurring)
 
         let renewalStart = calendar.date(byAdding: .day, value: -Self.yearlyRenewalHistoryDays, to: now()) ?? now()
         let yearly = RecurringPaymentDetector.detect(in: repository.transactions(from: renewalStart, to: now().addingTimeInterval(86_400)),
@@ -385,6 +394,9 @@ final class InsightsViewModel {
     var merchantCountChange: Int? {
         SpendingInsights.changeMinor(current: merchantCount, previous: previousMerchantCount, minimum: 1)
     }
+
+    /// The budget furthest over its limit, once two or more are over.
+    var mostOver: BudgetStatus? { BudgetCalculator.mostOver(budgets) }
 
     /// The budget with the most left this month.
     var mostLeft: BudgetStatus? { BudgetCalculator.mostLeft(budgets) }

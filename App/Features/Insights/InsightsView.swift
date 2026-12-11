@@ -138,6 +138,10 @@ struct InsightsView: View {
                             Text("Your budgets cover \((Double(share) / 100).formatted(.percent.precision(.fractionLength(0)))) of this month's spending.")
                                 .accessibilityIdentifier("budgetedShare")
                         }
+                        if let most = model.mostOver {
+                            Text("Most over: \(most.category.displayName) (\(MoneyFormatting.string(minorUnits: -most.remainingMinor)) over).")
+                                .accessibilityIdentifier("mostOver")
+                        }
                         if model.totalOverMinor > 0 {
                             Text("\(MoneyFormatting.string(minorUnits: model.totalOverMinor)) over across the budgets you've gone over.")
                                 .accessibilityIdentifier("budgetsTotalOver")
@@ -601,6 +605,18 @@ struct InsightsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("monthMerchants")
+            }
+            if let spending = model.spendingDays, spending.days > 0 {
+                Text("Spent on \(spending.days) of \(spending.of) days")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("monthSpendingDays")
+            }
+            if let outside = model.outsideRegularMinor, outside > 0, outside < model.totalMinor {
+                Text("\(MoneyFormatting.string(minorUnits: outside)) outside regular payments")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("monthOutsideRegular")
             }
             if model.pendingMinor > 0 {
                 Text("Includes \(MoneyFormatting.string(minorUnits: model.pendingMinor)) still pending")
