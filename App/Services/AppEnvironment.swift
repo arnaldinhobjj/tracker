@@ -198,6 +198,7 @@ final class AppEnvironment {
             await coordinator.request([.calendar, .cloud])
         }
         wireAccount()
+        SampleDataMode.onChange = { [weak account] in account?.onDeveloperSessionChanged?() }
         // Must happen at launch: when iOS relaunches the app for a visit, the location manager
         // has to exist (with monitoring on) to receive it.
         locationLogging.resumeIfEnabled()
@@ -324,6 +325,7 @@ final class AppEnvironment {
                 isUITesting: true
             )
         }
+        if SampleDataMode.isActive() { return SampleDataMode.makeEnvironment(configuration: configuration) }
 
         #if DEBUG
         // Debug-only developer login: mock bank, in-memory data, no backend (see DeveloperLogin).
