@@ -606,6 +606,10 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(today.merchantCountToday, 2)
         XCTAssertEqual(today.averagePurchaseToday, 600)
         XCTAssertEqual(today.lastPurchaseToday?.id, "costa", "15:00, after Pret at 09:00 and 11:00")
+        XCTAssertEqual(today.smallestPurchaseToday?.id, "p4")
+        XCTAssertEqual(page.smallestPayment?.id, "p4", "£3 against £4; the refund isn't a payment")
+        XCTAssertEqual(coffee.mostFrequentMerchant?.merchant, "Pret")
+        XCTAssertNil(page.mostFrequentMerchant, "Only for a category")
     }
 
     func testAveragePerSpendingDayBusiestDayAndAPagesLowestMonth() throws {
@@ -646,6 +650,7 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(model.recurring.map(\.merchant), ["Netflix"])
         XCTAssertEqual(model.outsideRegularMinor, 4_500)
         XCTAssertEqual(model.mostOver?.category, .groceries, "£5 over beats £4")
+        XCTAssertEqual(model.topCategoryShare, TopCategoryShare(category: .shopping, percent: 54), "£30 of £55.99")
     }
 
     func testTodaysTopCategory() throws {

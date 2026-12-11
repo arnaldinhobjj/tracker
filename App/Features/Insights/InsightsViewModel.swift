@@ -408,6 +408,9 @@ final class InsightsViewModel {
     /// The budget with the most left this month.
     var mostLeft: BudgetStatus? { BudgetCalculator.mostLeft(budgets) }
 
+    /// The top category's share of the month's spending, among two or more categories.
+    var topCategoryShare: TopCategoryShare? { SpendingInsights.topCategoryShare(byCategory, totalMinor: totalMinor) }
+
     /// The top merchant's share of the month's spending, as a whole percentage.
     var topMerchantSharePercent: Int? {
         guard topMerchants.count > 1, let top = topMerchants.first else { return nil }

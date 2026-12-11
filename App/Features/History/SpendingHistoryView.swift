@@ -53,6 +53,10 @@ final class SpendingHistoryModel {
     private(set) var sameMonthLastYearMinor: Int?
     /// For a merchant: the weekday most payments fall on (1 is Sunday), when there's a clear one.
     private(set) var usualWeekday: Int?
+    /// The smallest single payment in the 12 months, when it's less than the largest.
+    private(set) var smallestPayment: BankTransaction?
+    /// For a category: the merchant paid most often in the 12 months (at least twice).
+    private(set) var mostFrequentMerchant: MerchantSpend?
     /// For a category: the largest single purchase in the 12 months.
     private(set) var biggestPurchase: BankTransaction?
     /// For a category: how many different merchants were paid in the 12 months.
@@ -200,6 +204,7 @@ final class SpendingHistoryModel {
             shareOfThisMonthPercent = nil
         }
         paymentStats = SpendingCalculator.paymentStats(transactions)
+        smallestPayment = SpendingInsights.smallestPurchase(transactions)
         averagePurchaseThisMonthMinor = SpendingInsights.averagePurchaseMinor(transactions.filter {
             $0.timestamp >= current.start && $0.timestamp < current.end
         })
@@ -234,6 +239,7 @@ final class SpendingHistoryModel {
 
         if case .category = scope {
             merchantCount = SpendingInsights.merchantCount(transactions)
+            mostFrequentMerchant = SpendingInsights.mostFrequentMerchant(transactions)
             var totals: [String: Int] = [:]
             for transaction in transactions {
                 totals[transaction.merchant, default: 0] += SpendingCalculator.netSpendMinor([transaction])
@@ -244,6 +250,7 @@ final class SpendingHistoryModel {
                 .map { MerchantTotal(merchant: $0.key, amountMinor: $0.value) }
         } else {
             merchantCount = nil
+            mostFrequentMerchant = nil
             topMerchants = []
         }
     }
@@ -345,6 +352,12 @@ struct SpendingHistoryView: View {
                     }
                     .accessibilityIdentifier("categoryMerchantCount")
                 }
+                if let frequent = model.mostFrequentMerchant {
+                    LabeledContent("Paid most often") {
+                        Text(String(localized: "\(frequent.merchant), \(frequent.paymentCount) times"))
+                    }
+                    .accessibilityIdentifier("categoryMostFrequentMerchant")
+                }
                 if let weekday = model.usualWeekday {
                     LabeledContent("Usually on", value: model.weekdayName(weekday))
                         .accessibilityIdentifier("merchantUsualWeekday")
@@ -427,6 +440,15 @@ struct SpendingHistoryView: View {
                         Text(MoneyFormatting.string(minorUnits: stats.largestMinor)).monospacedDigit()
                     }
                     .accessibilityIdentifier("largestPayment")
+                }
+                if let smallest = model.smallestPayment {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: smallest.amountMinor)).monospacedDigit()
+                    } label: {
+                        Text("Smallest payment")
+                        Text(smallest.timestamp.formatted(.dateTime.day().month(.abbreviated).year()))
+                    }
+                    .accessibilityIdentifier("smallestPayment")
                 }
                 if let share = model.shareOfAllSpending {
                     LabeledContent("Share of all spending") {

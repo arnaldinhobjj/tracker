@@ -532,6 +532,14 @@ final class WeeklySummaryTests: XCTestCase {
         XCTAssertFalse(WeeklySummaryPlan.body(thisWeek: [first, spend("a", 3_000, .shopping, monday)], lastWeek: []).contains("Most often"))
     }
 
+    func testCashTakenOutThisWeek() {
+        let monday = date(7, 1, 12)
+        let cash = spend("atm", 4_000, .cash, date(7, 2, 12))
+        XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [cash, spend("a", 3_000, .shopping, monday)], lastWeek: [])
+            .contains("£40.00 taken out in cash."))
+        XCTAssertFalse(WeeklySummaryPlan.body(thisWeek: [spend("a", 3_000, .shopping, monday)], lastWeek: []).contains("in cash"))
+    }
+
     func testNewMerchantsThisWeek() throws {
         let monday = date(7, 1, 12)
         XCTAssertTrue(WeeklySummaryPlan.body(thisWeek: [spend("a", 3_000, .shopping, monday)], lastWeek: [], newMerchants: 2)

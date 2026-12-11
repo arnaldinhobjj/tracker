@@ -175,6 +175,13 @@ struct TodayView: View {
                     .lineLimit(1)
                     .accessibilityIdentifier("todayBiggest")
             }
+            if let smallest = model.smallestPurchaseToday {
+                Text("Smallest: \(smallest.merchant) (\(MoneyFormatting.string(minorUnits: smallest.amountMinor)))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("todaySmallest")
+            }
             if let average = model.averagePurchaseToday {
                 Text("Average purchase \(MoneyFormatting.string(minorUnits: average))")
                     .font(.caption)

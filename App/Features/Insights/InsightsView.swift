@@ -203,6 +203,10 @@ struct InsightsView: View {
                     Text("By category")
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
+                        if let top = model.topCategoryShare {
+                            Text("\(top.category.displayName) was \((Double(top.percent) / 100).formatted(.percent.precision(.fractionLength(0)))) of the month's spending.")
+                                .accessibilityIdentifier("topCategoryShare")
+                        }
                         if let rise = model.biggestCategoryRise {
                             Text(model.isCurrentMonth
                                  ? String(localized: "Up most: \(rise.category.displayName), \(MoneyFormatting.string(minorUnits: rise.changeMinor)) more than the same days last month.")

@@ -80,6 +80,15 @@ struct RecurringPaymentsView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("recurringCadences")
                 }
+                if let subscriptions = RecurringPaymentDetector.subscriptions(model.recurring), subscriptions.count < model.recurring.count {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: subscriptions.monthlyMinor)).monospacedDigit()
+                    } label: {
+                        Text("Subscriptions")
+                        Text(String(localized: "\(subscriptions.count) of them, a month"))
+                    }
+                    .accessibilityIdentifier("recurringSubscriptions")
+                }
                 if let busiest = RecurringPaymentDetector.busiestDayOfMonth(model.recurring) {
                     Text("\(busiest.count) monthly payments are due on day \(busiest.day) of the month.")
                         .font(.footnote)
