@@ -116,6 +116,11 @@ struct WeeklySummaryPlan: Equatable {
         if let often = SpendingInsights.mostFrequentMerchant(thisWeek) {
             text += " " + String(localized: "Most often: \(often.merchant) (\(often.paymentCount) times).")
         }
+        if let busiest = SpendingInsights.busiestDay(thisWeek, calendar: calendar) {
+            var style = Date.FormatStyle.dateTime.weekday(.wide)
+            style.timeZone = calendar.timeZone
+            text += " " + String(localized: "Busiest day: \(busiest.day.formatted(style)) (\(busiest.count) purchases).")
+        }
         let cash = SpendingInsights.cashWithdrawals(thisWeek)
         if cash.count > 0 {
             text += " " + String(localized: "\(MoneyFormatting.string(minorUnits: cash.totalMinor)) taken out in cash.")

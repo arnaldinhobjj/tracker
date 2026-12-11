@@ -49,6 +49,8 @@ final class InsightsViewModel {
     private(set) var sincePayday: PaydaySpend?
     /// The month's payments under £5.
     private(set) var smallPurchases = SmallPurchases(count: 0, totalMinor: 0)
+    /// The month's payments at or over the large-payment amount (Settings → Notifications).
+    private(set) var largePurchases = LargePurchases(count: 0, totalMinor: 0)
     /// Merchants first paid in the month shown (none in the 400 days before it).
     private(set) var newMerchants: [MerchantSpend] = []
     /// The month's day with the most spending.
@@ -201,6 +203,7 @@ final class InsightsViewModel {
                                         uniquingKeysWith: +)
         merchantRises = SpendingInsights.merchantRises(current: transactions, previous: comparison)
         smallPurchases = SpendingInsights.smallPurchases(transactions)
+        largePurchases = SpendingInsights.largePurchases(transactions, atLeast: settings.largePaymentThresholdMinor)
         mostExpensiveDay = SpendingInsights.mostExpensiveDay(daily)
         let earliest = repository.earliestTransactionDate()
         let finishedDays = isCurrentMonth ? daily.filter { $0.day < calendar.startOfDay(for: now()) } : daily

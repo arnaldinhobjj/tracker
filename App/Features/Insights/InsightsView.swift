@@ -318,9 +318,15 @@ struct InsightsView: View {
                     } header: {
                         Text("Biggest purchases")
                     } footer: {
-                        if model.smallPurchases.count > 0 {
-                            Text(smallPurchasesText)
-                                .accessibilityIdentifier("smallPurchases")
+                        VStack(alignment: .leading, spacing: 4) {
+                            if model.smallPurchases.count > 0 {
+                                Text(smallPurchasesText)
+                                    .accessibilityIdentifier("smallPurchases")
+                            }
+                            if model.largePurchases.count > 0 {
+                                Text(largePurchasesText)
+                                    .accessibilityIdentifier("largePurchases")
+                            }
                         }
                     }
                 }
@@ -485,6 +491,14 @@ struct InsightsView: View {
     private func mostExpensiveDayText(_ day: DailySpend) -> String {
         let date = day.day.formatted(.dateTime.weekday(.wide).day().month(.wide))
         return String(localized: "Most spent in a day: \(MoneyFormatting.string(minorUnits: day.amountMinor)) on \(date).")
+    }
+
+    private var largePurchasesText: String {
+        let total = MoneyFormatting.string(minorUnits: model.largePurchases.totalMinor)
+        let limit = MoneyFormatting.string(minorUnits: model.settings.largePaymentThresholdMinor)
+        return model.largePurchases.count == 1
+            ? String(localized: "1 payment of \(limit) or more, \(total).")
+            : String(localized: "\(model.largePurchases.count) payments of \(limit) or more came to \(total).")
     }
 
     private var smallPurchasesText: String {
