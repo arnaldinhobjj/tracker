@@ -197,6 +197,7 @@ final class AppEnvironment {
         locationLogging.onVisitsChanged = { [coordinator] in
             await coordinator.request([.calendar, .cloud])
         }
+        NotificationRouter.shared.attach(repository: transactionRepository) { [coordinator] in coordinator.schedule([.widget, .calendar, .cloud]) }
         wireAccount()
         // Must happen at launch: when iOS relaunches the app for a visit, the location manager
         // has to exist (with monitoring on) to receive it.
