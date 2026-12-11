@@ -53,8 +53,6 @@ final class SpendingHistoryModel {
     private(set) var sameMonthLastYearMinor: Int?
     /// For a merchant: the weekday most payments fall on (1 is Sunday), when there's a clear one.
     private(set) var usualWeekday: Int?
-    /// Payments counted in spending over the 12 months.
-    private(set) var paymentCount = 0
     /// The smallest single payment in the 12 months, when it's less than the largest.
     private(set) var smallestPayment: BankTransaction?
     /// For a category: the merchant paid most often in the 12 months (at least twice).
@@ -207,7 +205,6 @@ final class SpendingHistoryModel {
         }
         paymentStats = SpendingCalculator.paymentStats(transactions)
         smallestPayment = SpendingInsights.smallestPurchase(transactions)
-        paymentCount = SpendingInsights.purchaseCount(transactions)
         averagePurchaseThisMonthMinor = SpendingInsights.averagePurchaseMinor(transactions.filter {
             $0.timestamp >= current.start && $0.timestamp < current.end
         })
@@ -433,12 +430,6 @@ struct SpendingHistoryView: View {
                         Text((Double(share) / 100).formatted(.percent.precision(.fractionLength(0))))
                     }
                     .accessibilityIdentifier("categoryTopMerchantShare")
-                }
-                if model.paymentCount > 1 {
-                    LabeledContent("Payments in 12 months") {
-                        Text(model.paymentCount, format: .number)
-                    }
-                    .accessibilityIdentifier("paymentCount")
                 }
                 if let stats = model.paymentStats {
                     LabeledContent("Average payment") {

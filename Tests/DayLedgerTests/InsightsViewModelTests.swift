@@ -631,7 +631,6 @@ final class InsightsViewModelTests: XCTestCase {
         let health = SpendingHistoryModel(scope: .category(.health), repository: repository, calendar: calendar, now: { self.date(3, 10) })
         XCTAssertEqual(health.lowestMonth?.start, date(1, 1, 0), "March is still under way")
         XCTAssertEqual(health.lowestMonth?.amountMinor, 2_499)
-        XCTAssertEqual(health.paymentCount, 4)
         let gym = SpendingHistoryModel(scope: .merchant("PureGym"), repository: repository, calendar: calendar, now: { self.date(3, 10) })
         XCTAssertNil(gym.lowestMonth, "Every month is the same")
     }
