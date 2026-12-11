@@ -12,6 +12,10 @@
 	    conservatively)
 	  - coarse location: named places in the anonymised summary sent for AI suggestions (relayed
 	    to Anthropic, not stored by DayLedger; declared conservatively)
+	Only for users who switch on "Share anonymous usage counts" (off by default):
+	  - product interaction: the day five steps were first reached (app opened, bank connected,
+	    paywall shown, trial started, subscribed), with the app version and a random install
+	    number; not linked to the account or the device
 	No tracking, no tracking domains, no third-party SDKs.
 	Required-reason APIs: UserDefaults, for the app's own preferences (CA92.1) and for preferences
 	shared with the widget through the App Group (1C8F.1).
@@ -94,6 +98,18 @@
 			<key>NSPrivacyCollectedDataTypePurposes</key>
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
 			</array>
 		</dict>
 	</array>

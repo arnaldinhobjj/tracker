@@ -18,6 +18,7 @@ supabase/
     truelayer-token/                  POST, anon key: TrueLayer code exchange / refresh with the client secret
     ai-suggest/                       POST, user JWT + Pro: DayLedger AI (routine, spending questions, review, budgets, categories), daily limit
     app-attest/                       POST, anon key: register an App Attest key (challenge, attestation)
+    usage/                            POST, anon key: opt-in anonymous usage counts (step + day per random install number)
     _shared/                          JWS verification, App Store Server API, status mapping, …
 ```
 

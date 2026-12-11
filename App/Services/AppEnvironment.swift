@@ -201,6 +201,7 @@ final class AppEnvironment {
         // Must happen at launch: when iOS relaunches the app for a visit, the location manager
         // has to exist (with monitoring on) to receive it.
         locationLogging.resumeIfEnabled()
+        UsageCounts.start(in: self)
     }
 
     /// Connects the account, the subscription and cloud sync.

@@ -126,3 +126,8 @@ verify_jwt = true
 [functions.ai-suggest]
 # DayLedger Pro only: the function checks the user and their subscription.
 verify_jwt = true
+
+[functions.usage]
+# The anon key is enough, and the app never sends a user session here: opt-in anonymous usage
+# counts are not linked to an account.
+verify_jwt = true
