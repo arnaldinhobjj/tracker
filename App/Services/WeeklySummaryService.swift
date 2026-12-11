@@ -99,6 +99,9 @@ struct WeeklySummaryPlan: Equatable {
             text += " " + String(localized: "1 purchase.")
         } else if purchases > 1 {
             text += " " + String(localized: "\(purchases) purchases.")
+            if let average = SpendingInsights.averagePurchaseMinor(thisWeek) {
+                text += " " + String(localized: "Average purchase: \(MoneyFormatting.string(minorUnits: average)).")
+            }
         }
         let lastWeekCategories = Dictionary(SpendingInsights.byCategory(lastWeek).map { ($0.category, $0.amountMinor) },
                                             uniquingKeysWith: +)

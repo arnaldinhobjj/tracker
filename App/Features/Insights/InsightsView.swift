@@ -612,6 +612,18 @@ struct InsightsView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("monthSpendingDays")
             }
+            if let average = model.averagePerSpendingDayMinor {
+                Text("\(MoneyFormatting.string(minorUnits: average)) a day on days you spent")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("monthAveragePerSpendingDay")
+            }
+            if let busiest = model.busiestDay {
+                Text("Most purchases: \(busiest.day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))) (\(busiest.count))")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("monthBusiestDay")
+            }
             if let outside = model.outsideRegularMinor, outside > 0, outside < model.totalMinor {
                 Text("\(MoneyFormatting.string(minorUnits: outside)) outside regular payments")
                     .font(.footnote)

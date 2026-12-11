@@ -120,7 +120,11 @@ final class DailySummaryTests: XCTestCase {
         var withMonth = snapshot(at: morning)
         withMonth.monthTotal = WidgetSnapshot.MonthTotal(month: calendar.startOfDay(for: date(1, 0)), spentMinor: 42_000)
         let plan = try XCTUnwrap(DailySummaryPlan.make(snapshot: withMonth, now: morning, minutesAfterMidnight: 20 * 60, calendar: calendar))
-        XCTAssertTrue(plan.body.hasSuffix("£420.00 so far this month. Today was 3% of the month so far."), plan.body)
+        XCTAssertTrue(plan.body.hasSuffix("£420.00 so far this month. Today was 3% of the month so far. About £140.00 a day this month."),
+                      plan.body)
+        XCTAssertEqual(DailySummaryPlan.perDayThisMonth(snapshot: withMonth, now: morning, calendar: calendar),
+                       "About £140.00 a day this month.", "£420 over 1–3 July")
+        XCTAssertNil(DailySummaryPlan.perDayThisMonth(snapshot: withMonth, now: date(1, 9), calendar: calendar), "The month's first day")
         XCTAssertNil(DailySummaryPlan.shareOfMonth(snapshot: withMonth, now: date(1, 9), calendar: calendar), "The month's first day")
         withMonth.monthTotal?.spentMinor = 1_250
         XCTAssertNil(DailySummaryPlan.shareOfMonth(snapshot: withMonth, now: morning, calendar: calendar), "All of it was today")
@@ -494,7 +498,9 @@ final class WeeklySummaryTests: XCTestCase {
         let body = WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday), spend("b", 4_000, .shopping, monday),
                                                      spend("c", 500, .coffee, monday)],
                                           lastWeek: [spend("d", 1_500, .shopping, monday), spend("e", 1_400, .coffee, monday)])
-        XCTAssertTrue(body.contains(" 3 purchases."), body)
+        XCTAssertTrue(body.contains(" 3 purchases. Average purchase: £18.33."), body)
+        XCTAssertFalse(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)], lastWeek: []).contains("Average purchase"),
+                       "Not for one purchase")
         XCTAssertTrue(body.contains("\(SpendCategory.shopping.displayName) up £25.00 on last week."), body)
         XCTAssertFalse(WeeklySummaryPlan.body(thisWeek: [spend("a", 1_000, .coffee, monday)], lastWeek: [spend("b", 950, .coffee, monday)])
             .contains("on last week."), "Under £1")

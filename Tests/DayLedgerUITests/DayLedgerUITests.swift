@@ -48,9 +48,11 @@ final class DayLedgerUITests: XCTestCase {
         app.tabBars.buttons["Insights"].tap()
         XCTAssertTrue(app.staticTexts["monthTotal"].waitForExistence(timeout: 5))
 
-        // Below the charts: scroll until the list has rendered it.
+        // Below the charts and the month's figures: scroll until the list has rendered it. Slow
+        // swipes: a fast one's momentum can carry the short Budgets section past the screen
+        // between checks (lazily rendered rows above it change how far each swipe goes).
         let editBudgets = app.buttons["editBudgets"]
-        scroll(app, until: editBudgets)
+        scroll(app, until: editBudgets, maxSwipes: 24, velocity: .slow)
         editBudgets.tap()
         let coffee = app.textFields["budget.coffee"]
         XCTAssertTrue(coffee.waitForExistence(timeout: 5))
@@ -198,9 +200,10 @@ final class DayLedgerUITests: XCTestCase {
 
     /// Lists render lazily, so off-screen rows don't exist until scrolled to (small simulators).
     @MainActor
-    private func scroll(_ app: XCUIApplication, until element: XCUIElement, maxSwipes: Int = 8) {
+    private func scroll(_ app: XCUIApplication, until element: XCUIElement, maxSwipes: Int = 8,
+                        velocity: XCUIGestureVelocity = .default) {
         for _ in 0..<maxSwipes where !(element.exists && element.isHittable) {
-            app.swipeUp()
+            app.swipeUp(velocity: velocity)
         }
     }
 }

@@ -52,6 +52,15 @@ struct RecurringPaymentsView: View {
                     }
                     .accessibilityIdentifier("recurringCheapest")
                 }
+                if let longest = RecurringPaymentDetector.longestRunning(model.recurring), let first = longest.firstPaid {
+                    LabeledContent {
+                        Text(first.formatted(.dateTime.month(.abbreviated).year()))
+                    } label: {
+                        Text("Paid the longest")
+                        Text(String(localized: "\(longest.merchant), since"))
+                    }
+                    .accessibilityIdentifier("recurringLongestRunning")
+                }
                 let nextWeek = model.recurringNextSevenDays
                 if !nextWeek.isEmpty {
                     LabeledContent("Due in the next 7 days",

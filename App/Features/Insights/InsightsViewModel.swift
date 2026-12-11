@@ -91,6 +91,9 @@ final class InsightsViewModel {
     /// The month's spending at merchants that aren't regular payments (nil without any regular
     /// payments).
     private(set) var outsideRegularMinor: Int?
+    /// The day of the month with the most purchases (three or more, with purchases on more than
+    /// one day).
+    private(set) var busiestDay: DayPurchases?
     /// The month's cash withdrawals.
     private(set) var cash = CashWithdrawals(count: 0, totalMinor: 0)
     /// The longest run of no-spend days in the month shown (finished days since the first transaction).
@@ -168,6 +171,7 @@ final class InsightsViewModel {
             SpendingInsights.longestNoSpendRun(daily, since: $0, before: isCurrentMonth ? now() : nil, calendar: calendar)
         } ?? 0
         cash = SpendingInsights.cashWithdrawals(transactions)
+        busiestDay = SpendingInsights.busiestDay(transactions, calendar: calendar)
         spendingDays = repository.earliestTransactionDate().flatMap {
             SpendingInsights.spendingDays(daily, since: $0, through: isCurrentMonth ? now() : nil, calendar: calendar)
         }
@@ -394,6 +398,9 @@ final class InsightsViewModel {
     var merchantCountChange: Int? {
         SpendingInsights.changeMinor(current: merchantCount, previous: previousMerchantCount, minimum: 1)
     }
+
+    /// Spending per day on the month's days with spending (two or more of them).
+    var averagePerSpendingDayMinor: Int? { SpendingInsights.averagePerSpendingDayMinor(daily) }
 
     /// The budget furthest over its limit, once two or more are over.
     var mostOver: BudgetStatus? { BudgetCalculator.mostOver(budgets) }
