@@ -174,6 +174,9 @@ final class TodayViewModel {
     /// Today's earliest purchase with a time.
     var firstPurchaseToday: BankTransaction? { SpendingInsights.firstPurchase(transactions) }
 
+    /// Today's latest purchase with a time, once two or more have one.
+    var lastPurchaseToday: BankTransaction? { SpendingInsights.lastPurchase(transactions) }
+
     /// The category most of today's spending went to, once there are at least two purchases.
     var topCategoryToday: CategorySpend? {
         guard purchaseCountToday >= 2 else { return nil }

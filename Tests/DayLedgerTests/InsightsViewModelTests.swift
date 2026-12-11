@@ -605,6 +605,28 @@ final class InsightsViewModelTests: XCTestCase {
         XCTAssertEqual(today.purchaseCountToday, 3)
         XCTAssertEqual(today.merchantCountToday, 2)
         XCTAssertEqual(today.averagePurchaseToday, 600)
+        XCTAssertEqual(today.lastPurchaseToday?.id, "costa", "15:00, after Pret at 09:00 and 11:00")
+    }
+
+    func testAveragePerSpendingDayBusiestDayAndAPagesLowestMonth() throws {
+        let repository = try gymHistory()
+        try repository.apply([tx("a", 1_000, date(3, 2, 9), .groceries), tx("b", 500, date(3, 2, 12), .coffee),
+                              tx("c", 300, date(3, 2, 17), .coffee), tx("d", 2_000, date(3, 5), .shopping)],
+                             refreshedAccountIDs: [])
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        model.reload()
+        XCTAssertEqual(model.averagePerSpendingDayMinor, 2_100, "£62.99 over 1, 2 and 5 March")
+        XCTAssertEqual(model.busiestDay, DayPurchases(day: calendar.startOfDay(for: date(3, 2)), count: 3))
+
+        var extra = tx("g4", 5_000, date(2, 10), .health)
+        extra.merchant = "Spin Studio"
+        try repository.apply([extra], refreshedAccountIDs: [])
+        let health = SpendingHistoryModel(scope: .category(.health), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertEqual(health.lowestMonth?.start, date(1, 1, 0), "March is still under way")
+        XCTAssertEqual(health.lowestMonth?.amountMinor, 2_499)
+        let gym = SpendingHistoryModel(scope: .merchant("PureGym"), repository: repository, calendar: calendar, now: { self.date(3, 10) })
+        XCTAssertNil(gym.lowestMonth, "Every month is the same")
     }
 
     func testSpendingDaysOutsideRegularAndMostOver() throws {

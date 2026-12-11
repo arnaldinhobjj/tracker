@@ -200,6 +200,12 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayFirstPurchase")
             }
+            if let last = model.lastPurchaseToday {
+                Text("Last purchase at \(last.timestamp.formatted(date: .omitted, time: .shortened))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("todayLastPurchase")
+            }
             if let comparison = comparisonText {
                 Text(comparison)
                     .font(.caption)

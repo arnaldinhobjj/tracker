@@ -95,6 +95,14 @@ final class SpendingHistoryModel {
             .map { Month(start: $0.month, amountMinor: $0.amountMinor) }
     }
 
+    /// The finished month of the 12 with the least spending (needs two months with spending, and
+    /// different amounts).
+    var lowestMonth: Month? {
+        SpendingInsights.lowestMonth(months.map { MonthlySpend(month: $0.start, amountMinor: $0.amountMinor) },
+                                     excluding: months.last?.start)
+            .map { Month(start: $0.month, amountMinor: $0.amountMinor) }
+    }
+
     /// This month against the monthly average (positive when more); nil without an average or
     /// within £1 of it.
     var thisMonthAgainstAverageMinor: Int? {
@@ -321,6 +329,15 @@ struct SpendingHistoryView: View {
                         Text(highest.start.formatted(.dateTime.month(.wide).year()))
                     }
                     .accessibilityIdentifier("highestMonth")
+                }
+                if let lowest = model.lowestMonth {
+                    LabeledContent {
+                        Text(MoneyFormatting.string(minorUnits: lowest.amountMinor)).monospacedDigit()
+                    } label: {
+                        Text("Lowest month")
+                        Text(lowest.start.formatted(.dateTime.month(.wide).year()))
+                    }
+                    .accessibilityIdentifier("lowestMonth")
                 }
                 if let count = model.merchantCount, count > 0 {
                     LabeledContent("Merchants in 12 months") {

@@ -39,6 +39,9 @@ struct DailySummaryPlan: Equatable {
             if let share = shareOfMonth(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + share
             }
+            if let perDay = perDayThisMonth(snapshot: snapshot, now: now, calendar: calendar) {
+                body += " " + perDay
+            }
             if let due = dueTomorrow(snapshot: snapshot, now: now, calendar: calendar) {
                 body += " " + due
             }
@@ -107,6 +110,15 @@ extension DailySummaryPlan {
         let today = max(0, snapshot.displayed(at: now, calendar: calendar).totalSpentMinor)
         guard let percent = SpendingInsights.sharePercent(today, of: total.spentMinor) else { return nil }
         return String(localized: "Today was \((Double(percent) / 100).formatted(.percent.precision(.fractionLength(0)))) of the month so far.")
+    }
+
+    /// "About £14.00 a day this month." The month so far over the days so far, today included.
+    /// Nil when `monthSoFar` would be.
+    static func perDayThisMonth(snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> String? {
+        guard monthSoFar(snapshot: snapshot, now: now, calendar: calendar) != nil, let total = snapshot.monthTotal else { return nil }
+        let days = calendar.component(.day, from: now)
+        let perDay = Int((Double(total.spentMinor) / Double(days)).rounded())
+        return String(localized: "About \(MoneyFormatting.string(minorUnits: perDay, currencyCode: snapshot.currency)) a day this month.")
     }
 
     /// "Netflix (£10.99) is due tomorrow." or "3 regular payments (£40.00) are due tomorrow."
