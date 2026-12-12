@@ -48,10 +48,12 @@ final class DayLedgerUITests: XCTestCase {
         app.launch()
 
         app.tabBars.buttons["Settings"].tap()
-        // Low in a long form: the rows don't exist until scrolled to (the CI simulator is small).
+        // The two rows are in the middle of a long form and don't exist until scrolled to. Slow
+        // swipes: a normal one carries on under its own momentum and can pass straight over
+        // them on the small CI simulator.
         for identifier in ["comeBackNudges", "trialReminder"] {
-            let toggle = app.switches[identifier]
-            scroll(app, until: toggle, maxSwipes: 12)
+            let toggle = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+            scroll(app, until: toggle, maxSwipes: 40, velocity: .slow)
             XCTAssertTrue(toggle.waitForExistence(timeout: 5), "\(identifier) is missing")
             XCTAssertEqual(toggle.value as? String, "1", "\(identifier) should start switched on")
 
