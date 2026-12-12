@@ -206,6 +206,14 @@ final class CSVImportTests: XCTestCase {
         XCTAssertEqual(later.duplicates, 0)
     }
 
+    func testACloserUnrelatedPaymentDoesNotHideAMatchingOne() {
+        let existing = [tx("Tesco", -340, on: date(2025, 3, 5)), tx("Coffee", -340, on: date(2025, 3, 6))]
+        let plan = CSVImport.plan([row("Coffee", -340, day(2025, 3, 4))], existing: existing, keepingSince: nil,
+                                  now: date(2025, 6, 1), calendar: calendar)
+        XCTAssertEqual(plan.duplicates, 1)
+        XCTAssertEqual(plan.new, [])
+    }
+
     func testEachStoredTransactionMatchesOneRow() {
         let existing = [tx("Coffee", -300, on: date(2025, 3, 4))]
         let plan = CSVImport.plan([row("Coffee", -300, day(2025, 3, 4)), row("Coffee", -300, day(2025, 3, 4))],
@@ -271,6 +279,20 @@ final class CSVImportTests: XCTestCase {
         // Identical rows get their own IDs, and the same rows give the same IDs again.
         XCTAssertEqual(Set(made.map(\.id)).count, 3)
         XCTAssertEqual(CSVImport.transactions(for: rows, calendar: calendar) { _, _ in .other }.map(\.id), made.map(\.id))
+    }
+
+    func testARowLikeOneImportedEarlierGetsItsOwnID() {
+        let coffee = row("Coffee", -300, day(2025, 3, 4))
+        let first = CSVImport.transactions(for: [coffee], calendar: calendar) { _, _ in .other }
+        // A later statement has that coffee twice: one is already stored, the other is new.
+        let plan = CSVImport.plan([coffee, coffee], existing: first, keepingSince: nil, now: date(2025, 6, 1), calendar: calendar)
+        XCTAssertEqual(plan.new.count, 1)
+        let second = CSVImport.transactions(for: plan.new, existingIDs: Set(first.map(\.id)), calendar: calendar) { _, _ in .other }
+        XCTAssertEqual(second.count, 1)
+        XCTAssertNotEqual(second[0].id, first[0].id)
+        // And a third import of the same statement finds both.
+        let third = CSVImport.plan([coffee, coffee], existing: first + second, keepingSince: nil, now: date(2025, 6, 1), calendar: calendar)
+        XCTAssertEqual(third.new, [])
     }
 
     func testTheFingerprintIsStable() {
