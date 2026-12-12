@@ -62,6 +62,17 @@ final class SpendingAnswerChartTests: XCTestCase {
         XCTAssertEqual(SpendingAnswerChart.trend(category: "total", summary: year)?.bars.map(\.key).first, "2023-07")
     }
 
+    func testACategoryCalledTotalIsStillThatCategory() throws {
+        let custom = summary([
+            month("2024-01", [("Groceries", 200), ("Total", 5)]),
+            month("2024-02", [("Groceries", 180), ("Total", 8)]),
+        ])
+        let chart = try XCTUnwrap(SpendingAnswerChart.trend(category: "Total", summary: custom))
+        XCTAssertEqual(chart.category, "Total")
+        XCTAssertEqual(chart.bars.map(\.amountGBP), [5, 8])
+        XCTAssertNil(SpendingAnswerChart.trend(category: "", summary: custom)?.category, "Empty still means all spending")
+    }
+
     func testNoChartForWhatTheSummaryDoesntHave() {
         XCTAssertNil(SpendingAnswerChart.trend(category: "Tesco", summary: sample), "Not a category")
         XCTAssertNil(SpendingAnswerChart.trend(category: "", summary: summary([month("2024-03", partial: true, [("Coffee", 4)])])),

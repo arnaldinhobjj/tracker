@@ -93,13 +93,15 @@ public struct SpendingAnswerChart: Equatable, Sendable {
     public static func trend(category: String?, summary: SpendingSummary) -> SpendingAnswerChart? {
         let wanted = category?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let months = summary.months.suffix(maxTrendMonths)
+        // A category the summary has wins, so a custom category called "Total" is still itself.
+        let known = summary.months.flatMap { $0.categories.map(\.category) } + summary.budgets.map(\.category)
         let name: String?
-        if wanted.isEmpty || wanted.caseInsensitiveCompare("total") == .orderedSame {
+        if let match = known.first(where: { !wanted.isEmpty && $0.caseInsensitiveCompare(wanted) == .orderedSame }) {
+            name = match
+        } else if wanted.isEmpty || wanted.caseInsensitiveCompare("total") == .orderedSame {
             name = nil
         } else {
-            let known = summary.months.flatMap { $0.categories.map(\.category) } + summary.budgets.map(\.category)
-            guard let match = known.first(where: { $0.caseInsensitiveCompare(wanted) == .orderedSame }) else { return nil }
-            name = match
+            return nil
         }
         let bars = months.map { month in
             Bar(key: month.month,
