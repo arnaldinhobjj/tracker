@@ -13,9 +13,9 @@ Change it here first, then on both sides.
   introductory offer: 7-day free trial (one per Apple ID, managed by Apple).
 - **Local-first:** the app works without an account (Today, widgets, bank connections, Places,
   calendar diary). An account and DayLedger Pro unlock cloud sync and AI suggestions.
-- **Cloud data:** transactions sync to the user's account; visits only when the user turns on
-  visit sync (account-wide setting, off by default); settings always. Transactions and visits are
-  **end-to-end encrypted** on the device (see "Encryption"): the server stores ciphertext only.
+- **Cloud data:** transactions and savings goals sync to the user's account; visits only when the
+  user turns on visit sync (account-wide setting, off by default); settings always. Transactions,
+  visits and savings goals are **end-to-end encrypted** on the device (see "Encryption"): the server stores ciphertext only.
   Also protected by TLS, Supabase at-rest encryption and row-level security. **Bank, Google and
   AI tokens/keys never leave the device** (Keychain only) and have no table.
 - **TrueLayer client secret:** lives only in the `truelayer-token` function's secrets. Release
@@ -90,6 +90,22 @@ Only written when visit sync is on. Same shape rules as `transactions`.
 
 Index: `(user_id, updated_at)`.
 
+### `savings_goals` — pk `(user_id, id)`
+
+Goals have only ever been encrypted, so there are no plaintext columns and no legacy row shape.
+
+| column | type |
+|---|---|
+| id | text (UUID string from the app, 1 to 128 characters) |
+| key_id | text not null (32 lowercase hex characters) |
+| payload | text not null (sealed `GoalSyncContent`, at most 16384 characters) |
+| updated_at | timestamptz (trigger) |
+| deleted_at | timestamptz null |
+
+Index: `(user_id, updated_at)`. RLS as for `transactions`: select own; insert and update own
+with an active entitlement; delete own always. A deleted goal is a row with `deleted_at` set
+whose payload is an empty goal (no name, zero amounts), so nothing of it stays in the account.
+
 ### `sync_keys` — pk `user_id`
 | column | type | notes |
 |---|---|---|
@@ -98,7 +114,7 @@ Index: `(user_id, updated_at)`.
 
 Insert-once (`ON CONFLICT DO NOTHING`; no update policy) so two devices can't register
 competing keys. Select/insert/delete own row; no entitlement needed. Deleting it (with the
-user's transactions and visits) is how a user starts encryption over.
+user's transactions, visits and savings goals) is how a user starts encryption over.
 
 ### `sync_key_recovery` — pk `user_id`
 | column | type | notes |
@@ -171,7 +187,7 @@ no policies, no client grants); written by the `usage` function.
 ### `public.has_active_entitlement() returns boolean`
 `security definer`, stable, `search_path = ''`. True when the caller's `subscriptions` row
 has status in (`trial`,`active`,`grace_period`) and `expires_at > now()`. Used by the insert/
-update RLS policies on `transactions`, `visits`, `user_settings`, and callable by the app via
+update RLS policies on `transactions`, `visits`, `savings_goals`, `user_settings`, and callable by the app via
 `POST /rest/v1/rpc/has_active_entitlement`.
 
 ## Edge Functions (`/functions/v1/...`)
@@ -326,7 +342,12 @@ Session (access token, refresh token, expiry, user id, email) is stored in the *
   repeat until fewer than 500. Cursor `(ts, id)` per user and table stored on device.
 - Local deletes push `deleted_at = now()` while entitled; without an entitlement (updates are
   refused) they hard-`DELETE` own rows instead. Pulled rows with `deleted_at` are removed locally.
-- Order: settings, then the key (see "Encryption"), then pull, then push.
+- Order: settings, then the key (see "Encryption"), then pull, then push. Savings goals are
+  pulled and pushed after transactions and visits, so a backend that doesn't have the
+  `savings_goals` table yet only fails the goals step.
+- Savings goals sync like transactions (pull always; push and soft deletes while entitled; hard
+  deletes otherwise). They have no retention period. A goal deleted on a device is queued by id
+  until its deletion reaches the account, and a pulled copy never brings it back meanwhile.
 - Conflict rule: last write wins by server `updated_at`.
 - Visits are only pushed while `visitSync` is on. Turning it off (or "Remove from account")
   hard-deletes all of the user's visit rows; local copies stay on the device.
@@ -362,14 +383,15 @@ queue of ids to purge is kept per user until the delete succeeds.
   wrapped key only after the user confirms they kept it. A device waiting for the key can unwrap
   it with the recovery key and save it locally; the server never sees either key.
 - **Rows:** AES-256-GCM over the row's JSON content (`TransactionSyncContent` /
-  `VisitSyncContent`, dates as milliseconds since 1970). Associated data
+  `VisitSyncContent` / `GoalSyncContent`, dates as milliseconds since 1970). Associated data
   `dayledger.sync.v1|<table>|<user id>|<row id>` binds each payload to its row and user. Stored as
   `v1.` + base64(nonce ‖ ciphertext ‖ tag). Tombstones are encrypted too. A transaction's content
   may carry `userCategory` (a category the user chose; `category` is then the same). It is absent
   in content written by earlier versions, which read as "automatic" and which ignore it. It may
   also carry `note` (the user's note) and `excludedFromSpending: true` (left out of spending
   totals; omitted when false). Both are absent in earlier content (no note, counted) and ignored
-  by earlier versions.
+  by earlier versions. A goal's content is `name`, `targetMinor`, `savedMinor` (pence) and an
+  optional `targetDate`.
 - **Upgrade from plaintext:** the first time a device syncs with a key (or when the account's key
   changes) it pulls from the start. Legacy plaintext rows are applied locally and marked dirty, so
   they are uploaded again encrypted, which nulls the plaintext columns. Legacy tombstones are
@@ -378,8 +400,8 @@ queue of ids to purge is kept per user until the delete succeeds.
   Rows of lapsed users stay plaintext until they subscribe again (RLS blocks their writes).
 - **Older app versions** keep writing plaintext. When one updates an encrypted row, a trigger
   drops the stale ciphertext, so the row becomes a legacy row and newer devices re-encrypt it.
-- **Start over** (key lost everywhere): delete the user's `transactions`, `visits` and
-  `sync_keys` rows, then sync, which creates a new key and uploads this device's data.
+- **Start over** (key lost everywhere): delete the user's `transactions`, `visits`,
+  `savings_goals` and `sync_keys` rows, then sync, which creates a new key and uploads this device's data.
 
 ## iOS configuration
 

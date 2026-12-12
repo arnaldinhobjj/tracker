@@ -2,7 +2,8 @@ import Foundation
 import Observation
 import SharedModels
 
-/// Every cached transaction, newest first, grouped by day, with search and a category filter.
+/// Every cached transaction, newest first, grouped by day, with search, filter chips (category,
+/// amount and period) and the last few searches.
 @MainActor
 @Observable
 final class HistoryViewModel {
@@ -20,22 +21,50 @@ final class HistoryViewModel {
     var category: SpendCategory? {
         didSet { if category != oldValue { reload() } }
     }
+    var amountRange: HistoryAmountRange? {
+        didSet { if amountRange != oldValue { reload() } }
+    }
+    var dateRange: HistoryDateRange? {
+        didSet { if dateRange != oldValue { reload() } }
+    }
     private(set) var days: [Day] = []
     /// More transactions match than are shown (the list is capped).
     private(set) var isTruncated = false
+    /// The last few searches, newest first.
+    private(set) var recentSearches: [String]
 
     static let limit = 500
+    /// The most rows read when an amount or period chip is set (those are checked in memory).
+    private static let filteredFetchLimit = 100_000
 
     private let repository: TransactionRepository
     private let calendar: Calendar
+    private let recentStore: RecentSearchStore
+    private let now: () -> Date
 
-    init(repository: TransactionRepository, calendar: Calendar = .current) {
+    init(repository: TransactionRepository, calendar: Calendar = .current,
+         recentStore: RecentSearchStore? = nil, now: @escaping () -> Date = Date.init) {
+        let recentStore = recentStore ?? .current()
         self.repository = repository
         self.calendar = calendar
+        self.recentStore = recentStore
+        self.now = now
+        recentSearches = recentStore.load().terms
+    }
+
+    /// The chips that are set.
+    var filter: HistoryFilter {
+        HistoryFilter(category: category, amount: amountRange, dates: dateRange)
     }
 
     func reload() {
-        let transactions = repository.history(matching: search, category: category, limit: Self.limit + 1)
+        let transactions: [BankTransaction]
+        if amountRange == nil, dateRange == nil {
+            transactions = repository.history(matching: search, category: category, limit: Self.limit + 1)
+        } else {
+            let candidates = repository.history(matching: search, category: category, limit: Self.filteredFetchLimit)
+            transactions = Array(filter.apply(to: candidates, now: now(), calendar: calendar).prefix(Self.limit + 1))
+        }
         isTruncated = transactions.count > Self.limit
         var grouped: [Day] = []
         for transaction in transactions.prefix(Self.limit) {
@@ -50,7 +79,31 @@ final class HistoryViewModel {
     }
 
     var isFiltering: Bool {
-        !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || category != nil
+        !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || filter.isActive
+    }
+
+    /// Turns every chip off (the search text stays).
+    func clearFilters() {
+        category = nil
+        amountRange = nil
+        dateRange = nil
+    }
+
+    /// Remembers the current search (when Search is pressed, or a result is opened).
+    func rememberSearch() {
+        var recent = RecentSearches(recentSearches)
+        recent.add(search)
+        save(recent)
+    }
+
+    func clearRecentSearches() {
+        save(RecentSearches())
+    }
+
+    private func save(_ recent: RecentSearches) {
+        guard recent.terms != recentSearches else { return }
+        recentSearches = recent.terms
+        recentStore.save(recent)
     }
 }
 
