@@ -1,8 +1,9 @@
 import SharedModels
 import SwiftUI
 
-/// Subscriptions and other payments that repeat: what they cost a month and a year, a reminder
-/// the day before any of them, and hiding ones that aren't regular (or have stopped).
+/// Subscriptions and other payments that repeat: what they cost a year (the headline) and a
+/// month, which ones went up in price, how to cancel the well-known ones, a reminder the day
+/// before any of them, and hiding ones that aren't regular (or have stopped).
 struct RecurringPaymentsView: View {
     let model: InsightsViewModel
     let reminders: RenewalReminderService
@@ -19,6 +20,31 @@ struct RecurringPaymentsView: View {
 
     var body: some View {
         List {
+            if !model.recurring.isEmpty {
+                Section {
+                    StatTile("A year of regular payments",
+                             value: MoneyFormatting.string(minorUnits: model.recurringYearlyTotalMinor),
+                             systemImage: "calendar",
+                             detail: .init(verbatim: String(localized: "About \(MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor)) a month")))
+                        .accessibilityIdentifier("recurringYearlyTotal")
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
+
+            let priceRises = RecurringPaymentDetector.priceRises(model.recurring)
+            if !priceRises.isEmpty {
+                Section {
+                    ForEach(priceRises) { rise in
+                        PriceRiseRow(rise: rise)
+                    }
+                } header: {
+                    Text("Price went up")
+                } footer: {
+                    Text("The latest payment was higher than the one before. Check they're still worth it at the new price.")
+                }
+            }
+
             Section {
                 if let next = RecurringPaymentDetector.next(model.recurring, now: Date()) {
                     LabeledContent {
@@ -30,8 +56,6 @@ struct RecurringPaymentsView: View {
                     .accessibilityIdentifier("recurringNext")
                 }
                 LabeledContent("Per month, about", value: MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor))
-                LabeledContent("Per year", value: MoneyFormatting.string(minorUnits: model.recurringYearlyTotalMinor))
-                    .accessibilityIdentifier("recurringYearlyTotal")
                 LabeledContent("Per day, about", value: MoneyFormatting.string(minorUnits: RecurringPaymentDetector.dailyCostMinor(model.recurring)))
                     .accessibilityIdentifier("recurringDailyCost")
                 if let top = model.mostExpensiveRecurring {
@@ -177,19 +201,24 @@ struct RecurringPaymentsView: View {
 
             Section {
                 ForEach(model.recurring) { payment in
-                    RecurringPaymentRow(payment: payment, showsYearlyCost: true,
-                                        hasReminder: reminders.isOn(for: payment), isNew: model.isNew(payment))
-                        .swipeActions(edge: .trailing) {
-                            Button("Hide", systemImage: "eye.slash") { hide(payment) }
-                                .tint(.gray)
+                    VStack(alignment: .leading, spacing: Design.Spacing.sm) {
+                        RecurringPaymentRow(payment: payment, showsYearlyCost: true,
+                                            hasReminder: reminders.isOn(for: payment), isNew: model.isNew(payment))
+                        if let guide = CancelGuides.guide(for: payment.merchant) {
+                            CancelGuideLink(guide: guide)
                         }
-                        .swipeActions(edge: .leading) {
-                            reminderButton(for: payment)
-                        }
-                        .contextMenu {
-                            reminderButton(for: payment)
-                            Button("Hide", systemImage: "eye.slash") { hide(payment) }
-                        }
+                    }
+                    .swipeActions(edge: .trailing) {
+                        Button("Hide", systemImage: "eye.slash") { hide(payment) }
+                            .tint(.gray)
+                    }
+                    .swipeActions(edge: .leading) {
+                        reminderButton(for: payment)
+                    }
+                    .contextMenu {
+                        reminderButton(for: payment)
+                        Button("Hide", systemImage: "eye.slash") { hide(payment) }
+                    }
                 }
             } header: {
                 Text("Next payment first")
@@ -197,7 +226,7 @@ struct RecurringPaymentsView: View {
                 if reminderRefused {
                     Text("Notifications are off for DayLedger. Turn them on in the Settings app → DayLedger → Notifications.")
                 } else {
-                    Text("Swipe right for a reminder the day before a payment, or left to hide one that isn't regular or has stopped.")
+                    Text("Swipe right for a reminder the day before a payment, or left to hide one that isn't regular or has stopped. \"How to cancel\" opens the service's own help page.")
                 }
             }
 
@@ -311,5 +340,60 @@ struct PriceRiseLabel: View {
             .foregroundStyle(.orange)
             .accessibilityLabel(Text("Price went up by \(MoneyFormatting.string(minorUnits: riseMinor))"))
             .accessibilityIdentifier("priceRise")
+    }
+}
+
+/// "How to cancel Netflix": opens the service's own help page in the browser.
+struct CancelGuideLink: View {
+    let guide: CancelGuide
+
+    var body: some View {
+        Link(destination: guide.url) {
+            Label("How to cancel \(guide.service)", systemImage: "arrow.up.right.square")
+                .font(.footnote.weight(.medium))
+        }
+        // Borderless, so only the link is tappable, not the whole list row.
+        .buttonStyle(.borderless)
+        .foregroundStyle(Design.Palette.accent)
+        .accessibilityHint(Text("Opens the service's help page in your browser"))
+        .accessibilityIdentifier("howToCancel")
+    }
+}
+
+/// A regular payment that went up: the old and new price, what the rise adds over a year, and
+/// how to cancel it when it's a service on the bundled list.
+struct PriceRiseRow: View {
+    let rise: PriceRise
+
+    /// "18%", written the way the reader's region writes percentages.
+    private var percentText: String {
+        (Double(rise.percent) / 100).formatted(.percent.precision(.fractionLength(0)))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Design.Spacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: Design.Spacing.md) {
+                VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
+                    Text(rise.payment.merchant)
+                    Text("Was \(MoneyFormatting.string(minorUnits: rise.previousAmountMinor)), now \(MoneyFormatting.string(minorUnits: rise.payment.amountMinor))")
+                        .font(.caption)
+                        .foregroundStyle(Design.Palette.textSecondary)
+                }
+                Spacer(minLength: Design.Spacing.sm)
+                VStack(alignment: .trailing, spacing: Design.Spacing.xxs) {
+                    Label("Up \(percentText)", systemImage: "arrow.up.right")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Design.Palette.warning)
+                    Text("\(MoneyFormatting.string(minorUnits: rise.yearlyRiseMinor)) more a year")
+                        .font(.caption)
+                        .foregroundStyle(Design.Palette.textSecondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("priceWentUp")
+            if let guide = CancelGuides.guide(for: rise.payment.merchant) {
+                CancelGuideLink(guide: guide)
+            }
+        }
     }
 }
