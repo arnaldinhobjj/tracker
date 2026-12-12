@@ -467,12 +467,16 @@ public enum CSVImport {
                 }
             }
             // Best first: same day and same name, then same day, then a close day with the same name.
-            let match = candidates.indices.filter { !candidates[$0].used }.min { a, b in
-                score(daysApart(candidates[a].day), namesMatch(candidates[a])) < score(daysApart(candidates[b].day), namesMatch(candidates[b]))
-            }.flatMap { index -> Int? in
+            // Only candidates that can match are ranked, so a closer unrelated payment can't hide
+            // a matching one further away.
+            let eligible = candidates.indices.compactMap { index -> (index: Int, score: Int)? in
+                guard !candidates[index].used else { return nil }
                 let apart = daysApart(candidates[index].day)
-                return apart == 0 || (apart <= 2 && namesMatch(candidates[index])) ? index : nil
+                let sameName = namesMatch(candidates[index])
+                guard apart == 0 || (apart <= 2 && sameName) else { return nil }
+                return (index, score(apart, sameName))
             }
+            let match = eligible.min { $0.score < $1.score }?.index
             if let match {
                 candidates[match].used = true
                 byAmount[row.amountMinor] = candidates
@@ -492,10 +496,12 @@ public enum CSVImport {
 
     /// The transactions to store for new rows, dated at midday on their day (statements have no
     /// time). IDs come from the row's content, so the same row imported twice has the same ID;
-    /// identical rows in one file are numbered.
-    public static func transactions(for rows: [Row], calendar: Calendar = .current,
+    /// identical rows are numbered, skipping numbers in `existingIDs` (a row identical to one
+    /// imported earlier gets the next free number rather than replacing it).
+    public static func transactions(for rows: [Row], existingIDs: Set<String> = [], calendar: Calendar = .current,
                                     category: (_ merchant: String, _ direction: TransactionDirection) -> SpendCategory) -> [BankTransaction] {
         var seen: [String: Int] = [:]
+        var taken = existingIDs
         return rows.compactMap { row in
             var components = row.day
             components.hour = 12
@@ -503,10 +509,13 @@ public enum CSVImport {
             let direction: TransactionDirection = row.amountMinor < 0 ? .debit : .credit
             let merchant = MerchantNameNormaliser.displayName(from: row.description)
             let key = "\(row.day.year ?? 0)-\(row.day.month ?? 0)-\(row.day.day ?? 0)|\(row.amountMinor)|\(row.description.lowercased())"
-            let occurrence = seen[key, default: 0]
+            let prefix = "\(accountID):\(fingerprint(key))-"
+            var occurrence = seen[key, default: 0]
+            while taken.contains(prefix + String(occurrence)) { occurrence += 1 }
             seen[key] = occurrence + 1
+            taken.insert(prefix + String(occurrence))
             return BankTransaction(
-                id: "\(accountID):\(fingerprint(key))-\(occurrence)",
+                id: prefix + String(occurrence),
                 accountID: accountID,
                 merchant: merchant,
                 rawDescription: row.description,
