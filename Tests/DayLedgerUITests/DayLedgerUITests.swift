@@ -38,6 +38,33 @@ final class DayLedgerUITests: XCTestCase {
         XCTAssertTrue(deleteButton.waitForExistence(timeout: 5))
     }
 
+    /// Settings → Notifications has a switch for the come-back reminders and one for the trial
+    /// ending reminder. Both are on until switched off, and neither needs the permission prompt
+    /// to be switched off.
+    @MainActor
+    func testComeBackAndTrialRemindersCanBeSwitchedOff() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        app.launch()
+
+        app.tabBars.buttons["Settings"].tap()
+        // The two rows are in the middle of a long form and don't exist until scrolled to. Slow
+        // swipes: a normal one carries on under its own momentum and can pass straight over
+        // them on the small CI simulator.
+        for identifier in ["comeBackNudges", "trialReminder"] {
+            let toggle = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+            scroll(app, until: toggle, maxSwipes: 40, velocity: .slow)
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5), "\(identifier) is missing")
+            XCTAssertEqual(toggle.value as? String, "1", "\(identifier) should start switched on")
+
+            // A form row's switch is the inner element; tapping the row's middle hits the label.
+            let control = toggle.switches.firstMatch
+            if control.exists { control.tap() } else { toggle.tap() }
+            let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "0"), object: toggle)
+            XCTAssertEqual(XCTWaiter().wait(for: [off], timeout: 5), .completed, "\(identifier) stayed on")
+        }
+    }
+
     @MainActor
     func testInsightsShowsTheMonthAndBudgetsCanBeSet() {
         let app = XCUIApplication()

@@ -16,10 +16,18 @@ enum BackgroundRefresh {
     /// Runs the processing task's work. Set by `AppRoot` (the environment can be replaced).
     @MainActor static var processingHandler: (@MainActor () async -> Void)?
 
+    /// Small extra work for whenever iOS runs DayLedger in the background (the come-back nudge).
+    /// Called on every app refresh and processing task. It is also called when the app comes to
+    /// the front or leaves it, so the work must check that the app is in the background itself.
+    @MainActor static var onBackgroundRun: (@MainActor () async -> Void)?
+
     static func schedule(after interval: TimeInterval = 30 * 60) {
         let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: interval)
         submit(request)
+        // Every app refresh starts by scheduling the next one, which makes this the one place
+        // that sees them all.
+        Task { @MainActor in await onBackgroundRun?() }
     }
 
     static func scheduleProcessing(after interval: TimeInterval = 4 * 3600) {
@@ -49,6 +57,7 @@ enum BackgroundRefresh {
             }
             Task { @MainActor in
                 Log.background.info("Processing task started")
+                await onBackgroundRun?()
                 await processingHandler?()
                 completion.finish(success: true)
             }

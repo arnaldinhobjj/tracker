@@ -211,6 +211,7 @@ final class AppEnvironment {
         // has to exist (with monitoring on) to receive it.
         locationLogging.resumeIfEnabled()
         UsageCounts.start(in: self)
+        ComeBackNudgeService.start(in: self)
     }
 
     /// Connects the account, the subscription and cloud sync.
