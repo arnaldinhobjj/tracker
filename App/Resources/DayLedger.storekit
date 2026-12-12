@@ -49,7 +49,10 @@
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "DayLedger Pro Monthly",
           "subscriptionGroupID" : "9A41E6B3",
-          "type" : "RecurringSubscription"
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
         },
         {
           "adHocOffers" : [
@@ -78,13 +81,25 @@
           "recurringSubscriptionPeriod" : "P1Y",
           "referenceName" : "DayLedger Pro Yearly",
           "subscriptionGroupID" : "9A41E6B3",
-          "type" : "RecurringSubscription"
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+            {
+              "displayPrice" : "19.99",
+              "internalID" : "5F1B8C27",
+              "isEligible" : true,
+              "numberOfPeriods" : 1,
+              "offerID" : "app.dayledger.pro.yearly.winback",
+              "paymentMode" : "payAsYouGo",
+              "referenceName" : "Yearly win-back: first year half price",
+              "subscriptionPeriod" : "P1Y"
+            }
+          ]
         }
       ]
     }
   ],
   "version" : {
-    "major" : 3,
+    "major" : 4,
     "minor" : 0
   }
 }
