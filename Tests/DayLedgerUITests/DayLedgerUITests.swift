@@ -282,14 +282,15 @@ final class DayLedgerUITests: XCTestCase {
         }
     }
 
-    /// Lists render lazily, so off-screen rows don't exist until scrolled to (small simulators).
-    @MainActor
     /// Waits until the element's label starts with `prefix`.
+    @MainActor
     private func wait(for element: XCUIElement, labelBeginsWith prefix: String, timeout: TimeInterval = 5) -> Bool {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", prefix), object: element)
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
+    /// Lists render lazily, so off-screen rows don't exist until scrolled to (small simulators).
+    @MainActor
     private func scroll(_ app: XCUIApplication, until element: XCUIElement, maxSwipes: Int = 8,
                         velocity: XCUIGestureVelocity = .default) {
         for _ in 0..<maxSwipes where !(element.exists && element.isHittable) {
