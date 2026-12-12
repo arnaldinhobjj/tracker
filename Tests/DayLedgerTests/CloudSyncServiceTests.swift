@@ -826,6 +826,25 @@ final class CloudSyncServiceTests: XCTestCase {
         XCTAssertEqual(CustomCategories.syncState.dirty(in: CustomCategories.all).map(\.id), ["custom-pets"], "It waits for the table")
     }
 
+    func testPaymentsWaitWhileTheCategoriesCantBeRead() async throws {
+        let h = makeHarness(canWrite: true)
+        // Another device put a payment in a category this device hasn't received yet.
+        var vet = transaction("a:vet")
+        vet.category = pets.category
+        vet.userCategory = pets.category
+        h.http.on("/rest/v1/user_settings", body: "[]")
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+        h.http.on("/rest/v1/sync_keys", body: #"[{"user_id":"\#(userID.uuidString.lowercased())","key_id":"\#(key.id)"}]"#)
+        h.http.on("/rest/v1/custom_categories", status: 503, body: "")
+        h.http.on("/rest/v1/transactions", body: "[\(try encryptedRowJSON(vet, updatedAt: far(-30)))]")
+
+        await h.service.sync()
+
+        XCTAssertNotNil(h.service.error)
+        XCTAssertTrue(h.transactions.allStored().isEmpty, "Not stored as Other: pulled once the categories are")
+        XCTAssertFalse(h.http.requests.contains { $0.url?.path == "/rest/v1/transactions" })
+    }
+
     func testAnotherAccountsCategoriesAreNeverUploaded() async throws {
         let h = makeHarness(canWrite: true)
         CustomCategories.replace(with: [pets])
