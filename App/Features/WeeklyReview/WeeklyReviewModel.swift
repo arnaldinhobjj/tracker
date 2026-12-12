@@ -61,6 +61,8 @@ final class WeeklyReviewModel: Identifiable {
                   onChange: { [coordinator = environment.coordinator] in
                       // Categories affect the widget, which visits a payment is matched to, and the account.
                       coordinator.schedule([.widget, .calendar, .cloud])
+                      // And the screens under the sheet show the categories as they are now.
+                      WeeklyReviewLauncher.shared.noteSavedChanges()
                   })
     }
 

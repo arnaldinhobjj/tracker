@@ -224,6 +224,10 @@ final class WeeklyReviewLauncher {
 
     /// True from the tap until the review is on screen.
     var isRequested: Bool
+    /// Goes up each time a review closes after changing a category. `RootView` watches it to
+    /// reload Today and Insights, which sit under the review's sheet and don't reappear.
+    private(set) var savedChanges = 0
+    func noteSavedChanges() { savedChanges += 1 }
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         isRequested = arguments.contains(Self.uiTestArgument)
