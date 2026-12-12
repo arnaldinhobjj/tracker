@@ -14,13 +14,23 @@ final class AccessibilityUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.navigationBars["PureGym"].waitForExistence(timeout: 15), app.debugDescription)
 
-        // The chart comes after the page's figures, so it starts below an iPhone SE's screen.
-        let chart = app.descendants(matching: .any)["historyMonthsChart"].firstMatch
-        for _ in 0..<12 where !(chart.exists && chart.isHittable) {
+        // The chart comes after the page's figures, so it starts below an iPhone SE's screen. It is
+        // found by its identifier or by the description VoiceOver reads for it.
+        let chart = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == 'historyMonthsChart' OR label CONTAINS 'PureGym by month'")).firstMatch
+        for _ in 0..<16 where !(chart.exists && chart.isHittable) {
             app.swipeUp(velocity: .slow)
         }
-        XCTAssertTrue(chart.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(chart.waitForExistence(timeout: 5), Self.summary(app))
         XCTAssertTrue(chart.label.contains("PureGym"), "Chart was \(chart.label)")
+    }
+
+    /// One line naming the elements on screen, since CI logs keep only an assertion's first line.
+    @MainActor
+    private static func summary(_ app: XCUIApplication) -> String {
+        app.descendants(matching: .any).allElementsBoundByIndex.prefix(60)
+            .map { "\($0.elementType.rawValue):\($0.identifier)/\($0.label.prefix(30))" }
+            .joined(separator: " | ")
     }
 
     /// At the largest accessibility text size the Insights cards still open, and the month's page
