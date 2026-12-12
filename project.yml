@@ -94,6 +94,8 @@ targets:
         DLSupabaseAnonKey: $(SUPABASE_ANON_KEY)
         DLTermsURL: $(DL_TERMS_URL)
         DLPrivacyURL: $(DL_PRIVACY_URL)
+        DLAppStoreID: $(DL_APP_STORE_ID)
+        DLInviteOfferCode: $(DL_INVITE_OFFER_CODE)
     entitlements:
       path: App/DayLedger.entitlements
       properties:

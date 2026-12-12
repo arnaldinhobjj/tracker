@@ -77,6 +77,30 @@ final class DayLedgerUITests: XCTestCase {
         }
     }
 
+    /// Settings → Invite & codes: "Give a free month" opens the invite with its code and a share
+    /// button, and "Redeem a code" is there for codes someone else shared.
+    @MainActor
+    func testAFreeMonthInviteCanBeShared() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData", "-UITestInviteOffer"]
+        app.launch()
+
+        app.tabBars.buttons["Settings"].tap()
+        let redeem = app.buttons["redeemOfferCode"]
+        scroll(app, until: redeem)
+        XCTAssertTrue(redeem.waitForExistence(timeout: 5))
+
+        let invite = app.buttons["giveFreeMonth"]
+        scroll(app, until: invite)
+        XCTAssertTrue(invite.waitForExistence(timeout: 5))
+        invite.tap()
+
+        let code = app.staticTexts["inviteCode"]
+        XCTAssertTrue(code.waitForExistence(timeout: 5))
+        XCTAssertEqual(code.label, "DAYLEDGERFRIEND")
+        XCTAssertTrue(app.descendants(matching: .any)["shareInvite"].firstMatch.waitForExistence(timeout: 5))
+    }
+
     @MainActor
     func testBankListCountsDownToWhenAccessExpires() {
         let app = XCUIApplication()

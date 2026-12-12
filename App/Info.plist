@@ -38,8 +38,12 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>DLAppGroupID</key>
 	<string>$(DL_APP_GROUP_ID)</string>
+	<key>DLAppStoreID</key>
+	<string>$(DL_APP_STORE_ID)</string>
 	<key>DLGoogleClientID</key>
 	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
+	<key>DLInviteOfferCode</key>
+	<string>$(DL_INVITE_OFFER_CODE)</string>
 	<key>DLPrivacyURL</key>
 	<string>$(DL_PRIVACY_URL)</string>
 	<key>DLSupabaseAnonKey</key>
