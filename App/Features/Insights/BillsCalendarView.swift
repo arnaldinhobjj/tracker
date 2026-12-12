@@ -16,13 +16,15 @@ struct BillsCalendarView: View {
         let now = Date()
         let months = BillsCalendar.months(now: now, calendar: calendar)
         let index = min(monthIndex, max(months.count - 1, 0))
+        // Yearly renewals are found in a longer history than the other regular payments.
+        let payments = BillsCalendar.payments(model.recurring, adding: model.yearlyRenewalsSoon)
         let month = months.indices.contains(index)
-            ? BillsCalendar.month(containing: months[index], payments: model.recurring,
+            ? BillsCalendar.month(containing: months[index], payments: payments,
                                   nextPayday: model.nextPayday, now: now, calendar: calendar)
             : nil
 
         List {
-            if model.recurring.isEmpty && model.nextPayday == nil {
+            if payments.isEmpty && model.nextPayday == nil {
                 ContentUnavailableView("No regular payments yet",
                                        systemImage: "calendar",
                                        description: Text("Once DayLedger spots payments that repeat, they show up here on the days they're due."))

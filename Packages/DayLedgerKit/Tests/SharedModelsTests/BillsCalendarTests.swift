@@ -32,6 +32,21 @@ final class BillsCalendarTests: XCTestCase {
                        "Counted from the first date each time, so March goes back to the 31st")
     }
 
+    func testDetectedMonthlyPaymentKeepsTheDayItWasLastPaid() {
+        // As the detector reports it: last paid 31 January, so next expected 29 February.
+        let rent = RecurringPayment(merchant: "Rent", category: .bills, cadence: .monthly, amountMinor: 90_000,
+                                    occurrences: 3, lastPaid: date(1, 31), nextExpected: day(2, 29))
+        let days = BillsCalendar.occurrences(of: rent, from: day(1, 1), to: day(5, 1), calendar: calendar)
+        XCTAssertEqual(days, [day(2, 29), day(3, 31), day(4, 30)], "Back to the 31st in March, never 31 January again")
+    }
+
+    func testPaymentsAddsExtraOnesOnlyOnce() {
+        let netflix = payment("Netflix", .monthly, next: date(4, 20))
+        let domain = payment("Namecheap", .yearly, next: date(4, 25))
+        let merged = BillsCalendar.payments([netflix], adding: [domain, netflix, domain])
+        XCTAssertEqual(merged.map(\.merchant), ["Netflix", "Namecheap"])
+    }
+
     func testWeeklyPaymentRepeatsEverySevenDays() {
         let gym = payment("Gym", .weekly, next: date(4, 2))
         let days = BillsCalendar.occurrences(of: gym, from: day(4, 1), to: day(5, 1), calendar: calendar)

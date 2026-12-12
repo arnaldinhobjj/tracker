@@ -91,15 +91,31 @@ public enum BillsCalendar {
 
     /// The days a payment is expected from `start` (inclusive) to `end` (exclusive), as starts of
     /// days, earliest first.
+    ///
+    /// Steps are counted from the last payment when the next expected date is one cadence after
+    /// it, so a payment on 31 January expected on 29 February comes back to 31 March rather than
+    /// sticking to the 29th.
     public static func occurrences(of payment: RecurringPayment, from start: Date, to end: Date,
                                    calendar: Calendar = .current) -> [Date] {
-        projected(from: payment.nextExpected, from: start, to: end, calendar: calendar) { step, base in
+        func advance(_ step: Int, _ base: Date) -> Date? {
             switch payment.cadence {
             case .weekly: calendar.date(byAdding: .day, value: 7 * step, to: base)
             case .monthly: calendar.date(byAdding: .month, value: step, to: base)
             case .yearly: calendar.date(byAdding: .year, value: step, to: base)
             }
         }
+        let next = calendar.startOfDay(for: payment.nextExpected)
+        let last = calendar.startOfDay(for: payment.lastPaid)
+        let anchoredOnLast = advance(1, last).map { calendar.startOfDay(for: $0) } == next
+        let dates = projected(from: anchoredOnLast ? last : next, from: start, to: end, calendar: calendar, advance: advance)
+        return dates.filter { $0 >= next }
+    }
+
+    /// The payments to lay out: the regular ones plus any from `extra` (such as yearly renewals
+    /// found in a longer history) that aren't already among them.
+    public static func payments(_ regular: [RecurringPayment], adding extra: [RecurringPayment]) -> [RecurringPayment] {
+        var seen = Set(regular.map(\.id))
+        return regular + extra.filter { seen.insert($0.id).inserted }
     }
 
     /// The month containing `date`, with the payments and paydays still expected from today on.
