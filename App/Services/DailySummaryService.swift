@@ -159,10 +159,17 @@ extension DailySummaryPlan {
 @MainActor
 protocol NotificationScheduling: AnyObject {
     func requestAuthorization() async -> Bool
+    /// Whether the system's permission prompt is still to come (the user hasn't answered it yet).
+    func permissionIsUndecided() async -> Bool
     func schedule(id: String, title: String, body: String, at date: Date) async
     /// Shows a notification now.
     func deliver(id: String, title: String, body: String) async
     func cancel(id: String)
+}
+
+extension NotificationScheduling {
+    /// Schedulers that never show the system prompt (tests, sample data) have nothing to prime.
+    func permissionIsUndecided() async -> Bool { false }
 }
 
 @MainActor
@@ -173,6 +180,14 @@ final class SystemNotificationScheduler: NotificationScheduling {
         await withCheckedContinuation { continuation in
             center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
                 continuation.resume(returning: granted)
+            }
+        }
+    }
+
+    func permissionIsUndecided() async -> Bool {
+        await withCheckedContinuation { continuation in
+            center.getNotificationSettings { settings in
+                continuation.resume(returning: settings.authorizationStatus == .notDetermined)
             }
         }
     }

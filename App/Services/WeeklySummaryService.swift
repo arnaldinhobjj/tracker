@@ -6,7 +6,7 @@ struct WeeklySummaryPlan: Equatable {
     let fireDate: Date
     let body: String
 
-    /// Sunday at 18:00.
+    /// Sunday at 18:00, until the user picks another day and time (`NotificationPreferences`).
     static let weekday = 1
     static let hour = 18
     /// Weeks in the "usual week" the summary compares with.
@@ -14,18 +14,22 @@ struct WeeklySummaryPlan: Equatable {
     /// Days before the week a merchant must not have been paid in to count as new.
     static let newMerchantHistoryDays = 365
 
-    /// The next Sunday at 18:00. Within a day of it, the body has the week's figures so far (this
-    /// week Monday to Sunday against last week, and the top category); further off, a general line
-    /// that's replaced with real figures when the app updates on Saturday or Sunday. Nil with no
-    /// transactions at all: there would be nothing to summarise.
+    /// The next chosen day and time (Sunday at 18:00 unless the user picked another). Within a day
+    /// of it, the body has the figures so far for the seven days that end on that day (Monday to
+    /// Sunday for a Sunday summary) against the seven before, and the top category; further off, a
+    /// general line that's replaced with real figures when the app updates in the day before.
+    /// Nil with no transactions at all: there would be nothing to summarise.
     static func make(transactions: (Date, Date) -> [BankTransaction], hasTransactions: Bool, firstDay: Date? = nil, now: Date,
+                     weekday: Int = WeeklySummaryPlan.weekday, minutesAfterMidnight: Int = WeeklySummaryPlan.hour * 60,
                      calendar: Calendar = .current) -> WeeklySummaryPlan? {
+        let minutes = min(max(minutesAfterMidnight, 0), 24 * 60 - 1)
         guard hasTransactions,
-              let fire = calendar.nextDate(after: now, matching: DateComponents(hour: hour, minute: 0, weekday: weekday),
+              let fire = calendar.nextDate(after: now, matching: DateComponents(hour: minutes / 60, minute: minutes % 60, weekday: weekday),
                                            matchingPolicy: .nextTime) else { return nil }
         guard fire.timeIntervalSince(now) <= 24 * 60 * 60 else {
             return WeeklySummaryPlan(fireDate: fire, body: String(localized: "Tap to see how your week went."))
         }
+        // The week is the seven days ending on the summary's day. The names fit the Sunday default.
         let sunday = calendar.startOfDay(for: fire)
         guard let monday = calendar.date(byAdding: .day, value: -6, to: sunday),
               let nextMonday = calendar.date(byAdding: .day, value: 1, to: sunday),
@@ -145,8 +149,8 @@ struct WeeklySummaryPlan: Equatable {
     }
 }
 
-/// Settings → Notifications → Weekly summary: Sunday evening, this week's spending against last
-/// week's. Made on this iPhone from its own data; nothing is sent anywhere.
+/// Settings → Notifications → Weekly summary: once a week on the day and time the user picks
+/// (Sunday evening at first), this week's spending against last week's. Made on this iPhone from its own data; nothing is sent anywhere.
 @MainActor
 final class WeeklySummaryService {
     static let notificationID = "app.dayledger.weekly-summary"
@@ -155,9 +159,13 @@ final class WeeklySummaryService {
     private let repository: TransactionRepository
     private let scheduler: NotificationScheduling
     private let calendar: Calendar
+    /// Where the chosen day and time are kept. Nil keeps Sunday at 18:00.
+    private let preferences: NotificationPreferences?
     private var scheduled: WeeklySummaryPlan?
 
-    init(settings: AppSettings, repository: TransactionRepository, scheduler: NotificationScheduling, calendar: Calendar = .current) {
+    init(settings: AppSettings, repository: TransactionRepository, scheduler: NotificationScheduling, calendar: Calendar = .current,
+         preferences: NotificationPreferences? = nil) {
+        self.preferences = preferences
         self.settings = settings
         self.repository = repository
         self.scheduler = scheduler
@@ -186,7 +194,10 @@ final class WeeklySummaryService {
               let plan = WeeklySummaryPlan.make(transactions: { repository.transactions(from: $0, to: $1) },
                                                 hasTransactions: repository.earliestTransactionDate() != nil,
                                                 firstDay: repository.earliestTransactionDate(),
-                                                now: now, calendar: calendar) else {
+                                                now: now,
+                                                weekday: preferences?.weeklySummaryWeekday ?? WeeklySummaryPlan.weekday,
+                                                minutesAfterMidnight: preferences?.weeklySummaryMinutes ?? WeeklySummaryPlan.hour * 60,
+                                                calendar: calendar) else {
             if scheduled != nil || !settings.weeklySummaryEnabled {
                 scheduler.cancel(id: Self.notificationID)
             }
