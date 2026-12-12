@@ -75,9 +75,17 @@ final class CategoriesUITests: XCTestCase {
         // Delete it: the list is empty again.
         app.tabBars.buttons["Settings"].tap()
         XCTAssertTrue(pets.waitForExistence(timeout: 5), app.debugDescription)
-        pets.swipeLeft()
+        // Swipe only once the row is on screen and still: a swipe on a list that is still
+        // settling after the tab switch can scroll it instead of opening the row's actions.
+        scroll(app, until: pets)
+        waitUntilStill(pets)
         let swipeDelete = app.buttons["Delete"].firstMatch
-        XCTAssertTrue(swipeDelete.waitForExistence(timeout: 5), app.debugDescription)
+        for _ in 0..<3 where !swipeDelete.exists {
+            pets.swipeLeft()
+            if swipeDelete.waitForExistence(timeout: 2) { break }
+            waitUntilStill(pets)
+        }
+        XCTAssertTrue(swipeDelete.waitForExistence(timeout: 5), oneLine(app))
         swipeDelete.tap()
         let confirm = app.sheets.buttons["Delete"].firstMatch.exists
             ? app.sheets.buttons["Delete"].firstMatch
@@ -92,6 +100,12 @@ final class CategoriesUITests: XCTestCase {
     private func wait(for element: XCUIElement, labelContains text: String, timeout: TimeInterval = 5) -> Bool {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    /// The screen's elements on one line: the CI log keeps only the line with "error:".
+    @MainActor
+    private func oneLine(_ app: XCUIApplication) -> String {
+        app.debugDescription.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ¦ ")
     }
 
     /// Waits until the element stops moving (a list scrolling under its own momentum).
