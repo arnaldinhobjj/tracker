@@ -252,6 +252,71 @@ final class NotificationPolicyTests: XCTestCase {
         XCTAssertEqual(base.scheduled.map(\.id), [budgetAlert, largeAlert])
     }
 
+    func testHeldAlertsFollowAChangeToQuietHours() async {
+        let preferences = makePreferences()
+        preferences.quietHoursEnabled = true
+        let base = RecordingScheduler()
+        var now = date(10, 23)
+        let scheduler = PolicyNotificationScheduler(base: base, preferences: preferences, calendar: calendar, now: { now })
+
+        await scheduler.deliver(id: budgetAlert, title: "Budget", body: "Nearly there")
+        XCTAssertEqual(base.scheduled.last?.date, date(11, 7))
+
+        preferences.quietHoursEndMinutes = 9 * 60
+        await scheduler.preferencesChanged()
+        XCTAssertEqual(base.scheduled.count, 2)
+        XCTAssertEqual(base.scheduled.last?.id, budgetAlert)
+        XCTAssertEqual(base.scheduled.last?.date, date(11, 9), "Waits for the new end of quiet hours")
+        XCTAssertEqual(preferences.alertLog[budgetAlert], date(11, 9))
+
+        now = date(11, 1)
+        preferences.quietHoursEnabled = false
+        await scheduler.preferencesChanged()
+        XCTAssertEqual(base.delivered, [budgetAlert], "Quiet hours switched off: shown now")
+        await scheduler.preferencesChanged()
+        XCTAssertEqual(base.delivered.count, 1, "Not shown twice")
+    }
+
+    func testHeldAlertsGoWhenTheirKindIsTurnedOff() async {
+        let preferences = makePreferences()
+        preferences.quietHoursEnabled = true
+        let base = RecordingScheduler()
+        let scheduler = PolicyNotificationScheduler(base: base, preferences: preferences, calendar: calendar, now: { self.date(10, 23) })
+
+        await scheduler.deliver(id: budgetAlert, title: "Budget", body: "Nearly there")
+        await scheduler.deliver(id: largeAlert, title: "Large payment", body: "£125.00 at IKEA.")
+        scheduler.cancelHeldAlerts(withPrefix: NotificationRoute.largePaymentPrefix)
+        XCTAssertEqual(base.cancelled, [largeAlert])
+        XCTAssertEqual(Set(preferences.alertLog.keys), [budgetAlert])
+    }
+
+    func testHeldAlertsAreCancelledWhenPreferencesAreWiped() async {
+        let preferences = makePreferences()
+        preferences.quietHoursEnabled = true
+        let base = RecordingScheduler()
+        let scheduler = PolicyNotificationScheduler(base: base, preferences: preferences, calendar: calendar, now: { self.date(10, 23) })
+        await scheduler.deliver(id: largeAlert, title: "Large payment", body: "£125.00 at IKEA.")
+
+        // What "Delete all my data" does: every key goes, then the summaries are cancelled.
+        for key in preferences.defaults.dictionaryRepresentation().keys { preferences.defaults.removeObject(forKey: key) }
+        scheduler.cancel(id: DailySummaryService.notificationID)
+        XCTAssertEqual(base.cancelled, [largeAlert, DailySummaryService.notificationID],
+                       "The waiting alert, with the old figures, is removed too")
+    }
+
+    func testHeldAlertsAreFoundAgainAfterARelaunch() async {
+        let preferences = makePreferences()
+        preferences.quietHoursEnabled = true
+        let base = RecordingScheduler()
+        let first = PolicyNotificationScheduler(base: base, preferences: preferences, calendar: calendar, now: { self.date(10, 23) })
+        await first.deliver(id: budgetAlert, title: "Budget", body: "Nearly there")
+
+        let relaunched = PolicyNotificationScheduler(base: base, preferences: preferences, calendar: calendar,
+                                                     now: { self.date(11, 1) })
+        relaunched.cancelHeldAlerts(withPrefix: NotificationRoute.budgetPrefix)
+        XCTAssertEqual(base.cancelled, [budgetAlert])
+    }
+
     func testWithoutPreferencesSetNothingChanges() async {
         let base = RecordingScheduler()
         let scheduler = PolicyNotificationScheduler(base: base, preferences: makePreferences(), calendar: calendar,

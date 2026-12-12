@@ -169,19 +169,24 @@ struct NotificationPreferences {
 /// cap are applied here, in one place.
 @MainActor
 final class PolicyNotificationScheduler: NotificationScheduling {
-    private struct Reminder {
+    /// A notification still to be shown, as it was asked for (before quiet hours moved it).
+    private struct Pending {
         let title: String
         let body: String
-        let date: Date
+        let wanted: Date
     }
 
     private let base: NotificationScheduling
     private let preferences: NotificationPreferences
     private let calendar: Calendar
     private let now: () -> Date
-    /// Reminders waiting to be shown, as they were asked for (before quiet hours moved them), so
-    /// a change to quiet hours can move them again.
-    private var reminders: [String: Reminder] = [:]
+    /// Reminders and held alerts still to be shown, so a change to quiet hours can move them.
+    /// Kept in memory only (they hold merchants and amounts): after a relaunch a waiting alert
+    /// keeps the time it was given.
+    private var pending: [String: Pending] = [:]
+    /// Alerts handed to the system for later (held by quiet hours) and not yet shown. Also in
+    /// the alert log, which is how they are found again after a relaunch.
+    private var heldAlertIDs: Set<String>
 
     init(base: NotificationScheduling, preferences: NotificationPreferences, calendar: Calendar = .current,
          now: @escaping () -> Date = { Date() }) {
@@ -189,6 +194,8 @@ final class PolicyNotificationScheduler: NotificationScheduling {
         self.preferences = preferences
         self.calendar = calendar
         self.now = now
+        let start = now()
+        heldAlertIDs = Set(preferences.alertLog.filter { $0.value > start }.keys)
     }
 
     func requestAuthorization() async -> Bool { await base.requestAuthorization() }
@@ -196,19 +203,22 @@ final class PolicyNotificationScheduler: NotificationScheduling {
     func permissionIsUndecided() async -> Bool { await base.permissionIsUndecided() }
 
     func schedule(id: String, title: String, body: String, at date: Date) async {
+        tidyHeldAlerts()
         switch NotificationPolicy.kind(ofNotificationID: id) {
         case .summary:
             await base.schedule(id: id, title: title, body: body, at: date)
         case .reminder:
-            reminders[id] = Reminder(title: title, body: body, date: date)
+            pending[id] = Pending(title: title, body: body, wanted: date)
             await base.schedule(id: id, title: title, body: body, at: preferences.policy.deliveryDate(for: date, calendar: calendar))
         case .alert:
             guard let shown = admitAlert(id: id, wantedAt: date) else { return }
+            hold(id: id, title: title, body: body, wanted: date)
             await base.schedule(id: id, title: title, body: body, at: shown)
         }
     }
 
     func deliver(id: String, title: String, body: String) async {
+        tidyHeldAlerts()
         let now = now()
         let shown: Date
         switch NotificationPolicy.kind(ofNotificationID: id) {
@@ -219,6 +229,7 @@ final class PolicyNotificationScheduler: NotificationScheduling {
         case .alert:
             guard let admitted = admitAlert(id: id, wantedAt: now) else { return }
             shown = admitted
+            if shown > now { hold(id: id, title: title, body: body, wanted: now) }
         }
         if shown > now {
             // Held back by quiet hours: shown when they end.
@@ -229,7 +240,9 @@ final class PolicyNotificationScheduler: NotificationScheduling {
     }
 
     func cancel(id: String) {
-        reminders[id] = nil
+        tidyHeldAlerts()
+        pending[id] = nil
+        heldAlertIDs.remove(id)
         // An alert cancelled before it was shown gives its place under the cap back.
         var log = preferences.alertLog
         if let shown = log[id], shown > now() {
@@ -239,15 +252,39 @@ final class PolicyNotificationScheduler: NotificationScheduling {
         base.cancel(id: id)
     }
 
-    /// Quiet hours changed: move the reminders that are still waiting to where they belong now.
+    /// Removes the alerts that are waiting for quiet hours to end and whose ID starts with
+    /// `prefix`: the user has turned that kind of alert off, so it must not appear later.
+    func cancelHeldAlerts(withPrefix prefix: String) {
+        tidyHeldAlerts()
+        for id in heldAlertIDs where id.hasPrefix(prefix) { cancel(id: id) }
+    }
+
+    /// Quiet hours changed: move what is still waiting (reminders, and alerts held since this
+    /// launch) to where it belongs now.
     func preferencesChanged() async {
+        tidyHeldAlerts()
         let now = now()
         let policy = preferences.policy
-        for (id, reminder) in reminders where reminder.date > now {
-            await base.schedule(id: id, title: reminder.title, body: reminder.body,
-                                at: policy.deliveryDate(for: reminder.date, calendar: calendar))
+        var log = preferences.alertLog
+        for (id, item) in pending {
+            let isAlert = heldAlertIDs.contains(id)
+            // A reminder whose time has passed has been shown; a held alert is still owed.
+            guard isAlert || item.wanted > now else {
+                pending[id] = nil
+                continue
+            }
+            let shown = policy.deliveryDate(for: max(item.wanted, now), calendar: calendar)
+            if shown > now {
+                await base.schedule(id: id, title: item.title, body: item.body, at: shown)
+            } else {
+                // No longer inside quiet hours: shown now, in place of the one that was waiting.
+                await base.deliver(id: id, title: item.title, body: item.body)
+                pending[id] = nil
+                heldAlertIDs.remove(id)
+            }
+            if isAlert { log[id] = shown }
         }
-        reminders = reminders.filter { $0.value.date > now }
+        preferences.alertLog = log
     }
 
     /// When the alert is shown, having taken its place under the cap; nil when the cap is used up.
@@ -259,6 +296,31 @@ final class PolicyNotificationScheduler: NotificationScheduling {
         guard policy.allowsAlert(id: id, at: shown, log: log) else { return nil }
         log[id] = shown
         return shown
+    }
+
+    private func hold(id: String, title: String, body: String, wanted: Date) {
+        heldAlertIDs.insert(id)
+        pending[id] = Pending(title: title, body: body, wanted: wanted)
+    }
+
+    /// Keeps the held alerts in step with the alert log. One that has been shown is forgotten.
+    /// One whose log entry has gone is cancelled: the log goes when the preferences are wiped
+    /// ("Delete all my data", or a different account signing in), and an alert with the previous
+    /// figures must not appear after that. Both wipes cancel the summaries straight afterwards,
+    /// which comes through here.
+    private func tidyHeldAlerts() {
+        guard !heldAlertIDs.isEmpty else { return }
+        let now = now()
+        let log = preferences.alertLog
+        for id in heldAlertIDs {
+            if let shown = log[id] {
+                guard shown <= now else { continue }
+            } else {
+                base.cancel(id: id)
+            }
+            heldAlertIDs.remove(id)
+            pending[id] = nil
+        }
     }
 }
 

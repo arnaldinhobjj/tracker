@@ -167,6 +167,14 @@ struct NotificationSettingsSection: View {
         case .largePaymentAlerts: isOn = await environment.largePaymentAlerts.setEnabled(enabled)
         }
         wasRefused = enabled && !isOn
+        // An alert of a kind just turned off may be waiting for quiet hours to end: remove it.
+        if !isOn, let scheduler = environment.notificationScheduler as? PolicyNotificationScheduler {
+            switch kind {
+            case .budgetAlerts: scheduler.cancelHeldAlerts(withPrefix: NotificationRoute.budgetPrefix)
+            case .largePaymentAlerts: scheduler.cancelHeldAlerts(withPrefix: NotificationRoute.largePaymentPrefix)
+            case .dailySummary, .weeklySummary: break
+            }
+        }
     }
 
     private func setDailyTime(_ date: Date) {
