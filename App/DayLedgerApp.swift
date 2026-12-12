@@ -16,11 +16,13 @@ struct DayLedgerApp: App {
         MetricsReporter.shared.start()
         // Budget alerts and the daily summary also show while DayLedger is open.
         UNUserNotificationCenter.current().delegate = ForegroundNotificationPresenter.shared
+        WeeklyReviewNotificationDelegate.install()
     }
 
     var body: some Scene {
         WindowGroup {
             FirstRunView(environment: root.environment)
+                .weeklyReview(environment: root.environment)
                 // A new environment (developer sign-in or sign-out) starts every screen afresh.
                 .id(ObjectIdentifier(root.environment))
                 .onOpenURL { url in
@@ -32,6 +34,9 @@ struct DayLedgerApp: App {
                         NotificationRouter.shared.handle(url: url)
                     }
                 }
+                // A result tapped in iPhone search (the user-activity handler), and the page a
+                // search result, budget alert or renewal reminder leads to.
+                .itemLinks(environment: root.environment)
                 // A transaction's page shows where the payment was made, from this environment's
                 // visits (also when a notification or the widget opens the page).
                 .onChange(of: ObjectIdentifier(root.environment), initial: true) { _, _ in

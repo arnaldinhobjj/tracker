@@ -37,6 +37,9 @@ struct TodayView: View {
                         .accessibilityIdentifier("todayBudgets")
                         .accessibilityHint("Opens Insights")
                     }
+                    if let streak = model.streak {
+                        StreakCard(milestones: streak)
+                    }
                 }
 
                 if let error = model.error {
@@ -116,7 +119,11 @@ struct TodayView: View {
             .navigationDestination(for: TodayDestination.self) { destination in
                 switch destination {
                 case .history:
-                    HistoryView(model: HistoryViewModel(repository: repository))
+                    HistoryView(model: HistoryViewModel(repository: repository)) {
+                        // The category review changed a payment: same as an edit on its page.
+                        model.reloadFromCache()
+                        onTransactionChanged()
+                    }
                 }
             }
             .navigationDestination(for: BankTransaction.self) { transaction in

@@ -2,7 +2,7 @@ import SharedModels
 import SwiftUI
 
 /// Insights tab: the month in five cards (this month, categories, habits, budgets and regular
-/// payments). Each card shows its key figures; "See all" opens a page with every figure of the group.
+/// payments), and the savings goals card. Each card shows its key figures; "See all" opens a page with every figure of the group.
 struct InsightsView: View {
     @State var model: InsightsViewModel
     let assistant: SpendingAssistant
@@ -10,6 +10,8 @@ struct InsightsView: View {
     @State private var isEditingBudgets = false
     /// The card whose "See all" page is open.
     @State private var openCard: InsightsCard?
+    /// The savings goals list is open (from the Goals card).
+    @State private var isShowingGoals = false
 
     var body: some View {
         NavigationStack {
@@ -37,6 +39,10 @@ struct InsightsView: View {
                     BudgetsCard(model: model, seeAll: { openCard = .budgets }, edit: { isEditingBudgets = true })
                 }
 
+                Section {
+                    GoalsCard(environment: environment, isListOpen: isShowingGoals) { isShowingGoals = true }
+                }
+
                 if !model.recurring.isEmpty {
                     Section {
                         RegularPaymentsCard(model: model) { openCard = .regularPayments }
@@ -58,6 +64,9 @@ struct InsightsView: View {
                 case .regularPayments:
                     RecurringPaymentsView(model: model, reminders: environment.renewalReminders)
                 }
+            }
+            .navigationDestination(isPresented: $isShowingGoals) {
+                GoalsListView(environment: environment)
             }
             .sheet(isPresented: $isEditingBudgets, onDismiss: { model.reload() }) {
                 BudgetEditorView(model: model, assistant: assistant)

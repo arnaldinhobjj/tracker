@@ -234,6 +234,24 @@ final class TransactionRepository {
         try context.save()
     }
 
+    /// Puts transactions' categories back exactly as these copies have them: the category shown
+    /// and whether the user chose it. For undoing a category change, where going "back to
+    /// automatic" would sort the payment again and could land somewhere else. The change syncs
+    /// like any other edit.
+    func restoreCategories(from transactions: [BankTransaction], now: Date = Date()) throws {
+        let before = Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let ids = Array(before.keys)
+        guard !ids.isEmpty else { return }
+        for item in try context.fetch(FetchDescriptor<StoredTransaction>(predicate: #Predicate { ids.contains($0.id) })) {
+            guard let transaction = before[item.id] else { continue }
+            item.userCategoryRaw = transaction.userCategory?.rawValue
+            item.categoryRaw = transaction.category.rawValue
+            item.updatedAt = now
+            item.needsCloudPush = true
+        }
+        try context.save()
+    }
+
     /// Moves transactions sorted by an earlier version into the categories added since
     /// (Subscriptions, Car, Home), for example Netflix from Entertainment to Subscriptions. Only
     /// automatic categories change: anything the user chose is kept. The change syncs like an

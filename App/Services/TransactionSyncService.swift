@@ -57,6 +57,8 @@ final class TransactionSyncService {
                 defaults.set(now, forKey: lastSyncKey)
             }
             onSynced?()
+            // iPhone search follows the stored transactions (the user's own bank data only).
+            SpotlightIndexer.shared.transactionsDidSync(in: repository, bank: bank, defaults: defaults, now: now)
         } catch {
             outcome.storageError = error
         }
@@ -65,5 +67,6 @@ final class TransactionSyncService {
 
     func reset() {
         defaults.removeObject(forKey: lastSyncKey)
+        SpotlightIndexer.shared.transactionsWereReset(bank: bank)
     }
 }

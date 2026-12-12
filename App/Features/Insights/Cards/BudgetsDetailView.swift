@@ -6,6 +6,8 @@ struct BudgetsDetailView: View {
     let model: InsightsViewModel
     let assistant: SpendingAssistant
     @State private var isEditingBudgets = false
+    /// The budget an alert was about, while it is highlighted.
+    @State private var focused: ItemLink?
 
     var body: some View {
         List {
@@ -17,6 +19,8 @@ struct BudgetsDetailView: View {
                     ForEach(model.budgets) { status in
                         BudgetRow(status: status, dailyAllowanceMinor: model.dailyAllowanceMinor(for: status),
                                   paceDifferenceMinor: model.paceDifferenceMinor(for: status))
+                            .id(ItemLink.budget(status.category))
+                            .itemHighlight(focused == .budget(status.category))
                     }
                 }
                 Button(model.budgets.isEmpty ? LocalizedStringKey("Set budgets") : LocalizedStringKey("Edit budgets")) { isEditingBudgets = true }
@@ -77,6 +81,8 @@ struct BudgetsDetailView: View {
         }
         .navigationTitle("Budgets")
         .navigationBarTitleDisplayMode(.inline)
+        // A budget alert leads here: read which budget it was about, scroll to it and highlight it.
+        .itemFocus($focused) { if case .budget = $0 { true } else { false } }
         .sheet(isPresented: $isEditingBudgets, onDismiss: { model.reload() }) {
             BudgetEditorView(model: model, assistant: assistant)
         }

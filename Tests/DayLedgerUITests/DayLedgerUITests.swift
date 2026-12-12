@@ -38,6 +38,33 @@ final class DayLedgerUITests: XCTestCase {
         XCTAssertTrue(deleteButton.waitForExistence(timeout: 5))
     }
 
+    /// Settings → Notifications has a switch for the come-back reminders and one for the trial
+    /// ending reminder. Both are on until switched off, and neither needs the permission prompt
+    /// to be switched off.
+    @MainActor
+    func testComeBackAndTrialRemindersCanBeSwitchedOff() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        app.launch()
+
+        app.tabBars.buttons["Settings"].tap()
+        // The two rows are in the middle of a long form and don't exist until scrolled to. Slow
+        // swipes: a normal one carries on under its own momentum and can pass straight over
+        // them on the small CI simulator.
+        for identifier in ["comeBackNudges", "trialReminder"] {
+            let toggle = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+            scroll(app, until: toggle, maxSwipes: 40, velocity: .slow)
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5), "\(identifier) is missing")
+            XCTAssertEqual(toggle.value as? String, "1", "\(identifier) should start switched on")
+
+            // A form row's switch is the inner element; tapping the row's middle hits the label.
+            let control = toggle.switches.firstMatch
+            if control.exists { control.tap() } else { toggle.tap() }
+            let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "0"), object: toggle)
+            XCTAssertEqual(XCTWaiter().wait(for: [off], timeout: 5), .completed, "\(identifier) stayed on")
+        }
+    }
+
     @MainActor
     func testBankListCountsDownToWhenAccessExpires() {
         let app = XCUIApplication()
@@ -92,6 +119,16 @@ final class DayLedgerUITests: XCTestCase {
         let budget = app.descendants(matching: .any)["budgetRow"].firstMatch
         XCTAssertTrue(budget.waitForExistence(timeout: 5))
         XCTAssertTrue((budget.value as? String)?.contains("over") == true, "Budget was \(String(describing: budget.value))")
+
+        // With a budget set, Today shows the under-budget streak and its three badges.
+        app.tabBars.buttons["Today"].tap()
+        let streak = app.descendants(matching: .any)["streakCard"].firstMatch
+        XCTAssertTrue(streak.waitForExistence(timeout: 5), app.debugDescription)
+        scroll(app, until: streak)
+        for days in [7, 30, 100] {
+            XCTAssertTrue(app.descendants(matching: .any)["streakBadge.\(days)"].firstMatch.waitForExistence(timeout: 5),
+                          app.debugDescription)
+        }
     }
 
     @MainActor
@@ -124,6 +161,78 @@ final class DayLedgerUITests: XCTestCase {
         let automatic = app.buttons["Use the automatic category"]
         scroll(app, until: automatic)
         XCTAssertTrue(automatic.waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    @MainActor
+    func testCategoriesCanBeReviewedFromTheHistory() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
+
+        let allTransactions = app.buttons["allTransactions"]
+        scroll(app, until: allTransactions)
+        allTransactions.tap()
+        XCTAssertTrue(app.navigationBars["All transactions"].waitForExistence(timeout: 5))
+        // The mock payments are all recent and nobody has checked their categories.
+        let review = app.buttons["reviewQueue"]
+        XCTAssertTrue(review.waitForExistence(timeout: 5), app.debugDescription)
+        review.tap()
+
+        XCTAssertTrue(app.navigationBars["Review categories"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any)["reviewCard"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        let progress = app.staticTexts["reviewProgress"]
+        XCTAssertTrue(wait(for: progress, labelBeginsWith: "1 of"), app.debugDescription)
+        XCTAssertFalse(app.buttons["reviewUndo"].isEnabled, "Nothing to undo yet")
+
+        app.buttons["reviewConfirm"].tap()
+        XCTAssertTrue(wait(for: progress, labelBeginsWith: "2 of"), app.debugDescription)
+
+        // The categories are under the buttons, so they can start below the fold.
+        let bills = app.buttons["reviewCategory-bills"]
+        scroll(app, until: bills)
+        XCTAssertTrue(bills.waitForExistence(timeout: 5), app.debugDescription)
+        bills.tap()
+        XCTAssertTrue(wait(for: progress, labelBeginsWith: "3 of"), app.debugDescription)
+
+        app.buttons["reviewUndo"].tap()
+        XCTAssertTrue(wait(for: progress, labelBeginsWith: "2 of"), app.debugDescription)
+
+        app.buttons["reviewDone"].tap()
+        XCTAssertTrue(app.navigationBars["All transactions"].waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    @MainActor
+    func testTheHistoryCanBeFilteredByACustomAmount() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
+
+        let allTransactions = app.buttons["allTransactions"]
+        scroll(app, until: allTransactions)
+        allTransactions.tap()
+        XCTAssertTrue(app.navigationBars["All transactions"].waitForExistence(timeout: 5))
+
+        let amount = app.descendants(matching: .any)["amountFilter"].firstMatch
+        XCTAssertTrue(amount.waitForExistence(timeout: 5), app.debugDescription)
+        amount.tap()
+        let custom = app.buttons.matching(
+            NSPredicate(format: "identifier == 'customAmountFilter' OR label BEGINSWITH 'Custom range'")).firstMatch
+        XCTAssertTrue(custom.waitForExistence(timeout: 5), app.debugDescription)
+        custom.tap()
+
+        let minimum = app.textFields["customAmountMinimum"]
+        XCTAssertTrue(minimum.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(app.buttons["applyCustomAmount"].isEnabled, "Nothing typed yet")
+        minimum.tap()
+        minimum.typeText("20")
+        app.buttons["applyCustomAmount"].tap()
+
+        // A filter is on: the chip to turn it off appears, and the £24.99 gym payment still shows.
+        XCTAssertTrue(app.buttons["clearFilters"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'PureGym'")).firstMatch.waitForExistence(timeout: 5),
+                      app.debugDescription)
     }
 
     @MainActor
@@ -227,6 +336,53 @@ final class DayLedgerUITests: XCTestCase {
                 Thread.sleep(forTimeInterval: 2)
             }
         }
+    }
+
+    /// Waits until the element's label starts with `prefix`.
+    @MainActor
+    private func wait(for element: XCUIElement, labelBeginsWith prefix: String, timeout: TimeInterval = 5) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", prefix), object: element)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    /// Launches as if a result in iPhone search (or an alert about one item) had been tapped.
+    @MainActor
+    private func launch(openingItem identifier: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData", "-UITestOpenItem", identifier]
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    func testAMerchantFoundInSearchOpensItsSpending() {
+        let app = launch(openingItem: "merchant:PureGym")
+        XCTAssertTrue(app.navigationBars["PureGym"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any)["merchantLast12Months"].firstMatch.waitForExistence(timeout: 5),
+                      app.debugDescription)
+
+        // Done closes the page and leaves the app where it was.
+        app.buttons["itemLinkDone"].tap()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    @MainActor
+    func testABudgetAlertOpensTheBudgetsPage() {
+        let app = launch(openingItem: "budget:coffee")
+        XCTAssertTrue(app.navigationBars["Budgets"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.buttons["editBudgetsAll"].waitForExistence(timeout: 5), app.debugDescription)
+
+        // It opened over Insights, the tab budgets are on.
+        app.buttons["itemLinkDone"].tap()
+        XCTAssertTrue(app.navigationBars["Insights"].waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    @MainActor
+    func testARenewalReminderOpensRegularPayments() {
+        let app = launch(openingItem: "payment:netflix|monthly")
+        XCTAssertTrue(app.navigationBars["Regular payments"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["itemLinkDone"].tap()
+        XCTAssertTrue(app.navigationBars["Insights"].waitForExistence(timeout: 5), app.debugDescription)
     }
 
     /// Lists render lazily, so off-screen rows don't exist until scrolled to (small simulators).
