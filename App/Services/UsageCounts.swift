@@ -14,6 +14,9 @@ enum UsageStep: String, CaseIterable, Sendable {
     case paywallShown = "paywall_shown"
     case trialStarted = "trial_started"
     case subscriptionStarted = "subscription_started"
+
+    /// The steps sent with the paywall variant the install saw (see `Experiments`).
+    var carriesPaywallVariant: Bool { self == .paywallShown || self == .trialStarted }
 }
 
 /// Everything one upload contains: nothing else leaves the device.
@@ -22,6 +25,9 @@ struct UsageReport: Encodable, Equatable, Sendable {
         let step: String
         /// UTC calendar day, `yyyy-MM-dd`. Never a time of day.
         let day: String
+        /// The paywall variant (`a` or `b`), only on "paywall shown" and "trial started". Left
+        /// out of the JSON when nil.
+        var variant: String? = nil
     }
 
     /// Random, made when the user switches usage counts on. Not derived from the account, the
@@ -83,7 +89,8 @@ struct UsageSignals: Equatable {
 ///
 /// The day each step was first reached is noted on this device only. Nothing is sent unless the
 /// user switches the counts on; then each step is sent once, as a step name and a day, with the
-/// app version and a random install number. Switching them off forgets the install number and asks
+/// app version and a random install number. "Paywall shown" and "trial started" also carry the
+/// paywall variant the install saw (`Experiments`), so the two paywalls can be compared. Switching them off forgets the install number and asks
 /// the server to delete what it holds for it.
 @MainActor
 final class UsageCounts {
@@ -95,6 +102,8 @@ final class UsageCounts {
         static let installID = "usageCounts.installID"
         static let days = "usageCounts.days"
         static let sent = "usageCounts.sent"
+        /// Step raw value → the paywall variant when the step was reached.
+        static let variants = "usageCounts.variants"
         static let pendingForgets = "usageCounts.pendingForgets"
     }
 
@@ -102,6 +111,8 @@ final class UsageCounts {
     private let sender: UsageSending?
     private let appVersion: String
     private let now: () -> Date
+    /// This install's paywall variant, or nil when it isn't in the experiment.
+    private let paywallVariant: @MainActor () -> PaywallVariant?
     /// A purchase was made while this instance was running (so a new trial or subscription is
     /// this install's doing, not an existing one being noticed).
     private var purchaseSeen = false
@@ -109,11 +120,13 @@ final class UsageCounts {
     private var work: Task<Void, Never>?
     private var activeObserver: NSObjectProtocol?
 
-    init(defaults: UserDefaults, sender: UsageSending?, appVersion: String, now: @escaping () -> Date = Date.init) {
+    init(defaults: UserDefaults, sender: UsageSending?, appVersion: String, now: @escaping () -> Date = Date.init,
+         paywallVariant: @escaping @MainActor () -> PaywallVariant? = { nil }) {
         self.defaults = defaults
         self.sender = sender
         self.appVersion = appVersion
         self.now = now
+        self.paywallVariant = paywallVariant
     }
 
     // MARK: The setting
@@ -164,6 +177,11 @@ final class UsageCounts {
         defaults.dictionary(forKey: Keys.days) as? [String: String] ?? [:]
     }
 
+    /// The paywall variant noted with each step that carries one (step raw value → `a` or `b`).
+    var notedVariants: [String: String] {
+        defaults.dictionary(forKey: Keys.variants) as? [String: String] ?? [:]
+    }
+
     var sentSteps: [String] { defaults.stringArray(forKey: Keys.sent) ?? [] }
 
     var pendingForgets: [String] { defaults.stringArray(forKey: Keys.pendingForgets) ?? [] }
@@ -174,7 +192,27 @@ final class UsageCounts {
         guard days[step.rawValue] == nil else { return }
         days[step.rawValue] = Self.day(date ?? now())
         defaults.set(days, forKey: Keys.days)
+        if let variant = experimentVariant(for: step) {
+            var variants = notedVariants
+            variants[step.rawValue] = variant.rawValue
+            defaults.set(variants, forKey: Keys.variants)
+        }
         if isEnabled { enqueue { [self] in await upload() } }
+    }
+
+    /// The paywall variant to note with a step reached now. A trial only counts for the
+    /// experiment when the paywall was first shown with a variant too: an install that saw the
+    /// paywall before the experiment existed has its exposure on record without one, and a trial
+    /// with a variant would then be a conversion with no matching exposure.
+    private func experimentVariant(for step: UsageStep) -> PaywallVariant? {
+        switch step {
+        case .paywallShown:
+            return paywallVariant()
+        case .trialStarted:
+            return notedVariants[UsageStep.paywallShown.rawValue].flatMap(PaywallVariant.init(rawValue:))
+        default:
+            return nil
+        }
     }
 
     /// Derives the steps from the app's state.
@@ -211,10 +249,12 @@ final class UsageCounts {
         }
         guard isEnabled, let installID else { return }
         let days = notedDays
+        let variants = notedVariants
         let sent = Set(sentSteps)
         let events = UsageStep.allCases.compactMap { step -> UsageReport.Event? in
             guard !sent.contains(step.rawValue), let day = days[step.rawValue] else { return nil }
-            return UsageReport.Event(step: step.rawValue, day: day)
+            let variant = step.carriesPaywallVariant ? variants[step.rawValue].flatMap(PaywallVariant.init(rawValue:)) : nil
+            return UsageReport.Event(step: step.rawValue, day: day, variant: variant?.rawValue)
         }
         guard !events.isEmpty else { return }
         do {
@@ -253,10 +293,14 @@ final class UsageCounts {
         if let observer = current?.activeObserver {
             NotificationCenter.default.removeObserver(observer)
         }
+        // The paywall experiment is set up here because its results are recorded here.
+        let experiments = Experiments.make(defaults: environment.defaults, isUITesting: environment.isUITesting)
+        Experiments.current = experiments
         let counts = UsageCounts(
             defaults: environment.defaults,
             sender: environment.cloudREST == nil ? nil : makeSender(configuration: environment.configuration),
-            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            paywallVariant: { [weak experiments] in experiments?.recordedPaywallVariant }
         )
         current = counts
         counts.note(.onboardingReached)

@@ -15,6 +15,8 @@ struct TodayView: View {
     private let siriTip = SiriPhraseTip()
     /// Whether the Siri tip is showing; an inline tip that isn't would leave an empty section.
     @State private var showsSiriTip = false
+    /// The sheet for adding a payment by hand.
+    @State private var isAddingPayment = false
 
     var body: some View {
         NavigationStack {
@@ -139,10 +141,29 @@ struct TodayView: View {
                 }
             }
             .navigationDestination(for: BankTransaction.self) { transaction in
-                TransactionDetailView(model: TransactionDetailModel(transaction: transaction, repository: repository) {
+                // Payments added by hand also get an Edit button there.
+                TransactionDestinationView(transaction: transaction, repository: repository) {
                     model.reloadFromCache()
                     onTransactionChanged()
-                })
+                }
+            }
+            .toolbar {
+                if model.hasConnection {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            isAddingPayment = true
+                        } label: {
+                            Label("Add payment", systemImage: "plus")
+                        }
+                        .accessibilityIdentifier("addPayment")
+                    }
+                }
+            }
+            .sheet(isPresented: $isAddingPayment) {
+                AddTransactionView(repository: repository) {
+                    model.reloadFromCache()
+                    onTransactionChanged()
+                }
             }
             .refreshable { await model.refresh() }
             .task { await model.onAppear() }
