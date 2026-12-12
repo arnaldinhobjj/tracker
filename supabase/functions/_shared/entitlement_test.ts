@@ -1,5 +1,11 @@
 import { assertEquals } from "./test_deps.ts";
-import { entitlementFromRow, isoSeconds, type SubscriptionRow } from "./entitlement.ts";
+import {
+  entitlementFromRow,
+  isoSeconds,
+  isProProduct,
+  PRO_PRODUCT_IDS,
+  type SubscriptionRow,
+} from "./entitlement.ts";
 
 const NOW = new Date("2026-11-18T10:00:00Z");
 
@@ -67,4 +73,24 @@ Deno.test("billing_retry, expired, revoked and refunded are never active", () =>
 
 Deno.test("isoSeconds drops milliseconds", () => {
   assertEquals(isoSeconds(new Date("2026-11-25T10:00:00.123Z")), "2026-11-25T10:00:00Z");
+});
+
+Deno.test("the monthly and yearly plans are both DayLedger Pro", () => {
+  assertEquals(PRO_PRODUCT_IDS, ["app.dayledger.pro.monthly", "app.dayledger.pro.yearly"]);
+  assertEquals(isProProduct("app.dayledger.pro.monthly"), true);
+  assertEquals(isProProduct("app.dayledger.pro.yearly"), true);
+  assertEquals(isProProduct("app.dayledger.pro.lifetime"), false);
+  assertEquals(isProProduct(""), false);
+  assertEquals(isProProduct(null), false);
+  assertEquals(isProProduct(undefined), false);
+});
+
+Deno.test("a yearly row is entitled like a monthly one and keeps its product id", () => {
+  const yearly = entitlementFromRow(
+    row({ product_id: "app.dayledger.pro.yearly", expires_at: "2027-11-25T10:00:00Z" }),
+    NOW,
+  );
+  assertEquals(yearly.active, true);
+  assertEquals(yearly.productId, "app.dayledger.pro.yearly");
+  assertEquals(yearly.expiresAt, "2027-11-25T10:00:00Z");
 });

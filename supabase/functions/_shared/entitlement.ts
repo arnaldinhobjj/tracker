@@ -4,6 +4,17 @@
 
 import { ENTITLED_STATUSES, type SubscriptionState, type SubscriptionStatus } from "./status.ts";
 
+/** The App Store products that are DayLedger Pro: the monthly and the yearly plan. */
+export const PRO_PRODUCT_IDS: readonly string[] = [
+  "app.dayledger.pro.monthly",
+  "app.dayledger.pro.yearly",
+];
+
+/** True when `productId` is one of the DayLedger Pro plans. */
+export function isProProduct(productId: string | null | undefined): boolean {
+  return typeof productId === "string" && PRO_PRODUCT_IDS.includes(productId);
+}
+
 /** A `subscriptions` row as PostgREST returns it. */
 export interface SubscriptionRow {
   user_id: string;
