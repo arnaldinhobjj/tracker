@@ -22,6 +22,19 @@ extension View {
     }
 }
 
+/// True inside the page a link opened. A Budgets or Regular payments page that was already open
+/// in Insights is covered by that page, and must leave the row to it.
+private struct ItemLinkPageKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var isItemLinkPage: Bool {
+        get { self[ItemLinkPageKey.self] }
+        set { self[ItemLinkPageKey.self] = newValue }
+    }
+}
+
 /// Listens for results tapped in iPhone search and shows the page `ItemLinkCenter` asks for.
 private struct ItemLinkHost: ViewModifier {
     /// UI tests open an item as a search result would: `-UITestOpenItem merchant:PureGym`.
@@ -85,6 +98,7 @@ private struct ItemLinkSheet: View {
         let insights = ItemLinkCenter.shared.insights ?? ownInsights
         NavigationStack {
             page(insights)
+                .environment(\.isItemLinkPage, true)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { dismiss() }
@@ -122,12 +136,14 @@ private struct ItemFocus: ViewModifier {
     @Binding var focused: ItemLink?
     let accepts: (ItemLink) -> Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isItemLinkPage) private var isItemLinkPage
 
     func body(content: Content) -> some View {
         ScrollViewReader { proxy in
             content
                 .onChange(of: ItemLinkCenter.shared.focus, initial: true) { _, link in
-                    guard let link, accepts(link) else { return }
+                    // Only the page the link opened takes the row, not the same page under it.
+                    guard isItemLinkPage, let link, accepts(link) else { return }
                     // Taken: no other page, and no later visit to this one, acts on it again.
                     ItemLinkCenter.shared.focus = nil
                     focused = link
