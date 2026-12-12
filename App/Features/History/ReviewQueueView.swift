@@ -11,6 +11,8 @@ enum CategoryReview {
     private static var onChanged: @MainActor () -> Void = {}
 
     /// `onChanged` runs after the review changes a category (to refresh the widget and sync).
+    /// Screens that show the payments are refreshed by whoever opened the history
+    /// (`HistoryView.onTransactionChanged`).
     static func attach(defaults: UserDefaults, onChanged: @escaping @MainActor () -> Void) {
         self.defaults = defaults
         self.onChanged = onChanged
@@ -162,13 +164,19 @@ final class ReviewQueueModel: Identifiable {
             for transaction in step.transactions { skipped.remove(transaction.id) }
             skips.save(skipped)
         case .categorised(let rule):
-            guard save(nil, for: step.transactions) else { return }
+            // Exactly as they were: the category they had, and not the user's own choice.
+            do {
+                try repository.restoreCategories(from: step.transactions, now: now())
+            } catch {
+                self.error = UserFacingError(title: String(localized: "Couldn't undo the change"),
+                                             message: error.localizedDescription, action: .none)
+                return
+            }
             if let rule { repository.rules?.set(rule.previous, for: rule.merchant) }
             onChange()
         }
         lastStep = nil
-        // As stored now: going back to automatic sorts the payment again.
-        deck.putBack(step.transactions.map { repository.transaction(id: $0.id) ?? $0 })
+        deck.putBack(step.transactions)
     }
 
     private func finish(_ transactions: [BankTransaction], _ change: Step.Change) {
@@ -178,7 +186,7 @@ final class ReviewQueueModel: Identifiable {
     }
 
     /// False (with `error` set) when the change couldn't be saved.
-    private func save(_ category: SpendCategory?, for transactions: [BankTransaction]) -> Bool {
+    private func save(_ category: SpendCategory, for transactions: [BankTransaction]) -> Bool {
         do {
             try repository.setUserCategory(category, forTransactionIDs: transactions.map(\.id), now: now())
             return true

@@ -149,6 +149,32 @@ final class ReviewQueueTests: XCTestCase {
         XCTAssertEqual(changes, 3)
     }
 
+    func testUndoPutsBackTheCategoryThePaymentHad() throws {
+        let repository = try makeRepository()
+        // As the bank's own classification can sort it: not what the merchant's name alone gives.
+        try repository.apply([tx("7", "Zzyzx Ltd", 900, .travel, daysAgo: 3)], refreshedAccountIDs: [])
+        let model = makeModel(repository)
+        XCTAssertEqual(model.deck.current?.id, "1")
+        model.skip()
+        model.skip()
+        model.skip()
+        XCTAssertEqual(model.deck.current?.id, "7")
+
+        model.confirm()
+        XCTAssertEqual(repository.transaction(id: "7")?.userCategory, .travel)
+        model.undo()
+        XCTAssertNil(repository.transaction(id: "7")?.userCategory)
+        XCTAssertEqual(repository.transaction(id: "7")?.category, .travel, "Not sorted again from the name")
+
+        model.remembersMerchant = false
+        model.setCategory(.bills)
+        XCTAssertEqual(repository.transaction(id: "7")?.category, .bills)
+        model.undo()
+        XCTAssertNil(repository.transaction(id: "7")?.userCategory)
+        XCTAssertEqual(repository.transaction(id: "7")?.category, .travel)
+        XCTAssertEqual(model.deck.current?.category, .travel)
+    }
+
     func testFinishingLeavesNothingToReview() throws {
         let repository = try makeRepository()
         let model = makeModel(repository)
@@ -187,6 +213,13 @@ final class ReviewQueueTests: XCTestCase {
         queue.skip()
         history.reloadReviewCount()
         XCTAssertEqual(history.reviewCount, 2)
+
+        // What the history was opened with hears about each change.
+        let before = changes
+        let listening = history.makeReviewQueue { [weak self] in self?.changes += 1 }
+        listening.confirm()
+        listening.skip()
+        XCTAssertEqual(changes, before + 1)
     }
 
     // MARK: Custom ranges

@@ -7,6 +7,8 @@ import SwiftUI
 /// checked, a Review button in the navigation bar opens the review.
 struct HistoryView: View {
     @State var model: HistoryViewModel
+    /// The category review changed a payment's category (refresh other screens and sync).
+    var onTransactionChanged: @MainActor () -> Void = {}
     /// The category review on screen, if any.
     @State private var reviewQueue: ReviewQueueModel?
 
@@ -60,7 +62,7 @@ struct HistoryView: View {
             if model.reviewCount > 0 {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        reviewQueue = model.makeReviewQueue()
+                        reviewQueue = model.makeReviewQueue(onChange: onTransactionChanged)
                     } label: {
                         Label(reviewTitle, systemImage: "rectangle.stack")
                             .labelStyle(.titleAndIcon)

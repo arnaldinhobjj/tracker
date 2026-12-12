@@ -148,9 +148,14 @@ final class HistoryViewModel {
         reviewCount = ReviewQueueModel.waiting(in: repository, skips: reviewSkips, now: now(), calendar: calendar).count
     }
 
-    /// A review of the payments waiting now.
-    func makeReviewQueue() -> ReviewQueueModel {
-        ReviewQueueModel(repository: repository, skips: reviewSkips, calendar: calendar, now: now)
+    /// A review of the payments waiting now. After each category it changes, the widget and
+    /// sync are scheduled and `onChange` runs (for the screens the caller shows).
+    func makeReviewQueue(onChange: (@MainActor () -> Void)? = nil) -> ReviewQueueModel {
+        let whenChanged: @MainActor () -> Void = {
+            CategoryReview.categoriesChanged()
+            onChange?()
+        }
+        return ReviewQueueModel(repository: repository, skips: reviewSkips, calendar: calendar, now: now, onChange: whenChanged)
     }
 
     /// Remembers the current search (when Search is pressed, or a result is opened).
