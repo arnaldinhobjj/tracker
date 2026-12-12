@@ -9,6 +9,7 @@ struct PrivacyView: View {
     @State private var resultMessage: String?
     @State private var resultTitle = "Data deleted"
     @State private var deleteCalendars = true
+    @State private var sharesUsageCounts = UsageCounts.current?.isEnabled ?? false
 
     var body: some View {
         List {
@@ -23,6 +24,8 @@ struct PrivacyView: View {
                            detail: "Only if you turn them on and ask for suggestions.")
                 PrivacyRow(icon: "person.crop.circle", title: "Your DayLedger account (optional)",
                            detail: "Only if you create one: your email address and your DayLedger Pro subscription status. Everything else in DayLedger works without an account.")
+                PrivacyRow(icon: "chart.bar", title: "Anonymous usage counts (optional)",
+                           detail: "Only if you switch them on below: the day you first reached each of five steps in the app. Never anything about your money.")
             }
 
             Section("Where it goes") {
@@ -37,7 +40,17 @@ struct PrivacyView: View {
                 PrivacyRow(icon: "sparkles", title: "AI provider",
                            detail: "When you ask for suggestions, an anonymised summary goes through DayLedger's server to Anthropic (Claude): place names with typical days and times, spending per category rounded to £5, and busy/free blocks. Never coordinates, addresses, account numbers, individual transactions or event titles. DayLedger stores neither the summary nor the answer, only how many requests you made today.")
                 PrivacyRow(icon: "xmark.shield", title: "No tracking",
-                           detail: "DayLedger has no analytics and no ads, and never sells your data.")
+                           detail: "DayLedger has no ads and no third-party analytics, and never sells your data. The only usage information it can send is the anonymous counts below, and only if you switch them on.")
+            }
+
+            Section {
+                Toggle("Share anonymous usage counts", isOn: $sharesUsageCounts)
+                    .accessibilityIdentifier("usageCountsToggle")
+                    .onChange(of: sharesUsageCounts) { _, isOn in
+                        Task { await UsageCounts.current?.setEnabled(isOn) }
+                    }
+            } footer: {
+                Text("Off unless you switch it on. When on, DayLedger sends its own server the day you first reached each of five steps (opened the app, connected a bank, saw the DayLedger Pro screen, started a trial, subscribed), the app version and a random number made just for this. Steps you reached before switching it on are included. It isn't linked to your account, email or device, goes to no one else, and never includes amounts, merchants, categories, transactions, balances, places or anything you type. Switching it off stops this and deletes the counts already sent.")
             }
 
             Section {
@@ -81,6 +94,8 @@ struct PrivacyView: View {
                 resultMessage = reason
                 return
             }
+            // The erase switched usage counts off (and asked for the counts already sent to be deleted).
+            sharesUsageCounts = false
             resultTitle = "Data deleted"
             resultMessage = report.failures.isEmpty
                 ? "All DayLedger data has been removed from this device."

@@ -156,6 +156,18 @@ data. Service role only (RLS on, no policies, no client grants).
 returns true once if it hadn't expired. `public.advance_app_attest_counter(p_key_id text,
 p_counter bigint) returns boolean` stores a higher counter atomically (false for a replay).
 
+### `usage_events` — pk `(install_id, step)`
+Opt-in anonymous usage counts (off by default in the app).
+| column | type | notes |
+|---|---|---|
+| install_id | uuid | random, made by the app when the user opts in; not an account or device id |
+| step | text | `onboarding_reached`, `bank_connected`, `paywall_shown`, `trial_started` or `subscription_started` |
+| day | date | UTC day the step was first reached |
+| app_version | text | e.g. `1.4` |
+
+No user id, IP address or time of day, and no link to any other table. Service role only (RLS on,
+no policies, no client grants); written by the `usage` function.
+
 ### `public.has_active_entitlement() returns boolean`
 `security definer`, stable, `search_path = ''`. True when the caller's `subscriptions` row
 has status in (`trial`,`active`,`grace_period`) and `expires_at > now()`. Used by the insert/
@@ -262,6 +274,16 @@ headers), `attest_key_unknown` (the app registers a new key and retries once) or
 `attestation_invalid`. In `report` mode the request goes ahead; when the key is unknown or the
 signature invalid the response carries `X-DayLedger-Attest: register`, and the app registers a
 new key for the next request.
+
+### `POST usage` (anon key, checked by the gateway; the app never sends a user session)
+Opt-in anonymous usage counts. Called only when the user has switched them on.
+- `{"install_id":"<uuid>","app_version":"1.4","events":[{"step":"bank_connected","day":"2026-12-11"}]}`
+  → 200 `{"stored":true}`. 1 to 5 events, each one of the five steps (once per request) with the
+  UTC day it was first reached (not in the future). A step already stored for the install keeps
+  its first day.
+- `{"install_id":"<uuid>","forget":true}` → 200 `{"forgotten":true}`: deletes every row of that
+  install (sent when the user switches the counts off or deletes all their data).
+- 400 `invalid_usage` for anything else, including any extra field.
 
 ### Function secrets
 `APPLE_BUNDLE_ID`, `APPLE_ISSUER_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (App Store Connect
