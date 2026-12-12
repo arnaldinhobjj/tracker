@@ -97,6 +97,28 @@ final class CSVImportTests: XCTestCase {
         XCTAssertEqual(read.unreadable, [])
     }
 
+    func testTheExportsCurrencyIsKeptOnImport() throws {
+        var euros = tx("Carrefour", -2_000, on: date(2025, 3, 4))
+        euros.currency = "EUR"
+        let export = CSVExport.transactions([euros, tx("Tesco", -1_250, on: date(2025, 3, 5))], timeZone: calendar.timeZone)
+        let rows = CSVImport.rows(in: export)
+        let mapping = try XCTUnwrap(CSVImport.suggestedMapping(for: rows))
+        XCTAssertEqual(mapping.currency, 5)
+        let read = CSVImport.read(rows, with: mapping)
+        XCTAssertEqual(read.rows.map(\.currency), ["EUR", "GBP"])
+        let made = CSVImport.transactions(for: read.rows, calendar: calendar) { _, _ in .other }
+        XCTAssertEqual(made.map(\.currency), ["EUR", "GBP"])
+    }
+
+    func testABadCurrencyCodeMakesTheRowUnreadable() {
+        let rows = CSVImport.rows(in: "Date,Description,Amount,Currency\n2025-03-04,Shop,-1.00,EURO\n2025-03-05,Shop,-2.00,\n")
+        let mapping = CSVImport.Mapping(hasHeader: true, date: 0, description: 1, amounts: .signed(column: 2, spendingIsPositive: false),
+                                        dateFormat: .yearMonthDay, currency: 3)
+        let read = CSVImport.read(rows, with: mapping)
+        XCTAssertEqual(read.unreadable, [2])
+        XCTAssertEqual(read.rows.map(\.currency), ["GBP"])
+    }
+
     func testMoneyOutAndMoneyInColumnsAreFound() throws {
         let rows = CSVImport.rows(in: """
         Date,Transaction type,Description,Paid out,Paid in,Balance
@@ -191,6 +213,15 @@ final class CSVImportTests: XCTestCase {
                                   existing: existing, keepingSince: nil, now: date(2025, 6, 1), calendar: calendar)
         XCTAssertEqual(plan.duplicates, 1)
         XCTAssertEqual(plan.new.map(\.description), ["Different shop", "Tesco"])
+    }
+
+    func testTheSameAmountInAnotherCurrencyIsNotADuplicate() {
+        var euros = tx("Tesco", -1_250, on: date(2025, 3, 4))
+        euros.currency = "EUR"
+        let plan = CSVImport.plan([row("Tesco", -1_250, day(2025, 3, 4))],
+                                  existing: [euros], keepingSince: nil, now: date(2025, 6, 1), calendar: calendar)
+        XCTAssertEqual(plan.duplicates, 0)
+        XCTAssertEqual(plan.new.count, 1)
     }
 
     func testACloseDayMatchesOnlyWhenTheNameDoes() {
