@@ -13,14 +13,31 @@ struct RecentSearchStore {
         self.defaults = defaults
     }
 
-    /// The store for the data on screen: searches made while trying sample data are kept apart
-    /// from the user's own, and go when sample data is left.
+    /// The store for the data on screen. It uses the same preferences as the running
+    /// `AppEnvironment` (the rule in `AppEnvironment.makeDefault`), so the searches are removed
+    /// by "Delete all my data" and when a different account signs in, and the ones made while
+    /// trying sample data are kept apart from the user's own and go when sample data is left.
     @MainActor
-    static func current() -> RecentSearchStore {
-        guard SampleDataMode.isActive(), let sample = UserDefaults(suiteName: SampleDataMode.settingsSuite) else {
-            return RecentSearchStore()
+    static func current(processInfo: ProcessInfo = .processInfo) -> RecentSearchStore {
+        RecentSearchStore(defaults: currentDefaults(processInfo: processInfo))
+    }
+
+    @MainActor
+    private static func currentDefaults(processInfo: ProcessInfo) -> UserDefaults {
+        if processInfo.arguments.contains("-UITestMockData") {
+            // Nothing is carried from one UI test to the next.
+            return UserDefaults(suiteName: "uitests.history.\(UUID().uuidString)") ?? .standard
         }
-        return RecentSearchStore(defaults: sample)
+        if SampleDataMode.isActive() {
+            return UserDefaults(suiteName: SampleDataMode.settingsSuite) ?? .standard
+        }
+        #if DEBUG
+        if DeveloperLogin.isSignedIn() {
+            return UserDefaults(suiteName: "app.dayledger.developer") ?? .standard
+        }
+        #endif
+        let appGroupID = AppConfiguration.fromBundle().appGroupID
+        return UserDefaults(suiteName: appGroupID.isEmpty ? nil : appGroupID) ?? .standard
     }
 
     func load() -> RecentSearches {
