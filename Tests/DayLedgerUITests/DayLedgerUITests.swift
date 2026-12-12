@@ -141,6 +141,10 @@ final class DayLedgerUITests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)["streakBadge.\(days)"].firstMatch.waitForExistence(timeout: 5),
                           app.debugDescription)
         }
+        // The days before today stayed within the allowance, so there is a streak to share as an image.
+        let share = app.buttons["shareStreak"]
+        let shareReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND enabled == true"), object: share)
+        XCTAssertEqual(XCTWaiter().wait(for: [shareReady], timeout: 5), .completed, app.debugDescription)
     }
 
     @MainActor

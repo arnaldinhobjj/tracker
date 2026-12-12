@@ -21,6 +21,11 @@ final class MonthlyRecapUITests: XCTestCase {
         let total = app.descendants(matching: .any)["recapPage.total"].firstMatch
         XCTAssertTrue(total.waitForExistence(timeout: 5), app.debugDescription)
 
+        // Each screen can be shared as an image (percentages and days only), once it is drawn.
+        let share = app.buttons["shareRecapPage"]
+        let shareReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND enabled == true"), object: share)
+        XCTAssertEqual(XCTWaiter().wait(for: [shareReady], timeout: 5), .completed, app.debugDescription)
+
         // Swiping moves through the story; Back returns.
         app.swipeLeft()
         let topCategory = app.descendants(matching: .any)["recapPage.topCategory"].firstMatch
