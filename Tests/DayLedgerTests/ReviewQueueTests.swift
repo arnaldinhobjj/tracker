@@ -43,9 +43,9 @@ final class ReviewQueueTests: XCTestCase {
     }
 
     private func makeModel(_ repository: TransactionRepository) -> ReviewQueueModel {
-        ReviewQueueModel(repository: repository, skips: ReviewSkipStore(defaults: defaults)) { [weak self] in
-            self?.changes += 1
-        }
+        // Labelled: a trailing closure would be taken for `now`.
+        let counted: @MainActor () -> Void = { [weak self] in self?.changes += 1 }
+        return ReviewQueueModel(repository: repository, skips: ReviewSkipStore(defaults: defaults), onChange: counted)
     }
 
     private func ids(_ model: ReviewQueueModel) -> [String] {
