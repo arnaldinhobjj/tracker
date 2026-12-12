@@ -159,6 +159,7 @@ struct ExportSettingsSection: View {
                 }
                 .accessibilityIdentifier("exportBudgets")
             }
+            ImportEntryRow(environment: environment)
         } header: {
             Text("Export")
         } footer: {
