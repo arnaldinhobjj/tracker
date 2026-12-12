@@ -56,6 +56,9 @@ final class DayLedgerUITests: XCTestCase {
             scroll(app, until: toggle, maxSwipes: 40, velocity: .slow)
             XCTAssertTrue(toggle.waitForExistence(timeout: 5), "\(identifier) is missing")
             XCTAssertEqual(toggle.value as? String, "1", "\(identifier) should start switched on")
+            // A slow swipe can still be gliding when the row first becomes hittable, and a tap on a
+            // moving list only stops it. Wait for the row to stand still before tapping.
+            waitUntilStill(toggle)
 
             // A form row's switch is the inner element; tapping the row's middle hits the label.
             let control = toggle.switches.firstMatch
@@ -383,6 +386,19 @@ final class DayLedgerUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Regular payments"].waitForExistence(timeout: 15), app.debugDescription)
         app.buttons["itemLinkDone"].tap()
         XCTAssertTrue(app.navigationBars["Insights"].waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    /// Waits until the element stops moving (a list scrolling under its own momentum).
+    @MainActor
+    private func waitUntilStill(_ element: XCUIElement, timeout: TimeInterval = 3) {
+        var last = element.frame
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.3)
+            let now = element.frame
+            if now == last { return }
+            last = now
+        }
     }
 
     /// Lists render lazily, so off-screen rows don't exist until scrolled to (small simulators).
