@@ -50,6 +50,35 @@
           "referenceName" : "DayLedger Pro Monthly",
           "subscriptionGroupID" : "9A41E6B3",
           "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "39.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "7C3A9E41",
+          "introductoryOffer" : {
+            "internalID" : "D4E6F8A3",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1W"
+          },
+          "localizations" : [
+            {
+              "description" : "Spending, places and calendar diary, synced to your account. Billed yearly.",
+              "displayName" : "DayLedger Pro (Yearly)",
+              "locale" : "en_GB"
+            }
+          ],
+          "productID" : "app.dayledger.pro.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "DayLedger Pro Yearly",
+          "subscriptionGroupID" : "9A41E6B3",
+          "type" : "RecurringSubscription"
         }
       ]
     }
