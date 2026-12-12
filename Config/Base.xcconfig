@@ -33,4 +33,13 @@ SUPABASE_ANON_KEY =
 DL_TERMS_URL =
 DL_PRIVACY_URL =
 
+// "Give a free month" invite in Settings. DL_INVITE_OFFER_CODE is a custom subscription offer
+// code made in App Store Connect (DayLedger Pro → Subscription Prices → Offer Codes, one free
+// month); DL_APP_STORE_ID is the app's numeric Apple ID (App Information → Apple ID). Leave
+// either empty to hide both "Give a free month" and "Redeem a code". They reach the app as the
+// Info.plist keys DLInviteOfferCode and DLAppStoreID. Don't set them until the backend accepts
+// redeemed subscriptions, which carry no appAccountToken (verify-subscription rejects them today).
+DL_APP_STORE_ID =
+DL_INVITE_OFFER_CODE =
+
 #include? "Local.xcconfig"

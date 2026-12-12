@@ -1,4 +1,5 @@
 import Foundation
+import SharedModels
 
 /// Values injected from `Config/*.xcconfig` into Info.plist at build time.
 /// No secrets are hard-coded in source; see README "Configuration".
@@ -16,6 +17,16 @@ struct AppConfiguration {
     /// Shown on the paywall. Nil when not configured.
     var termsURL: URL?
     var privacyURL: URL?
+    /// "Give a free month" invite: a custom App Store offer code and the app's numeric Apple ID
+    /// (Info.plist keys DLInviteOfferCode and DLAppStoreID). Empty when not configured, which
+    /// hides the invite.
+    var inviteOfferCode: String = ""
+    var appStoreID: String = ""
+
+    /// The invite Settings offers to share, or nil when it isn't configured.
+    var inviteOffer: InviteOffer? {
+        InviteOffer(code: inviteOfferCode, appStoreID: appStoreID)
+    }
 
     private static func webURL(_ string: String) -> URL? {
         guard let url = URL(string: string), let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http", url.host != nil else {
@@ -48,7 +59,9 @@ struct AppConfiguration {
             supabaseURL: value("DLSupabaseURL"),
             supabaseAnonKey: value("DLSupabaseAnonKey"),
             termsURL: webURL(value("DLTermsURL")),
-            privacyURL: webURL(value("DLPrivacyURL"))
+            privacyURL: webURL(value("DLPrivacyURL")),
+            inviteOfferCode: value("DLInviteOfferCode"),
+            appStoreID: value("DLAppStoreID")
         )
     }
 }

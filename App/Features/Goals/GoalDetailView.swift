@@ -2,7 +2,8 @@ import SharedModels
 import SwiftUI
 
 /// One goal's page: how far along it is, what it still takes and how much to put aside each
-/// month, with buttons to add money, edit it and delete it.
+/// month, with buttons to add money, edit it and delete it. The ring fills up as the page opens and
+/// the figures roll to their new values when money is added (neither with Reduce Motion).
 struct GoalDetailView: View {
     let model: GoalsModel
     let goalID: String
@@ -39,12 +40,15 @@ struct GoalDetailView: View {
                             .font(.title2.weight(.semibold))
                             .monospacedDigit()
                             .minimumScaleFactor(0.6)
+                            .animatedNumber(goal.fraction)
                     }
+                    .progressRingFillsOnAppear()
                     .accessibilityIdentifier("goalProgress")
                     Text(verbatim: GoalText.status(status, targetDate: goal.targetDate))
                         .font(.subheadline)
                         .foregroundStyle(Design.Palette.textSecondary)
                         .multilineTextAlignment(.center)
+                        .animatedNumber(status)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("goalStatus")
                     Button {
@@ -111,7 +115,9 @@ struct GoalDetailView: View {
 
     private func figure(_ title: LocalizedStringKey, _ value: String, identifier: String) -> some View {
         LabeledContent {
-            Text(verbatim: value).monospacedDigit()
+            Text(verbatim: value)
+                .monospacedDigit()
+                .animatedNumber(value)
         } label: {
             Text(title)
         }

@@ -59,6 +59,7 @@ struct GoalRow: View {
                     .font(.subheadline)
                     .monospacedDigit()
                     .foregroundStyle(Design.Palette.textPrimary)
+                    .animatedNumber(goal.savedMinor)
                 Text(verbatim: GoalText.status(status, targetDate: goal.targetDate))
                     .font(.footnote)
                     .foregroundStyle(Design.Palette.textSecondary)

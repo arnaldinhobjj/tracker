@@ -15,11 +15,12 @@ struct SpendProvider: TimelineProvider {
     }
 
     func placeholder(in context: Context) -> SpendEntry {
-        SpendEntry(date: Date(), snapshot: .placeholder)
+        // The full placeholder, so the large size's gallery preview shows budgets and payments too.
+        SpendEntry(date: Date(), snapshot: .largePlaceholder)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (SpendEntry) -> Void) {
-        let snapshot = context.isPreview ? .placeholder : store?.load()
+        let snapshot = context.isPreview ? .largePlaceholder : store?.load()
         completion(SpendEntry(date: Date(), snapshot: snapshot?.displayed(at: Date())))
     }
 

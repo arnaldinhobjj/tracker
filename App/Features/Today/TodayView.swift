@@ -1,5 +1,6 @@
 import SharedModels
 import SwiftUI
+import TipKit
 import UIKit
 
 struct TodayView: View {
@@ -10,6 +11,10 @@ struct TodayView: View {
     var onTransactionChanged: @MainActor () -> Void = {}
     /// Whether the detail lines under "More" are open; remembered between launches.
     @AppStorage("today.moreExpanded") var showsMore = false
+    /// "Ask Siri", once Today has been opened a few times.
+    private let siriTip = SiriPhraseTip()
+    /// Whether the Siri tip is showing; an inline tip that isn't would leave an empty section.
+    @State private var showsSiriTip = false
 
     var body: some View {
         NavigationStack {
@@ -51,6 +56,13 @@ struct TodayView: View {
                             case .none, .openSettings, .signInGoogle: break
                             }
                         }
+                    }
+                }
+
+                if showsSiriTip, model.hasConnection {
+                    Section {
+                        TipView(siriTip)
+                            .accessibilityIdentifier("siriPhraseTip")
                     }
                 }
 
@@ -134,6 +146,12 @@ struct TodayView: View {
             }
             .refreshable { await model.refresh() }
             .task { await model.onAppear() }
+            .task {
+                await SiriPhraseTip.todayOpened.donate()
+                for await shows in siriTip.shouldDisplayUpdates {
+                    showsSiriTip = shows
+                }
+            }
             .overlay(alignment: .top) {
                 if model.isRefreshing && model.transactions.isEmpty {
                     ProgressView().padding()

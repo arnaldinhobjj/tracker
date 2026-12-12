@@ -54,6 +54,9 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     /// The under-budget streak, for the streak widget. Nil without budgets, and in snapshots
     /// from earlier versions.
     public var streak: Streak?
+    /// Today's spending per category (`SpendCategory` raw value), for the category widget. Nil in
+    /// snapshots from earlier versions.
+    public var todayByCategory: [String: Int]?
 
     /// A regular payment expected soon.
     public struct UpcomingPayment: Codable, Equatable, Sendable {
@@ -115,7 +118,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public init(day: Date, generatedAt: Date, totalSpentMinor: Int, currency: String = "GBP", transactionCount: Int,
                 latest: [Item], hasBankConnection: Bool, needsReconnect: Bool, budgets: Budgets? = nil,
                 upcoming: [UpcomingPayment]? = nil, monthTotal: MonthTotal? = nil,
-                recentDays: RecentDays? = nil, streak: Streak? = nil) {
+                recentDays: RecentDays? = nil, streak: Streak? = nil, todayByCategory: [String: Int]? = nil) {
         self.day = day
         self.generatedAt = generatedAt
         self.totalSpentMinor = totalSpentMinor
@@ -129,6 +132,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         self.monthTotal = monthTotal
         self.recentDays = recentDays
         self.streak = streak
+        self.todayByCategory = todayByCategory
     }
 
     /// Builds a snapshot for the day containing `now`.
@@ -162,7 +166,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
             upcoming: upcoming,
             monthTotal: monthTotal,
             recentDays: recentDays,
-            streak: streak
+            streak: streak,
+            todayByCategory: SpendingInsights.byCategoryRaw(today)
         )
     }
 
@@ -175,20 +180,16 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         empty.totalSpentMinor = 0
         empty.transactionCount = 0
         empty.latest = []
+        empty.todayByCategory = [:]
         return empty
     }
 
-    /// Whether the widget would look the same: everything but `generatedAt`, the budgets, the
-    /// upcoming payments, the month's total and the recent days (which only Siri reads, so a change there is saved
-    /// without reloading the widget). The streak stays in: the streak widget shows it.
+    /// Whether the widgets would look the same: everything but `generatedAt` and the recent days
+    /// (which only Siri and the daily summary read, so a change there is saved without reloading
+    /// the widgets). The budgets, upcoming payments and month's total stay in: the large and
+    /// category widgets show them. So does the streak: the streak widget shows it.
     public func widgetLooksTheSame(as other: WidgetSnapshot) -> Bool {
         var a = self, b = other
-        a.budgets = nil
-        b.budgets = nil
-        a.upcoming = nil
-        b.upcoming = nil
-        a.monthTotal = nil
-        b.monthTotal = nil
         a.recentDays = nil
         b.recentDays = nil
         return a.hasSameContent(as: b)
