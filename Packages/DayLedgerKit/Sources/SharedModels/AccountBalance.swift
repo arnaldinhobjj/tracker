@@ -144,13 +144,30 @@ public struct BalanceHistory: Codable, Equatable, Sendable {
         }
         days.append(entry)
 
+        // Days older than `keptDays` go, but their last balance of each account is folded into a
+        // day at the cutoff, so a bank that hasn't answered for a long time still counts in the
+        // trend, as it does in the total.
         let cutoff = calendar.date(byAdding: .day, value: -Self.keptDays, to: today) ?? today
-        days = days.compactMap { day in
-            guard day.day >= cutoff else { return nil }
-            var day = day
+        var carried: [String: Int] = [:]
+        var trimmed: [Day] = []
+        for var day in days {
             day.netMinor = day.netMinor.filter { kept.contains($0.key) }
-            return day.netMinor.isEmpty ? nil : day
+            if day.day < cutoff {
+                carried.merge(day.netMinor) { _, newer in newer }
+                continue
+            }
+            if !carried.isEmpty {
+                if day.day == cutoff {
+                    day.netMinor.merge(carried) { current, _ in current }
+                } else {
+                    trimmed.append(Day(day: cutoff, netMinor: carried))
+                }
+                carried = [:]
+            }
+            if !day.netMinor.isEmpty { trimmed.append(day) }
         }
+        if !carried.isEmpty { trimmed.append(Day(day: cutoff, netMinor: carried)) }
+        days = trimmed
     }
 
     /// Forgets every balance (sample data left, bank disconnected and so on).
