@@ -14,6 +14,7 @@ struct RootView: View {
     @State private var assistant: AssistantViewModel
     @State private var selectedTab = Tab.today
     @State private var reviewPrompter: ReviewPrompter
+    @State private var recap: MonthlyRecapModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.requestReview) private var requestReview
@@ -37,13 +38,22 @@ struct RootView: View {
         _bankModel = State(initialValue: BankConnectionViewModel(bank: environment.bankService, sync: environment.transactionSync))
         _assistant = State(initialValue: AssistantViewModel(environment: environment))
         _reviewPrompter = State(initialValue: ReviewPrompter(defaults: environment.defaults))
+        _recap = State(initialValue: MonthlyRecapModel(environment: environment))
     }
 
     var body: some View {
         VStack(spacing: 0) {
             // On every tab while the app is showing sample data (nothing otherwise).
             SampleDataBanner()
+            // "Your recap is ready", from the 1st to the 7th (nothing otherwise).
+            MonthlyRecapBanner(model: recap)
             tabs
+        }
+        .monthlyRecapStory(recap)
+        .task { recap.reload() }
+        // A refresh that just finished may have brought in the rest of last month.
+        .onChange(of: today.isRefreshing) { _, isRefreshing in
+            if !isRefreshing { recap.reload() }
         }
     }
 
@@ -51,6 +61,7 @@ struct RootView: View {
         TabView(selection: $selectedTab) {
             TodayView(model: today, repository: environment.transactionRepository, connectBank: connectBank) {
                 insights.reload()
+                recap.reload()
                 // Categories affect the widget, which visits a payment is matched to, and the account.
                 Task { await environment.coordinator.request([.widget, .calendar, .cloud]) }
             }
@@ -58,6 +69,8 @@ struct RootView: View {
                 .tag(Tab.today)
 
             InsightsView(model: insights, assistant: spendingAssistant, environment: environment)
+                // The way back to last month's recap once its banner has gone.
+                .safeAreaInset(edge: .bottom, spacing: 0) { MonthlyRecapEntry(model: recap) }
                 .tabItem { Label("Insights", systemImage: "chart.bar.xaxis") }
                 .tag(Tab.insights)
 
@@ -74,9 +87,10 @@ struct RootView: View {
                 .tag(Tab.settings)
         }
         .onAppear {
-            spendingAssistant.onTransactionsChanged = { [today, insights, environment] in
+            spendingAssistant.onTransactionsChanged = { [today, insights, recap, environment] in
                 today.reloadFromCache()
                 insights.reload()
+                recap.reload()
                 Task { await environment.coordinator.request([.widget, .calendar, .cloud]) }
             }
         }
@@ -89,6 +103,8 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task { await today.onAppear() }
+                // A new month may have started while the app was away.
+                recap.reload()
                 Task { await askForReviewIfGoodMoment() }
             }
         }
@@ -98,10 +114,12 @@ struct RootView: View {
             // Pulled changes from another device.
             today.reloadFromCache()
             insights.reload()
+            recap.reload()
         }
         .onChange(of: bankModel.connections) { _, _ in
             today.reloadFromCache()
             insights.reload()
+            recap.reload()
             environment.widgetPublisher.publish()
         }
         .alert(item: $bankModel.error) { error in
@@ -144,6 +162,7 @@ struct RootView: View {
         bankModel.reload()
         today.reloadFromCache()
         insights.showCurrentMonth()
+        recap.reload()
         selectedTab = .today
     }
 }
