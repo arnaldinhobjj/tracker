@@ -8,14 +8,25 @@ struct TodayView: View {
     var connectBank: () -> Void
     /// A transaction's category was changed (refresh other screens and sync).
     var onTransactionChanged: @MainActor () -> Void = {}
+    /// Whether the detail lines under "More" are open; remembered between launches.
+    @AppStorage("today.moreExpanded") var showsMore = false
 
     var body: some View {
         NavigationStack {
             List {
-                SampleDataBanner()
-
                 Section {
-                    summary
+                    TodayHeroCard(allowance: model.dailyAllowance, totalSpentMinor: model.totalSpentMinor,
+                                  showsBudgetHint: model.hasConnection)
+                    if hasDetailLines {
+                        DisclosureGroup(isExpanded: $showsMore) {
+                            details
+                        } label: {
+                            Text("More")
+                                .font(.subheadline)
+                                .foregroundStyle(Design.Palette.textSecondary)
+                        }
+                        .accessibilityIdentifier("todayMore")
+                    }
                     if let budgets = model.budgetSummary {
                         Button {
                             AppNavigation.shared.requestedTab = .insights
@@ -124,22 +135,9 @@ struct TodayView: View {
         }
     }
 
-    private var summary: some View {
+    /// The lines that used to sit under the total, now under "More".
+    private var details: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Spent today")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                // Read once, as the total's label.
-                .accessibilityHidden(true)
-            Text(MoneyFormatting.string(minorUnits: model.totalSpentMinor))
-                // Scales with Dynamic Type; shrinks rather than wrapping a long amount.
-                .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .contentTransition(.numericText())
-                .accessibilityLabel("Spent today")
-                .accessibilityValue(MoneyFormatting.string(minorUnits: model.totalSpentMinor))
-                .accessibilityIdentifier("todayTotal")
             if model.pendingSpentMinor > 0 {
                 Text("\(MoneyFormatting.string(minorUnits: model.pendingSpentMinor)) still pending")
                     .font(.caption)
@@ -228,7 +226,15 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, Design.Spacing.xs)
+    }
+
+    /// Whether "More" has anything to show (the same conditions as the lines in `details`; the
+    /// other lines only appear with two or more purchases).
+    private var hasDetailLines: Bool {
+        model.pendingSpentMinor > 0 || model.yesterdayMinor != nil || model.weekSoFarMinor != nil
+            || model.purchaseCountToday > 1 || model.refundsToday.count > 0 || model.firstPurchaseToday != nil
+            || comparisonText != nil || model.lastUpdated != nil
     }
 }
 
@@ -243,6 +249,125 @@ extension TodayView {
             parts.append(String(localized: "\(MoneyFormatting.string(minorUnits: max(0, lastWeek))) by now last week"))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+/// The card at the top of Today: what's left to spend today against the daily allowance from the
+/// month's budgets, with a ring that fills as the allowance is used. Without budgets there is no
+/// allowance, and the card leads with what was spent today instead.
+struct TodayHeroCard: View {
+    let allowance: DailyAllowance?
+    let totalSpentMinor: Int
+    /// Without budgets: say where to set them (not on the empty "connect a bank" screen).
+    var showsBudgetHint = false
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Group {
+            if let allowance {
+                // At the largest text sizes the ring goes under the figures instead of beside them.
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: Design.Spacing.md) {
+                        figures(allowance)
+                        ring(allowance)
+                    }
+                } else {
+                    HStack(alignment: .center, spacing: Design.Spacing.lg) {
+                        figures(allowance)
+                        Spacer(minLength: 0)
+                        ring(allowance)
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: Design.Spacing.xs) {
+                    Text("Spent today")
+                        .font(.subheadline)
+                        .foregroundStyle(Design.Palette.textSecondary)
+                        // Read once, as the total's label.
+                        .accessibilityHidden(true)
+                    spentTotal
+                        // Scales with Dynamic Type; shrinks rather than wrapping a long amount.
+                        .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
+                        .minimumScaleFactor(0.5)
+                    if showsBudgetHint {
+                        Text("Set budgets in Insights to see what's left to spend each day.")
+                            .font(.caption)
+                            .foregroundStyle(Design.Palette.textSecondary)
+                            .accessibilityIdentifier("todayAllowanceHint")
+                    }
+                }
+            }
+        }
+        .padding(.vertical, Design.Spacing.sm)
+    }
+
+    /// Today's total. Keeps the identifier, label and value it had before the card.
+    private var spentTotal: some View {
+        Text(MoneyFormatting.string(minorUnits: totalSpentMinor))
+            .lineLimit(1)
+            .contentTransition(.numericText())
+            .accessibilityLabel("Spent today")
+            .accessibilityValue(MoneyFormatting.string(minorUnits: totalSpentMinor))
+            .accessibilityIdentifier("todayTotal")
+    }
+
+    private func figures(_ allowance: DailyAllowance) -> some View {
+        let isOver = allowance.overMinor > 0
+        let headline = MoneyFormatting.string(minorUnits: isOver ? allowance.overMinor : max(0, allowance.leftMinor))
+        let title = isOver ? String(localized: "Over today's allowance") : String(localized: "Left to spend today")
+        return VStack(alignment: .leading, spacing: Design.Spacing.xs) {
+            Text(title)
+                .font(.subheadline)
+                // The words carry the meaning; the colour only backs them up.
+                .foregroundStyle(isOver ? Design.Tone.negative.color : Design.Palette.textSecondary)
+                // Read once, as the amount's label.
+                .accessibilityHidden(true)
+            Text(headline)
+                .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .contentTransition(.numericText())
+                .accessibilityLabel(title)
+                .accessibilityValue(headline)
+                .accessibilityIdentifier("todayLeftToSpend")
+            Text(allowanceText(allowance))
+                .font(.caption)
+                .foregroundStyle(Design.Palette.textSecondary)
+                .accessibilityIdentifier("todayAllowance")
+            HStack(spacing: Design.Spacing.xs) {
+                Text("Spent today")
+                    .accessibilityHidden(true)
+                spentTotal
+                    .monospacedDigit()
+            }
+            .font(.subheadline)
+        }
+    }
+
+    private func ring(_ allowance: DailyAllowance) -> some View {
+        let used = String(localized: "\(MoneyFormatting.string(minorUnits: allowance.spentTodayMinor)) of \(MoneyFormatting.string(minorUnits: allowance.allowanceMinor))")
+        return ProgressRing("Today's allowance used", progress: allowance.fraction, tone: tone(allowance), diameter: 76,
+                            valueDescription: Text(used)) {
+            Text(verbatim: ProgressRingMath.percentText(allowance.fraction))
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .accessibilityIdentifier("todayAllowanceRing")
+    }
+
+    private func allowanceText(_ allowance: DailyAllowance) -> String {
+        guard allowance.allowanceMinor > 0 else { return String(localized: "This month's budgets are used up") }
+        return String(localized: "of \(MoneyFormatting.string(minorUnits: allowance.allowanceMinor)) daily allowance")
+    }
+
+    private func tone(_ allowance: DailyAllowance) -> Design.Tone {
+        switch allowance.level {
+        case .onTrack: .accent
+        case .nearLimit: .warning
+        case .over: .negative
+        }
     }
 }
 

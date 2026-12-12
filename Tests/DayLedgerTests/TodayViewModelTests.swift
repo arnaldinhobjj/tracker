@@ -41,6 +41,30 @@ final class TodayViewModelTests: XCTestCase {
         XCTAssertEqual(model.totalSpentMinor, 2_552, "Cached transactions are still shown")
     }
 
+    func testDailyAllowanceNeedsABudget() async {
+        let (model, _) = makeEnvironment(bank: MockBankService(connected: true))
+        await model.refresh()
+        XCTAssertNil(model.dailyAllowance, "No budgets, no allowance")
+        XCTAssertNil(model.budgetSummary)
+    }
+
+    func testDailyAllowanceComesFromTheMonthsBudgets() async throws {
+        let bank = MockBankService(connected: true)
+        let container = PersistenceController.makeContainer(appGroupID: "", inMemory: true)
+        let repository = TransactionRepository(container: container)
+        let sync = TransactionSyncService(bank: bank, repository: repository, defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        // A budget for every category that can have one, so all of the mock day counts.
+        let budgets = Dictionary(uniqueKeysWithValues: BudgetCalculator.budgetableCategories.map { ($0, 100_000) })
+        let model = TodayViewModel(repository: repository, bank: bank, sync: sync, budgets: { budgets })
+        await model.refresh()
+
+        let allowance = try XCTUnwrap(model.dailyAllowance)
+        XCTAssertEqual(allowance.spentTodayMinor, model.totalSpentMinor, "The whole mock day (£25.52) is in budgeted categories")
+        XCTAssertGreaterThan(allowance.allowanceMinor, 0)
+        XCTAssertEqual(allowance.leftMinor, allowance.allowanceMinor - allowance.spentTodayMinor)
+        XCTAssertNotNil(model.budgetSummary)
+    }
+
     func testPendingTransactionsAreReplacedWhenTheySettle() throws {
         let container = PersistenceController.makeContainer(appGroupID: "", inMemory: true)
         let repository = TransactionRepository(container: container)
