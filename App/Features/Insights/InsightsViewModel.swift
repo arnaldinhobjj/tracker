@@ -9,129 +9,139 @@ import SharedModels
 @Observable
 final class InsightsViewModel {
     private(set) var month: DateInterval
-    private(set) var totalMinor = 0
+    /// The numbers shown, for the month the latest finished load was for (worked out off the main
+    /// thread and kept in `InsightsCache`).
+    private(set) var snapshot = InsightsSnapshot.empty
+    /// A month is being worked out in the background (the previous numbers stay until it's done).
+    private(set) var isLoading = false
+    var totalMinor: Int { snapshot.totalMinor }
     /// Last month over the same number of days (the whole month when looking at a past month).
-    private(set) var previousTotalMinor = 0
-    private(set) var byCategory: [CategorySpend] = []
+    var previousTotalMinor: Int { snapshot.previousTotalMinor }
+    var byCategory: [CategorySpend] { snapshot.byCategory }
     /// Each category over the comparison period (the same days of last month, or the whole month
     /// before for a past month).
-    private(set) var previousByCategory: [SpendCategory: Int] = [:]
-    private(set) var daily: [DailySpend] = []
-    private(set) var budgets: [BudgetStatus] = []
-    private(set) var hasTransactions = false
+    var previousByCategory: [SpendCategory: Int] { snapshot.previousByCategory }
+    var daily: [DailySpend] { snapshot.daily }
+    var budgets: [BudgetStatus] { snapshot.budgets }
+    var hasTransactions: Bool { snapshot.hasTransactions }
     /// Subscriptions and other regular payments found in the last ~13 months of history.
-    private(set) var recurring: [RecurringPayment] = []
+    var recurring: [RecurringPayment] { snapshot.recurring }
     /// Regular payments the user hid, so they can be shown again.
-    private(set) var hiddenRecurring: [RecurringPayment] = []
+    var hiddenRecurring: [RecurringPayment] { snapshot.hiddenRecurring }
     /// The six months ending with the one shown, oldest first.
-    private(set) var trend: [MonthlySpend] = []
+    var trend: [MonthlySpend] { snapshot.trend }
     /// Average of those months, leaving out the current month while it's still going.
-    private(set) var trendAverageMinor: Int?
+    var trendAverageMinor: Int? { snapshot.trendAverageMinor }
     /// Days with no spending in the month shown (finished days since DayLedger's first transaction).
-    private(set) var noSpendDays: NoSpendDays?
+    var noSpendDays: NoSpendDays? { snapshot.noSpendDays }
     /// The current month's total if spending carries on at the same pace (nil for past months
     /// and in the first week).
-    private(set) var projectedTotalMinor: Int?
+    var projectedTotalMinor: Int? { snapshot.projectedTotalMinor }
     /// Where the month's money went, by merchant.
-    private(set) var topMerchants: [MerchantSpend] = []
+    var topMerchants: [MerchantSpend] { snapshot.topMerchants }
     /// The month's largest single purchases.
-    private(set) var biggestPurchases: [BankTransaction] = []
+    var biggestPurchases: [BankTransaction] { snapshot.biggestPurchases }
     /// Income against spending in the month shown.
-    private(set) var moneyInAndOut = MoneyInAndOut(inMinor: 0, outMinor: 0)
+    var moneyInAndOut: MoneyInAndOut { snapshot.moneyInAndOut }
     /// Average spend on each day of the week over the last `weekdayWeeks` full weeks (not tied to
     /// the month shown).
-    private(set) var weekdayAverages: [WeekdaySpend] = []
+    var weekdayAverages: [WeekdaySpend] { snapshot.weekdayAverages }
     /// Spending per day in the month shown (so far, for this month).
-    private(set) var averagePerDayMinor: Int?
+    var averagePerDayMinor: Int? { snapshot.averagePerDayMinor }
     /// This month's spending in categories without a budget.
-    private(set) var unbudgetedMinor = 0
+    var unbudgetedMinor: Int { snapshot.unbudgetedMinor }
     /// Spending since the latest pay came in (not tied to the month shown).
-    private(set) var sincePayday: PaydaySpend?
+    var sincePayday: PaydaySpend? { snapshot.sincePayday }
     /// The month's payments under £5.
-    private(set) var smallPurchases = SmallPurchases(count: 0, totalMinor: 0)
+    var smallPurchases: SmallPurchases { snapshot.smallPurchases }
     /// The month's payments at or over the large-payment amount (Settings → Notifications).
-    private(set) var largePurchases = LargePurchases(count: 0, totalMinor: 0)
+    var largePurchases: LargePurchases { snapshot.largePurchases }
     /// Merchants first paid in the month shown (none in the 400 days before it).
-    private(set) var newMerchants: [MerchantSpend] = []
+    var newMerchants: [MerchantSpend] { snapshot.newMerchants }
     /// The month's day with the most spending.
-    private(set) var mostExpensiveDay: DailySpend?
+    var mostExpensiveDay: DailySpend? { snapshot.mostExpensiveDay }
     /// Merchants with the biggest rise against the comparison period.
-    private(set) var merchantRises: [MerchantChange] = []
+    var merchantRises: [MerchantChange] { snapshot.merchantRises }
 
     /// Weekend against weekday spending in the month shown (finished days only).
-    private(set) var weekendSplit: WeekendSplit?
+    var weekendSplit: WeekendSplit? { snapshot.weekendSplit }
     /// The month's refunds.
-    private(set) var refunds = Refunds(count: 0, totalMinor: 0)
+    var refunds: Refunds { snapshot.refunds }
     /// The month's largest refund.
-    private(set) var biggestRefund: BankTransaction?
+    var biggestRefund: BankTransaction? { snapshot.biggestRefund }
     /// The last seven days against the seven before (not tied to the month shown; nil until
     /// DayLedger's history covers both).
-    private(set) var sevenDays: SevenDays?
+    var sevenDays: SevenDays? { snapshot.sevenDays }
     /// The month's average and largest payment, and the comparison period's.
-    private(set) var paymentStats: PaymentStats?
-    private(set) var previousPaymentStats: PaymentStats?
+    var paymentStats: PaymentStats? { snapshot.paymentStats }
+    var previousPaymentStats: PaymentStats? { snapshot.previousPaymentStats }
     /// The same month last year (to the same day, for this month); nil when DayLedger's history
     /// doesn't reach back that far.
-    private(set) var sameMonthLastYearMinor: Int?
+    var sameMonthLastYearMinor: Int? { snapshot.sameMonthLastYearMinor }
     /// The month's payments the bank still shows as pending.
-    private(set) var pendingMinor = 0
+    var pendingMinor: Int { snapshot.pendingMinor }
     /// The month's payments by part of the day (only ones the bank gave a time for).
-    private(set) var timeOfDay: [TimeOfDaySpend] = []
+    var timeOfDay: [TimeOfDaySpend] { snapshot.timeOfDay }
     /// Categories over budget that went over last month too.
-    private(set) var overAgain: [SpendCategory] = []
+    var overAgain: [SpendCategory] { snapshot.overAgain }
     /// The merchant paid most often in the month shown (at least twice).
-    private(set) var mostFrequentMerchant: MerchantSpend?
+    var mostFrequentMerchant: MerchantSpend? { snapshot.mostFrequentMerchant }
     /// Income and purchases over the comparison period.
-    private(set) var previousIncomeMinor = 0
-    private(set) var purchaseCount = 0
-    private(set) var previousPurchaseCount = 0
+    var previousIncomeMinor: Int { snapshot.previousIncomeMinor }
+    var purchaseCount: Int { snapshot.purchaseCount }
+    var previousPurchaseCount: Int { snapshot.previousPurchaseCount }
     /// Different merchants paid in the month, and in the comparison period.
-    private(set) var merchantCount = 0
-    private(set) var previousMerchantCount = 0
+    var merchantCount: Int { snapshot.merchantCount }
+    var previousMerchantCount: Int { snapshot.previousMerchantCount }
     /// Days with spending in the month, of the days DayLedger knows about up to today.
-    private(set) var spendingDays: (days: Int, of: Int)?
+    var spendingDays: (days: Int, of: Int)? { snapshot.spendingDays }
     /// The month's spending at merchants that aren't regular payments (nil without any regular
     /// payments).
-    private(set) var outsideRegularMinor: Int?
+    var outsideRegularMinor: Int? { snapshot.outsideRegularMinor }
     /// The day of the month with the most purchases (three or more, with purchases on more than
     /// one day).
-    private(set) var busiestDay: DayPurchases?
+    var busiestDay: DayPurchases? { snapshot.busiestDay }
     /// The month's cash withdrawals.
-    private(set) var cash = CashWithdrawals(count: 0, totalMinor: 0)
+    var cash: CashWithdrawals { snapshot.cash }
     /// The longest run of no-spend days in the month shown (finished days since the first transaction).
-    private(set) var longestNoSpendRun = 0
+    var longestNoSpendRun: Int { snapshot.longestNoSpendRun }
     /// This month's biggest category without a budget.
-    private(set) var largestUnbudgeted: CategorySpend?
+    var largestUnbudgeted: CategorySpend? { snapshot.largestUnbudgeted }
     /// When pay most likely comes in next, from the gaps between recent paydays (not tied to the
     /// month shown).
-    private(set) var nextPayday: Date?
+    var nextPayday: Date? { snapshot.nextPayday }
 
     /// Yearly payments due in the next 30 days (not hidden), soonest first.
-    private(set) var yearlyRenewalsSoon: [RecurringPayment] = []
+    var yearlyRenewalsSoon: [RecurringPayment] { snapshot.yearlyRenewalsSoon }
 
-    /// A yearly payment due soon was last paid about a year ago and before that about two: the
-    /// usual 400 days of history can't see both.
-    static let yearlyRenewalHistoryDays = 760
-
-    /// Long enough to see four monthly paydays.
-    static let paydayHistoryDays = 130
-
-    static let newMerchantHistoryDays = 400
-
-    static let trendMonths = 6
-    static let weekdayWeeks = 8
+    static let yearlyRenewalHistoryDays = InsightsSnapshot.yearlyRenewalHistoryDays
+    static let paydayHistoryDays = InsightsSnapshot.paydayHistoryDays
+    static let newMerchantHistoryDays = InsightsSnapshot.newMerchantHistoryDays
+    static let trendMonths = InsightsSnapshot.trendMonths
+    static let weekdayWeeks = InsightsSnapshot.weekdayWeeks
 
     private let repository: TransactionRepository
     let settings: AppSettings
     private let calendar: Calendar
     private let now: () -> Date
+    private let cache: InsightsCache
+    private let metrics: MetricsReporter
+    /// Off in unit tests that check the numbers straight after `reload()`.
+    private let computesOffMain: Bool
+    /// Bumped by every `reload()`, so a background result that a newer reload overtook is dropped.
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
 
     init(repository: TransactionRepository, settings: AppSettings,
-         calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+         calendar: Calendar = .current, now: @escaping () -> Date = Date.init,
+         cache: InsightsCache = InsightsCache(), metrics: MetricsReporter = .shared, computesOffMain: Bool = true) {
         self.repository = repository
         self.settings = settings
         self.calendar = calendar
         self.now = now
+        self.cache = cache
+        self.metrics = metrics
+        self.computesOffMain = computesOffMain
         month = SpendingInsights.month(containing: now(), calendar: calendar)
     }
 
@@ -155,132 +165,70 @@ final class InsightsViewModel {
         reload()
     }
 
+    /// Shows the month's numbers: straight from the cache when nothing they depend on has
+    /// changed, otherwise fetched here (the store lives on the main actor) and worked out off the
+    /// main thread. The previous numbers stay on screen until the new ones are ready.
     func reload() {
-        let transactions = repository.transactions(from: month.start, to: month.end)
-        hasTransactions = !transactions.isEmpty
-        totalMinor = SpendingCalculator.netSpendMinor(transactions)
-        byCategory = SpendingInsights.byCategory(transactions)
-        topMerchants = SpendingInsights.topMerchants(transactions)
-        mostFrequentMerchant = SpendingInsights.mostFrequentMerchant(transactions)
-        timeOfDay = SpendingInsights.byTimeOfDay(transactions, calendar: calendar)
-        biggestPurchases = SpendingInsights.biggestPurchases(transactions)
-        moneyInAndOut = SpendingInsights.moneyInAndOut(transactions)
-        daily = SpendingInsights.daily(transactions, in: month, now: now(), calendar: calendar)
-        noSpendDays = repository.earliestTransactionDate().flatMap {
-            SpendingInsights.noSpendDays(daily, since: $0, before: isCurrentMonth ? now() : nil, calendar: calendar)
-        }
-        longestNoSpendRun = repository.earliestTransactionDate().map {
-            SpendingInsights.longestNoSpendRun(daily, since: $0, before: isCurrentMonth ? now() : nil, calendar: calendar)
-        } ?? 0
-        cash = SpendingInsights.cashWithdrawals(transactions)
-        busiestDay = SpendingInsights.busiestDay(transactions, calendar: calendar)
-        spendingDays = repository.earliestTransactionDate().flatMap {
-            SpendingInsights.spendingDays(daily, since: $0, through: isCurrentMonth ? now() : nil, calendar: calendar)
-        }
-
-        let previous = SpendingInsights.previousMonth(before: month, calendar: calendar)
-        let previousTransactions = repository.transactions(from: previous.start, to: previous.end)
-        let comparison: [BankTransaction]
-        if isCurrentMonth {
-            let daysSoFar = (calendar.dateComponents([.day], from: month.start, to: calendar.startOfDay(for: now())).day ?? 0) + 1
-            comparison = SpendingInsights.transactions(previousTransactions, firstDays: daysSoFar, of: previous, calendar: calendar)
-        } else {
-            comparison = previousTransactions
-        }
-        previousTotalMinor = SpendingCalculator.netSpendMinor(comparison)
-        pendingMinor = SpendingInsights.pendingSpendMinor(transactions)
-        let daysShown = isCurrentMonth
-            ? (calendar.dateComponents([.day], from: month.start, to: calendar.startOfDay(for: now())).day ?? 0) + 1 : nil
-        if let lastYearStart = calendar.date(byAdding: .year, value: -1, to: month.start) {
-            let lastYear = SpendingInsights.month(containing: lastYearStart, calendar: calendar)
-            sameMonthLastYearMinor = SpendingInsights.sameMonthLastYearMinor(
-                repository.transactions(from: lastYear.start, to: lastYear.end), month: month, firstDays: daysShown,
-                earliest: repository.earliestTransactionDate(), calendar: calendar)
-        } else {
-            sameMonthLastYearMinor = nil
-        }
-        previousByCategory = Dictionary(SpendingInsights.byCategory(comparison).map { ($0.category, $0.amountMinor) },
-                                        uniquingKeysWith: +)
-        merchantRises = SpendingInsights.merchantRises(current: transactions, previous: comparison)
-        smallPurchases = SpendingInsights.smallPurchases(transactions)
-        largePurchases = SpendingInsights.largePurchases(transactions, atLeast: settings.largePaymentThresholdMinor)
-        mostExpensiveDay = SpendingInsights.mostExpensiveDay(daily)
-        let earliest = repository.earliestTransactionDate()
-        let finishedDays = isCurrentMonth ? daily.filter { $0.day < calendar.startOfDay(for: now()) } : daily
-        weekendSplit = SpendingInsights.weekendSplit(finishedDays, since: earliest, calendar: calendar)
-        refunds = SpendingInsights.refunds(transactions)
-        biggestRefund = SpendingInsights.biggestRefund(transactions)
-        paymentStats = SpendingCalculator.paymentStats(transactions)
-        previousPaymentStats = SpendingCalculator.paymentStats(comparison)
-        previousIncomeMinor = SpendingInsights.moneyInAndOut(comparison).inMinor
-        purchaseCount = SpendingInsights.purchaseCount(transactions)
-        previousPurchaseCount = SpendingInsights.purchaseCount(comparison)
-        merchantCount = SpendingInsights.merchantCount(transactions)
-        previousMerchantCount = SpendingInsights.merchantCount(comparison)
-        if let historyStart = calendar.date(byAdding: .day, value: -Self.newMerchantHistoryDays, to: month.start) {
-            newMerchants = SpendingInsights.newMerchants(transactions, earlier: repository.transactions(from: historyStart, to: month.start),
-                                                         hasEarlierHistory: earliest.map { $0 < month.start } ?? false)
-        } else {
-            newMerchants = []
-        }
+        generation += 1
+        let generation = generation
         let current = now()
-        if let paydayStart = calendar.date(byAdding: .day, value: -SpendingInsights.paydayLookbackDays, to: calendar.startOfDay(for: current)) {
-            sincePayday = SpendingInsights.sincePayday(repository.transactions(from: paydayStart, to: current.addingTimeInterval(1)),
-                                                       now: current, calendar: calendar)
-        } else {
-            sincePayday = nil
-        }
-        if let fortnightStart = calendar.date(byAdding: .day, value: -13, to: calendar.startOfDay(for: current)) {
-            sevenDays = SpendingInsights.sevenDays(repository.transactions(from: fortnightStart, to: current.addingTimeInterval(1)),
-                                                   now: current, firstDay: earliest, calendar: calendar)
-        } else {
-            sevenDays = nil
-        }
-        if let historyStart = calendar.date(byAdding: .day, value: -Self.paydayHistoryDays, to: calendar.startOfDay(for: current)) {
-            nextPayday = SpendingInsights.nextPayday(repository.transactions(from: historyStart, to: current.addingTimeInterval(1)),
-                                                     now: current, calendar: calendar)
-        } else {
-            nextPayday = nil
+        let key = cacheKey(now: current)
+        if let cached = cache.snapshot(for: key) {
+            loadTask = nil
+            snapshot = cached
+            isLoading = false
+            metrics.insightsCacheHit()
+            return
         }
 
-        projectedTotalMinor = isCurrentMonth
-            ? SpendingInsights.projectedMonthEndMinor(spentMinor: totalMinor, month: month, now: now()) : nil
-
-        budgets = BudgetCalculator.statuses(budgets: settings.categoryBudgets, spending: byCategory)
-        unbudgetedMinor = BudgetCalculator.unbudgetedSpendMinor(budgets: settings.categoryBudgets, spending: byCategory)
-        largestUnbudgeted = BudgetCalculator.largestUnbudgeted(budgets: settings.categoryBudgets, spending: byCategory)
-        overAgain = BudgetCalculator.overAgain(budgets, lastMonth: SpendingInsights.byCategory(previousTransactions))
-        averagePerDayMinor = hasTransactions
-            ? SpendingInsights.averagePerDayMinor(totalMinor: totalMinor, month: month, now: now(), calendar: calendar) : nil
-
-        var firstTrendMonth = month
-        for _ in 1..<Self.trendMonths { firstTrendMonth = SpendingInsights.previousMonth(before: firstTrendMonth, calendar: calendar) }
-        trend = SpendingInsights.monthly(repository.transactions(from: firstTrendMonth.start, to: month.end),
-                                         count: Self.trendMonths, endingWith: month, calendar: calendar)
-        trendAverageMinor = SpendingInsights.averageMinor(trend, excluding: isCurrentMonth ? month.start : nil)
-
-        if let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now()),
-           let weeksStart = calendar.date(byAdding: .day, value: -7 * Self.weekdayWeeks, to: thisWeek.start) {
-            weekdayAverages = SpendingInsights.weekdayAverages(repository.transactions(from: weeksStart, to: thisWeek.start),
-                                                               weeks: Self.weekdayWeeks, before: thisWeek.start,
-                                                               since: repository.earliestTransactionDate(), calendar: calendar)
-        } else {
-            weekdayAverages = []
+        let signpost = metrics.beginInsightsLoad()
+        let ranges = InsightsRanges(month: month, now: current, calendar: calendar)
+        let window = ranges.window
+        let input = InsightsInput(
+            ranges: ranges, now: current, calendar: calendar,
+            transactions: repository.transactions(from: window.start, to: window.end),
+            earliest: repository.earliestTransactionDate(),
+            budgets: settings.categoryBudgets,
+            hiddenRegularPayments: settings.hiddenRegularPayments,
+            largePaymentThresholdMinor: settings.largePaymentThresholdMinor
+        )
+        guard computesOffMain else {
+            finish(InsightsSnapshot(computing: input), key: key, generation: generation, signpost: signpost)
+            return
         }
+        isLoading = true
+        loadTask = Task { [weak self] in
+            let snapshot = await Task.detached(priority: .userInitiated) { InsightsSnapshot(computing: input) }.value
+            self?.finish(snapshot, key: key, generation: generation, signpost: signpost)
+        }
+    }
 
-        // Long enough to see a yearly payment twice.
-        let historyStart = calendar.date(byAdding: .day, value: -400, to: now()) ?? now()
-        let found = RecurringPaymentDetector.detect(in: repository.transactions(from: historyStart, to: now().addingTimeInterval(86_400)),
-                                                    now: now(), calendar: calendar)
-        recurring = found.filter { !settings.hiddenRegularPayments.contains($0.id) }
-        hiddenRecurring = found.filter { settings.hiddenRegularPayments.contains($0.id) }
-        outsideRegularMinor = recurring.isEmpty ? nil : SpendingInsights.outsideRegularMinor(transactions, regular: recurring)
+    /// Waits for a background load started by `reload()` (returns at once when there's none).
+    func waitForReload() async {
+        await loadTask?.value
+    }
 
-        let renewalStart = calendar.date(byAdding: .day, value: -Self.yearlyRenewalHistoryDays, to: now()) ?? now()
-        let yearly = RecurringPaymentDetector.detect(in: repository.transactions(from: renewalStart, to: now().addingTimeInterval(86_400)),
-                                                     now: now(), calendar: calendar)
-            .filter { !settings.hiddenRegularPayments.contains($0.id) }
-        yearlyRenewalsSoon = RecurringPaymentDetector.yearlyRenewals(yearly, now: now(), calendar: calendar)
+    private func finish(_ result: InsightsSnapshot, key: InsightsCacheKey, generation: Int, signpost: MetricsReporter.Signpost) {
+        metrics.endInsightsLoad(signpost)
+        cache.store(result, for: key)
+        // A newer reload is on its way (another month, or changed data): it shows its own result.
+        guard generation == self.generation else { return }
+        snapshot = result
+        isLoading = false
+        loadTask = nil
+    }
+
+    /// What the numbers for the month shown depend on right now. Cheap: a count and one row.
+    private func cacheKey(now current: Date) -> InsightsCacheKey {
+        InsightsCacheKey(
+            month: month,
+            data: TransactionDataVersion(count: repository.countOlder(than: .distantFuture), latestUpdate: repository.latestUpdate()),
+            now: current, calendar: calendar,
+            budgets: settings.categoryBudgets,
+            hiddenRegularPayments: settings.hiddenRegularPayments,
+            largePaymentThresholdMinor: settings.largePaymentThresholdMinor,
+            customCategoryIDs: CustomCategories.all.map(\.id)
+        )
     }
 
     /// How much more (positive) or less a category is than over the comparison period. Nil when

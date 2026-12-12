@@ -11,8 +11,8 @@ select is(
   (select array_agg(column_name::text order by column_name)
      from information_schema.columns
     where table_schema = 'public' and table_name = 'usage_events'),
-  array['app_version', 'day', 'install_id', 'step'],
-  'usage_events holds an install number, a step, a day and the app version, and nothing else'
+  array['app_version', 'day', 'install_id', 'step', 'variant'],
+  'usage_events holds an install number, a step, a day, the app version and the paywall variant, and nothing else'
 );
 
 select is(

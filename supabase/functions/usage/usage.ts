@@ -1,7 +1,8 @@
 // Opt-in anonymous usage counts: the whole of what the `usage` function accepts and stores.
 // A request is refused unless it is exactly an install number with either a list of the five
 // known steps and the day each was reached plus the app version, or a request to forget that
-// install number. Unknown fields are refused rather than ignored, so the app can never start
+// install number. "paywall_shown" and "trial_started" may also carry the paywall variant the
+// install saw ("a" or "b"), so the two paywalls can be compared; no other step can. Unknown fields are refused rather than ignored, so the app can never start
 // sending more than this by accident.
 
 import { HttpError } from "../_shared/http.ts";
@@ -16,12 +17,21 @@ export const USAGE_STEPS = [
 
 export type UsageStep = typeof USAGE_STEPS[number];
 
+export const PAYWALL_VARIANTS = ["a", "b"] as const;
+
+export type PaywallVariant = typeof PAYWALL_VARIANTS[number];
+
+/** The only steps that can carry a paywall variant. */
+export const VARIANT_STEPS: readonly UsageStep[] = ["paywall_shown", "trial_started"];
+
 export interface UsageRow {
   install_id: string;
   step: UsageStep;
   /** UTC calendar day, yyyy-mm-dd. */
   day: string;
   app_version: string;
+  /** The paywall variant, only on the steps in VARIANT_STEPS and only when the app sent one. */
+  variant?: PaywallVariant;
 }
 
 export interface UsageStore {
@@ -89,8 +99,8 @@ export function parseUsageRequest(body: Record<string, unknown>, now: Date): Usa
       throw invalid("Each event must be an object.");
     }
     const item = event as Record<string, unknown>;
-    if (!onlyKeys(item, ["step", "day"])) {
-      throw invalid("An event carries only step and day.");
+    if (!onlyKeys(item, ["step", "day", "variant"])) {
+      throw invalid("An event carries only step, day and variant.");
     }
     const step = item.step;
     if (typeof step !== "string" || !(USAGE_STEPS as readonly string[]).includes(step)) {
@@ -104,7 +114,25 @@ export function parseUsageRequest(body: Record<string, unknown>, now: Date): Usa
     if (typeof day !== "string" || !isRealDay(day) || day < EARLIEST_DAY || day > latestDay) {
       throw invalid("day must be a calendar day (yyyy-mm-dd) that isn't in the future.");
     }
-    return { install_id: installId, step: step as UsageStep, day, app_version: appVersion };
+    const row: UsageRow = {
+      install_id: installId,
+      step: step as UsageStep,
+      day,
+      app_version: appVersion,
+    };
+    if ("variant" in item) {
+      const variant = item.variant;
+      if (!VARIANT_STEPS.includes(row.step)) {
+        throw invalid("Only paywall_shown and trial_started carry a variant.");
+      }
+      if (
+        typeof variant !== "string" || !(PAYWALL_VARIANTS as readonly string[]).includes(variant)
+      ) {
+        throw invalid("variant must be a or b.");
+      }
+      row.variant = variant as PaywallVariant;
+    }
+    return row;
   });
   return { kind: "events", rows };
 }
