@@ -152,12 +152,17 @@ final class CustomCategorySyncTests: XCTestCase {
         XCTAssertEqual(CustomCategories.decode(defaults.data(forKey: CustomCategories.storageKey)), [pets()], "Stored for the next launch")
     }
 
-    func testTheWidgetLoadsTheListOnlyOnce() {
+    func testTheWidgetSeesTheAppsLatestList() {
         CustomCategories.replace(with: [pets()])
         let other = UserDefaults(suiteName: "\(suiteName!).other")!
+        defer { other.removePersistentDomain(forName: "\(suiteName!).other") }
         CustomCategories.loadIfNeeded(from: other)
-        XCTAssertEqual(CustomCategories.all, [pets()], "Already loaded: kept")
-        other.removePersistentDomain(forName: "\(suiteName!).other")
+        XCTAssertEqual(CustomCategories.all, [pets()], "Already loaded: still read from where it was loaded")
+
+        // The app (another process) renamed it in the shared defaults.
+        defaults.set(CustomCategories.encode([pets("Dog")]), forKey: CustomCategories.storageKey)
+        CustomCategories.loadIfNeeded(from: other)
+        XCTAssertEqual(CustomCategories.all.map(\.name), ["Dog"], "Read again on the next request")
     }
 }
 
