@@ -37,6 +37,9 @@ struct TodayView: View {
                         .accessibilityIdentifier("todayBudgets")
                         .accessibilityHint("Opens Insights")
                     }
+                    if let streak = model.streak {
+                        StreakCard(milestones: streak)
+                    }
                 }
 
                 if let error = model.error {
