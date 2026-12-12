@@ -27,8 +27,14 @@ public struct CustomCategory: Codable, Hashable, Identifiable, Sendable {
 /// starts (`load(from:)`), before anything reads a stored category, so `SpendCategory(rawValue:)`
 /// knows them. Deleting a category takes it off the list, and every payment, budget and rule that
 /// used it then reads as Other (see `SpendCategory`).
+///
+/// The app keeps its defaults in the App Group, so the widget and Siri read the same list
+/// (`loadIfNeeded(from:)`). Every change made here is also noted for cloud sync
+/// (`CustomCategorySyncState`), which sends it to the user's other devices.
 public enum CustomCategories {
     public static let storageKey = "categories.custom"
+    /// Posted (on the thread that made the change) whenever the list in use changes.
+    public static let didChangeNotification = Notification.Name("CustomCategories.didChange")
     public static let rawValuePrefix = "custom-"
     /// Names longer than this are cut (a chip on the transaction page has room for about this).
     public static let maximumNameLength = 24
@@ -84,6 +90,18 @@ public enum CustomCategories {
         }
     }
 
+    /// True once `load(from:)` has run in this process.
+    public static var isLoaded: Bool {
+        store.lock.withLock { store.defaults != nil }
+    }
+
+    /// Loads the list unless this process already did: for the widget and for Siri, which may run
+    /// before (or without) the app's own start-up.
+    public static func loadIfNeeded(from defaults: UserDefaults?) {
+        guard let defaults, !isLoaded else { return }
+        load(from: defaults)
+    }
+
     /// Reads the list again from where `load(from:)` read it (after "Delete all data" emptied
     /// the defaults, say) and returns it.
     @discardableResult
@@ -94,13 +112,47 @@ public enum CustomCategories {
         return categories
     }
 
-    /// Uses `categories` from now on, and stores them where `load(from:)` read them.
-    public static func replace(with categories: [CustomCategory]) {
-        let defaults = store.lock.withLock {
+    /// Uses `categories` from now on, and stores them where `load(from:)` read them. The changes
+    /// are noted for cloud sync: added, renamed and recoloured categories are sent to the account,
+    /// and deleted ones are deleted there too.
+    public static func replace(with categories: [CustomCategory], at date: Date = Date()) {
+        store.lock.withLock {
+            let old = store.categories
             store.categories = categories
-            return store.defaults
+            if let defaults = store.defaults {
+                defaults.set(encode(categories), forKey: storageKey)
+                CustomCategorySyncState.read(from: defaults).recording(from: old, to: categories, at: date).write(to: defaults)
+            }
         }
-        defaults?.set(encode(categories), forKey: storageKey)
+        NotificationCenter.default.post(name: didChangeNotification, object: nil)
+    }
+
+    /// What cloud sync knows about the list on this device (empty before `load(from:)`).
+    public static var syncState: CustomCategorySyncState {
+        store.lock.withLock { store.defaults.map(CustomCategorySyncState.read(from:)) ?? CustomCategorySyncState() }
+    }
+
+    /// Changes only the sync bookkeeping (after an upload, say).
+    public static func updateSyncState(_ change: (inout CustomCategorySyncState) -> Void) {
+        store.lock.withLock {
+            guard let defaults = store.defaults else { return }
+            var state = CustomCategorySyncState.read(from: defaults)
+            change(&state)
+            state.write(to: defaults)
+        }
+    }
+
+    /// Uses a list that came from the user's account, with its bookkeeping. Unlike `replace(with:)`,
+    /// nothing is noted to be sent back.
+    public static func applyFromSync(_ categories: [CustomCategory], state: CustomCategorySyncState) {
+        store.lock.withLock {
+            store.categories = categories
+            if let defaults = store.defaults {
+                defaults.set(encode(categories), forKey: storageKey)
+                state.write(to: defaults)
+            }
+        }
+        NotificationCenter.default.post(name: didChangeNotification, object: nil)
     }
 
     /// Stored as JSON. Entries that can't be read are dropped, so one bad entry doesn't lose the rest.
