@@ -21,6 +21,7 @@ struct RootView: View {
     /// Shared state, because the launch and becoming active can both be settling at once.
     @State private var requestedReviewThisLaunch = false
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.requestReview) private var requestReview
 
@@ -70,34 +71,18 @@ struct RootView: View {
         }
     }
 
+    /// The tab bar on compact width (every iPhone, iPad Slide Over and narrow Split View); a
+    /// sidebar beside the chosen section on regular width (iPad). One container, so the launch
+    /// and change handlers below run once, not again when the layout switches.
     private var tabs: some View {
-        TabView(selection: $selectedTab) {
-            TodayView(model: today, repository: environment.transactionRepository, connectBank: connectBank) {
-                insights.reload()
-                recap.reload()
-                // Categories affect the widget, which visits a payment is matched to, and the account.
-                Task { await environment.coordinator.request([.widget, .calendar, .cloud]) }
+        ZStack {
+            if usesSidebar {
+                SidebarView(selection: $selectedTab) { tab in
+                    screen(for: tab)
+                }
+            } else {
+                tabBar
             }
-                .tabItem { Label("Today", systemImage: "sterlingsign.circle") }
-                .tag(Tab.today)
-
-            InsightsView(model: insights, assistant: spendingAssistant, environment: environment)
-                // The way back to last month's recap once its banner has gone.
-                .safeAreaInset(edge: .bottom, spacing: 0) { MonthlyRecapEntry(model: recap) }
-                .tabItem { Label("Insights", systemImage: "chart.bar.xaxis") }
-                .tag(Tab.insights)
-
-            PlacesView(environment: environment)
-                .tabItem { Label("Places", systemImage: "mappin.and.ellipse") }
-                .tag(Tab.places)
-
-            AssistantView(environment: environment, model: assistant)
-                .tabItem { Label("Suggest", systemImage: "sparkles") }
-                .tag(Tab.suggestions)
-
-            SettingsView(environment: environment, bankModel: bankModel, assistant: assistant, onDataErased: dataErased)
-                .tabItem { Label("Settings", systemImage: "gearshape") }
-                .tag(Tab.settings)
         }
         .onAppear {
             spendingAssistant.onTransactionsChanged = { [today, insights, recap, environment] in
@@ -143,6 +128,59 @@ struct RootView: View {
         }
         .alert(item: $bankModel.error) { error in
             Alert(title: Text(error.title), message: Text(error.message))
+        }
+    }
+
+    private var usesSidebar: Bool {
+        horizontalSizeClass == .regular
+            || (environment.isUITesting && ProcessInfo.processInfo.arguments.contains(SidebarLayout.uiTestArgument))
+    }
+
+    private var tabBar: some View {
+        TabView(selection: $selectedTab) {
+            screen(for: .today)
+                .tabItem { Label("Today", systemImage: "sterlingsign.circle") }
+                .tag(Tab.today)
+
+            screen(for: .insights)
+                .tabItem { Label("Insights", systemImage: "chart.bar.xaxis") }
+                .tag(Tab.insights)
+
+            screen(for: .places)
+                .tabItem { Label("Places", systemImage: "mappin.and.ellipse") }
+                .tag(Tab.places)
+
+            screen(for: .suggestions)
+                .tabItem { Label("Suggest", systemImage: "sparkles") }
+                .tag(Tab.suggestions)
+
+            screen(for: .settings)
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(Tab.settings)
+        }
+    }
+
+    /// One section's screen, the same in the tab bar and the sidebar layout.
+    @ViewBuilder
+    private func screen(for tab: Tab) -> some View {
+        switch tab {
+        case .today:
+            TodayView(model: today, repository: environment.transactionRepository, connectBank: connectBank) {
+                insights.reload()
+                recap.reload()
+                // Categories affect the widget, which visits a payment is matched to, and the account.
+                Task { await environment.coordinator.request([.widget, .calendar, .cloud]) }
+            }
+        case .insights:
+            InsightsView(model: insights, assistant: spendingAssistant, environment: environment)
+                // The way back to last month's recap once its banner has gone.
+                .safeAreaInset(edge: .bottom, spacing: 0) { MonthlyRecapEntry(model: recap) }
+        case .places:
+            PlacesView(environment: environment)
+        case .suggestions:
+            AssistantView(environment: environment, model: assistant)
+        case .settings:
+            SettingsView(environment: environment, bankModel: bankModel, assistant: assistant, onDataErased: dataErased)
         }
     }
 
