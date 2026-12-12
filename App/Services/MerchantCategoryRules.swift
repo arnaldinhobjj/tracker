@@ -22,6 +22,9 @@ struct MerchantCategoryRule: Codable, Hashable, Identifiable, Sendable {
 @Observable
 final class MerchantCategoryRules {
     private let settings: AppSettings
+    /// The payments, so deleting one of the user's own categories can move its payments to Other.
+    /// Set when the app starts (`AppEnvironment`).
+    @ObservationIgnored weak var repository: TransactionRepository?
 
     init(settings: AppSettings) {
         self.settings = settings
@@ -51,5 +54,29 @@ final class MerchantCategoryRules {
 
     func remove(_ rule: MerchantCategoryRule) {
         settings.merchantCategoryRules.removeAll { $0.id == rule.id }
+    }
+
+    /// How many merchants are always put in `category`.
+    func count(for category: SpendCategory) -> Int {
+        settings.merchantCategoryRules.filter { $0.category == category }.count
+    }
+
+    /// Removes the rules that put merchants in `category`: called before one of the user's own
+    /// categories is deleted, so new payments from those merchants get an automatic category
+    /// rather than Other.
+    func removeRules(for category: SpendCategory) {
+        settings.merchantCategoryRules.removeAll { $0.category == category }
+    }
+
+    /// Deletes one of the user's own categories: its payments are stored as Other (the user's
+    /// choice, so a bank refresh keeps them there, and synced like any edit), its rules are
+    /// removed, and it leaves the list (so its budget reads as gone).
+    func deleteCustomCategory(_ custom: CustomCategory) {
+        if let repository {
+            let ids = repository.history(category: custom.category, limit: 1_000_000).map(\.id)
+            try? repository.setUserCategory(.other, forTransactionIDs: ids)
+        }
+        removeRules(for: custom.category)
+        CustomCategories.replace(with: CustomCategories.deleting(custom.id, from: CustomCategories.all))
     }
 }

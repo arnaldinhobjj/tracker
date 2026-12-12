@@ -231,7 +231,7 @@ struct TransactionDetailView: View {
         } header: {
             Text("Category")
         } footer: {
-            Text("Tap a category to change it. Your choice is kept when your bank updates the transaction, and syncs to your other devices if you use cloud sync. Rules for new transactions are in Settings → Category rules.")
+            Text("Tap a category to change it. Your choice is kept when your bank updates the transaction, and syncs to your other devices if you use cloud sync. Rules for new transactions, and your own categories, are in Settings → Categories.")
         }
     }
 
@@ -331,8 +331,8 @@ struct TransactionDetailView: View {
     }
 }
 
-/// One category in the transaction page's grid. The current one is outlined and ticked, so it
-/// doesn't stand out by colour alone.
+/// One category in the transaction page's grid (built-in and the user's own). The current one is
+/// outlined and ticked, so it doesn't stand out by colour alone.
 private struct CategoryChip: View {
     let category: SpendCategory
     let isSelected: Bool
@@ -344,6 +344,8 @@ private struct CategoryChip: View {
             VStack(spacing: Design.Spacing.xs) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : category.symbolName)
                     .font(.body.weight(.medium))
+                    // The user's own categories show their colour (the name says which it is).
+                    .foregroundStyle(isSelected ? Design.Palette.accent : category.tint(or: Design.Palette.textPrimary))
                 Text(verbatim: category.displayName)
                     .font(.caption2.weight(isSelected ? .semibold : .regular))
                     .lineLimit(1)

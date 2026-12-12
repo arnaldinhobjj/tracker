@@ -145,8 +145,9 @@ public struct CategorySuggestion: Equatable, Sendable, Identifiable {
 public enum SpendingAnswerParser {
     public static let maxAnswerLength = 1_500
     public static let maxBudgetGBP = 100_000
-    /// Categories the AI may put an unsorted merchant in.
-    public static let sortableCategories: [SpendCategory] = BudgetCalculator.budgetableCategories.filter { $0 != .other }
+    /// Categories the AI may put an unsorted merchant in: the built-in ones only, so names the
+    /// user typed for their own categories aren't sent to the AI.
+    public static let sortableCategories: [SpendCategory] = SpendCategory.builtIn.filter { $0 != .transfer && $0 != .income && $0 != .other }
 
     private static func decode<T: Decodable>(_ type: T.Type, from text: String) throws -> T {
         guard let data = ProposalParser.extractJSON(from: text).data(using: .utf8),

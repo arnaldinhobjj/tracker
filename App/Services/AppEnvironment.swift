@@ -81,6 +81,7 @@ final class AppEnvironment {
         self.isUITesting = isUITesting
         transactionRepository = TransactionRepository(container: modelContainer)
         transactionSync = TransactionSyncService(bank: bankService, repository: transactionRepository, defaults: defaults)
+        CustomCategories.load(from: defaults) // Before anything reads a stored category.
         let settings = AppSettings(defaults: defaults)
         self.settings = settings
         widgetPublisher = WidgetPublisher(
@@ -92,6 +93,7 @@ final class AppEnvironment {
             hiddenRegularPayments: { settings.hiddenRegularPayments }
         )
         transactionRepository.rules = MerchantCategoryRules(settings: settings)
+        transactionRepository.rules?.repository = transactionRepository // Deleting a category moves its payments.
         // Once, after updating to the version with Subscriptions, Car and Home.
         if !defaults.bool(forKey: Self.newerCategoriesKey) {
             do {

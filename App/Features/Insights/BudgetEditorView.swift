@@ -1,7 +1,8 @@
 import SharedModels
 import SwiftUI
 
-/// Monthly limits per category. An empty field means no budget for that category.
+/// Monthly limits per category, the user's own categories included (`budgetableCategories`).
+/// An empty field means no budget for that category.
 struct BudgetEditorView: View {
     let model: InsightsViewModel
     /// DayLedger AI, to suggest budgets (only offered when it's available).
@@ -97,7 +98,9 @@ struct BudgetEditorView: View {
             .onAppear {
                 guard !hasLoaded else { return }
                 hasLoaded = true
-                for (category, amount) in model.settings.categoryBudgets {
+                // A budget for one of the user's categories that has since been deleted is left out.
+                let budgetable = Set(BudgetCalculator.budgetableCategories)
+                for (category, amount) in model.settings.categoryBudgets where budgetable.contains(category) {
                     texts[category] = Self.text(for: amount)
                 }
                 averages = model.averageBudgets()
@@ -132,6 +135,7 @@ struct BudgetEditorView: View {
                 }
             } icon: {
                 Image(systemName: category.symbolName)
+                    .foregroundStyle(category.tint(or: Design.Palette.accent))
             }
         }
     }

@@ -1,12 +1,25 @@
 import SharedModels
 import SwiftUI
 
-/// Settings → Category rules: the merchants DayLedger always puts in a category.
+/// Settings → Categories: your own categories, and the merchants DayLedger always puts in a category.
 struct CategoryRulesSection: View {
     let rules: MerchantCategoryRules
+    /// Read again whenever Settings shows, as the list isn't observed.
+    @State private var customCount = CustomCategories.all.count
 
     var body: some View {
         Section {
+            NavigationLink {
+                CategoriesEditorView(rules: rules)
+            } label: {
+                LabeledContent {
+                    Text(customCount, format: .number)
+                } label: {
+                    Label("Your categories", systemImage: "tag")
+                }
+            }
+            .accessibilityIdentifier("yourCategories")
+            .onAppear { customCount = CustomCategories.all.count }
             NavigationLink {
                 CategoryRulesView(rules: rules)
             } label: {
@@ -20,7 +33,7 @@ struct CategoryRulesSection: View {
         } header: {
             Text("Categories")
         } footer: {
-            Text("When you change the category of all of a merchant's transactions, new ones from that merchant get it too.")
+            Text("Make your own categories with an icon and colour. When you change the category of all of a merchant's transactions, new ones from that merchant get it too.")
         }
     }
 }
@@ -40,8 +53,13 @@ struct CategoryRulesView: View {
                 Section {
                     ForEach(rules.all) { rule in
                         LabeledContent {
-                            Label(rule.category.displayName, systemImage: rule.category.symbolName)
-                                .foregroundStyle(.secondary)
+                            Label {
+                                Text(verbatim: rule.category.displayName)
+                                    .foregroundStyle(.secondary)
+                            } icon: {
+                                Image(systemName: rule.category.symbolName)
+                                    .foregroundStyle(rule.category.tint(or: .secondary))
+                            }
                         } label: {
                             Text(rule.merchant)
                         }
