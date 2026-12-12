@@ -261,6 +261,18 @@ final class SpendingHistoryModel {
         return names.indices.contains(weekday - 1) ? names[weekday - 1] : ""
     }
 
+    /// The month-by-month chart, read by VoiceOver's Audio Graph, with the monthly average.
+    var audioGraph: ChartAudioGraph {
+        ChartAudioGraph(
+            title: String(localized: "Spending on \(title) by month"),
+            categoryTitle: String(localized: "Month"),
+            valueTitle: String(localized: "Spent"),
+            points: months.map { .init(label: $0.start.formatted(.dateTime.month(.wide).year()), amountMinor: $0.amountMinor) },
+            note: monthlyAverageMinor.map {
+                String(localized: "Monthly average: \(MoneyFormatting.string(minorUnits: $0)).")
+            })
+    }
+
     var title: String {
         switch scope {
         case .merchant(let merchant): merchant
@@ -469,14 +481,18 @@ struct SpendingHistoryView: View {
                     Chart(model.months) { month in
                         BarMark(x: .value("Month", month.start, unit: .month),
                                 y: .value("Spent", Double(month.amountMinor) / 100))
+                            .accessibilityLabel(Text(month.start.formatted(.dateTime.month(.wide).year())))
+                            .accessibilityValue(Text(MoneyFormatting.string(minorUnits: month.amountMinor)))
                     }
                     .chartXAxis {
                         AxisMarks(values: .stride(by: .month, count: 3)) { _ in
                             AxisValueLabel(format: .dateTime.month(.abbreviated))
                         }
                     }
-                    .frame(height: 160)
+                    .chartHeight(160)
                     .accessibilityLabel("Spending on \(model.title) by month")
+                    .accessibilityChartDescriptor(model.audioGraph)
+                    .accessibilityIdentifier("historyMonthsChart")
                 }
             }
 

@@ -45,11 +45,11 @@ enum CloudMerge {
     }
 }
 
-/// Keeps this device's transactions, visits, savings goals and settings in step with the user's account
+/// Keeps this device's transactions, visits, savings goals, custom categories and settings in step with the user's account
 /// (docs/backend-contract.md, "Sync"): pull changes since a per-table cursor, then push local
 /// changes. Reading needs a signed-in account; pushing needs an active subscription.
 ///
-/// Transactions, visits and savings goals are end-to-end encrypted with the account's sync key
+/// Transactions, visits, savings goals and custom categories are end-to-end encrypted with the account's sync key
 /// (iCloud Keychain; see `SyncKeyManager`): the server only ever stores ciphertext. Visits are only
 /// uploaded when the user turns on visit sync. Settings are plain preferences and stay readable.
 @MainActor
@@ -110,6 +110,7 @@ final class CloudSyncService {
     static let transactionsTable = TransactionSyncRow.table
     static let visitsTable = VisitSyncRow.table
     static let goalsTable = GoalSyncRow.table
+    static let categoriesTable = CustomCategorySyncRow.table
     static let settingsTable = "user_settings"
     /// Where earlier versions kept pending deletions (now in SwiftData): Sprint 1 …
     private static let legacyTombstonesV2Key = "cloud.pendingDeletes.v2"
@@ -196,6 +197,17 @@ final class CloudSyncService {
             encryptionStatus = .ready
             adopt(key, userID: userID)
 
+            // The user's own categories before transactions: a payment pulled in a category this
+            // device doesn't know yet would be stored as Other. A backend without the categories
+            // table (migration not deployed) fails only this step; the rest still syncs and the
+            // error is reported at the end.
+            var categoriesError: Error?
+            do {
+                changed = try await syncCategories(userID: userID, rest: rest, key: key, canWrite: canWrite, now: now) || changed
+            } catch let error where !(error is CancellationError) && !Self.isSessionExpired(error) {
+                categoriesError = error
+            }
+
             // Pull before pushing, so a newer edit from another device isn't overwritten by this one.
             changed = try await pullTransactions(userID: userID, rest: rest, key: key, now: now) || changed
             changed = try await pullVisits(userID: userID, rest: rest, key: key, now: now) || changed
@@ -220,6 +232,7 @@ final class CloudSyncService {
             if canWrite {
                 try await pushGoals(userID: userID, rest: rest, key: key)
             }
+            if let categoriesError { throw categoriesError }
             lastSync = now
             error = nil
         } catch is CancellationError {
@@ -242,6 +255,7 @@ final class CloudSyncService {
             transactions.resetCloudSyncState()
             visits.resetCloudSyncState()
             goals.resetCloudSyncState()
+            CustomCategories.updateSyncState { $0.resetSync() }
             defaults.removeObject(forKey: settingsPushedKey(userID))
         }
         defaults.set(id, forKey: Self.lastUserKey)
@@ -263,6 +277,7 @@ final class CloudSyncService {
             transactions.resetCloudSyncState()
             visits.resetCloudSyncState()
             goals.resetCloudSyncState()
+            CustomCategories.updateSyncState { $0.resetSync() }
         }
         // Recorded now, not after the sync succeeds: an interrupted re-read then resumes from its
         // saved cursor instead of starting from the beginning again.
@@ -270,7 +285,7 @@ final class CloudSyncService {
     }
 
     /// "Start over": for when the key can't be recovered (iCloud Keychain lost or off). Deletes
-    /// the account's encrypted transactions, visits and goals and its key registration, then uploads
+    /// the account's encrypted transactions, visits, goals and categories and its key registration, then uploads
     /// this device's data with a new key. Data only on other devices stays there and is uploaded
     /// again from those devices once they have the new key.
     func startEncryptionOver() async throws {
@@ -279,10 +294,16 @@ final class CloudSyncService {
         try await rest.deleteAll(from: Self.transactionsTable, userID: userID)
         try await rest.deleteAll(from: Self.visitsTable, userID: userID)
         try await rest.deleteAll(from: Self.goalsTable, userID: userID)
+        try await rest.deleteAll(from: Self.categoriesTable, userID: userID)
         try await rest.deleteSyncKey(userID: userID)
         transactions.resetCloudSyncState()
         visits.resetCloudSyncState()
         goals.resetCloudSyncState()
+        // Nothing of the account's categories is left to delete; this device's are sent again.
+        CustomCategories.updateSyncState {
+            $0.resetSync()
+            $0.deletions = [:]
+        }
         clearCursors(userID)
         defaults.removeObject(forKey: keyIDKey(userID))
         clearTombstones(Set(pendingTombstones().map(\.transaction.id)))
@@ -602,6 +623,82 @@ final class CloudSyncService {
         }
     }
 
+    // MARK: Custom categories
+
+    private static func isSessionExpired(_ error: Error) -> Bool {
+        (error as? AuthError) == .sessionExpired
+    }
+
+    /// Pulls the account's categories, then sends this device's deletions and changes. The list
+    /// lives in the app's defaults (`CustomCategories`); its sync notes are kept beside it.
+    private func syncCategories(userID: UUID, rest: SupabaseRESTClient, key: SyncKey, canWrite: Bool, now: Date) async throws -> Bool {
+        // The stored list: after "Delete all data" or another account's wipe, the one still in
+        // memory may be the previous person's, which must never reach this account.
+        CustomCategories.reloaded()
+        let changed = try await pullCategories(userID: userID, rest: rest, key: key, now: now)
+        try await pushCategoryDeletions(userID: userID, rest: rest, key: key, softDelete: canWrite)
+        if canWrite {
+            try await pushCategories(userID: userID, rest: rest, key: key)
+        }
+        return changed
+    }
+
+    private func pullCategories(userID: UUID, rest: SupabaseRESTClient, key: SyncKey, now: Date) async throws -> Bool {
+        var changed = false
+        var position = cursor(Self.categoriesTable, userID)
+        var more = true
+        while more {
+            let rows = try await rest.fetchPage(CustomCategorySyncRow.self, from: Self.categoriesTable, after: position)
+            try ensureCurrent(userID)
+            let step = SupabaseRESTClient.advance(position, after: rows)
+            position = step.cursor
+            more = step.hasMore
+            let remote = Self.readable(rows, open: { try $0.opening(with: key) }, isDeletion: { $0.deletedAt != nil })
+                .compactMap(\.remoteCategory)
+            let state = CustomCategories.syncState
+            let applied = state.applying(remote, to: CustomCategories.all, now: now)
+            if applied.changed || applied.state != state {
+                CustomCategories.applyFromSync(applied.categories, state: applied.state)
+            }
+            changed = applied.changed || changed
+            saveCursor(position, table: Self.categoriesTable, userID: userID)
+        }
+        return changed
+    }
+
+    private func pushCategories(userID: UUID, rest: SupabaseRESTClient, key: SyncKey) async throws {
+        let startedAt = Date()
+        let dirty = CustomCategories.syncState.dirty(in: CustomCategories.all)
+        guard !dirty.isEmpty else { return }
+        let rows = try dirty.map { try CustomCategorySyncRow(category: $0, userID: userID).sealing(with: key) }
+        try await rest.upsert(rows, into: Self.categoriesTable, onConflict: "user_id,id")
+        try ensureCurrent(userID)
+        CustomCategories.updateSyncState { $0.markSynced(Set(rows.map(\.id)), at: startedAt) }
+    }
+
+    /// Like goals: soft with a subscription, hard without. A tombstone's sealed content is an
+    /// empty category, so nothing of the deleted one stays in the account.
+    private func pushCategoryDeletions(userID: UUID, rest: SupabaseRESTClient, key: SyncKey, softDelete: Bool) async throws {
+        let pending = CustomCategories.syncState.deletions
+        guard !pending.isEmpty else { return }
+        let present = Set(CustomCategories.all.map(\.id))
+        let deletes = pending.filter { !present.contains($0.key) }.sorted { $0.key < $1.key }
+        if !deletes.isEmpty {
+            if softDelete {
+                let empty = CustomCategorySyncContent(name: "", symbolName: "", colorHex: 0)
+                let rows = try deletes.map {
+                    try CustomCategorySyncRow(userID: userID, id: $0.key, content: empty, deletedAt: $0.value).sealing(with: key)
+                }
+                try await rest.upsert(rows, into: Self.categoriesTable, onConflict: "user_id,id")
+            } else {
+                try await rest.delete(from: Self.categoriesTable, userID: userID, ids: deletes.map { $0.key })
+            }
+            try ensureCurrent(userID)
+        }
+        // Categories deleted meanwhile stay queued for the next sync.
+        CustomCategories.updateSyncState { $0.clearDeletions(pending) }
+    }
+
     // MARK: Settings
 
     private func settingsPushedKey(_ userID: UUID) -> String { "cloud.settingsPushedAt.\(userID.uuidString)" }
@@ -651,6 +748,7 @@ final class CloudSyncService {
         defaults.removeObject(forKey: cursorKey(Self.transactionsTable, userID))
         defaults.removeObject(forKey: cursorKey(Self.visitsTable, userID))
         defaults.removeObject(forKey: cursorKey(Self.goalsTable, userID))
+        defaults.removeObject(forKey: cursorKey(Self.categoriesTable, userID))
     }
 }
 
@@ -687,5 +785,22 @@ extension VisitSyncRow {
             placeName: visit.placeName, placeCategory: visit.placeCategory, isNamedPlace: visit.isNamedPlace,
             isResolved: visit.isResolved
         ))
+    }
+}
+
+extension CustomCategorySyncRow {
+    init(category: CustomCategory, userID: UUID) {
+        self.init(userID: userID, id: category.id, content: CustomCategorySyncContent(
+            name: category.name, symbolName: category.symbolName, colorHex: category.colorHex
+        ))
+    }
+
+    /// The pulled row as the list understands it; nil while still encrypted.
+    var remoteCategory: CustomCategorySyncState.Remote? {
+        let updated = updatedAt.flatMap(ISO8601.date(from:))
+        if deletedAt != nil { return .init(id: id, category: nil, updatedAt: updated) }
+        guard let content else { return nil }
+        return .init(id: id, category: CustomCategory(id: id, name: content.name, symbolName: content.symbolName, colorHex: content.colorHex),
+                     updatedAt: updated)
     }
 }

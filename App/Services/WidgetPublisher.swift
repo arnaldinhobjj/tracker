@@ -4,7 +4,8 @@ import SharedModels
 import WidgetKit
 
 /// Writes the widget snapshot to the App Group and asks WidgetKit to reload,
-/// but only when the content actually changed (reloads are budgeted by iOS).
+/// but only when the content actually changed (reloads are budgeted by iOS). Also sends the
+/// Apple Watch its glance, worked out from the same snapshot.
 @MainActor
 final class WidgetPublisher {
     private let store: WidgetSnapshotStore?
@@ -13,6 +14,7 @@ final class WidgetPublisher {
     private let budgets: () -> [SpendCategory: Int]
     private let hiddenRegularPayments: () -> Set<String>
     private let reload: () -> Void
+    private let sendToWatch: (WatchGlance?) -> Void
 
     init(store: WidgetSnapshotStore?, repository: TransactionRepository, bank: BankService,
          budgets: @escaping () -> [SpendCategory: Int] = { [:] },
@@ -21,13 +23,15 @@ final class WidgetPublisher {
              WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.widgetKind)
              WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.streakWidgetKind)
              WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.categoryWidgetKind)
-         }) {
+         },
+         sendToWatch: @escaping (WatchGlance?) -> Void = { WatchSender.shared.send($0) }) {
         self.store = store
         self.repository = repository
         self.bank = bank
         self.budgets = budgets
         self.hiddenRegularPayments = hiddenRegularPayments
         self.reload = reload
+        self.sendToWatch = sendToWatch
     }
 
     /// Today's spending as the widget (and Siri, and the daily summary) show it.
@@ -127,8 +131,12 @@ final class WidgetPublisher {
 
     @discardableResult
     func publish(now: Date = Date()) -> Bool {
+        // No store (sample data, UI tests, the developer account): the watch hears nothing either.
         guard let store else { return false }
         let snapshot = snapshot(now: now)
+        // Every time, not only when the widgets change: the sender skips what the watch already has,
+        // and this way a newly installed watch app gets today's figures on the next refresh.
+        sendToWatch(WatchGlance(snapshot: snapshot, now: now))
         let previous = store.load()
         if let previous, previous.hasSameContent(as: snapshot) {
             return false
@@ -147,5 +155,6 @@ final class WidgetPublisher {
     func clear() {
         store?.delete()
         reload()
+        if store != nil { sendToWatch(nil) }
     }
 }

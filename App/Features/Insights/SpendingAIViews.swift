@@ -1,4 +1,5 @@
 import AIKit
+import Charts
 import SharedModels
 import SwiftUI
 
@@ -126,6 +127,16 @@ struct SpendingQuestionView: View {
                 }
             }
 
+            if !assistant.suggestedQuestions.isEmpty {
+                Section("Suggested questions") {
+                    SuggestedQuestionChips(questions: assistant.suggestedQuestions, isDisabled: assistant.isAsking) { suggestion in
+                        isFocused = false
+                        Task { await assistant.ask(suggested: suggestion) }
+                    }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                }
+            }
+
             if let answer = assistant.answer {
                 Section {
                     if let asked = assistant.askedQuestion {
@@ -134,16 +145,13 @@ struct SpendingQuestionView: View {
                     Text(answer)
                         .textSelection(.enabled)
                         .accessibilityIdentifier("spendingAnswer")
+                    if let chart = assistant.answerChart {
+                        SpendingAnswerChartView(chart: chart, assistant: assistant)
+                    }
                 } header: {
                     Text("Answer")
                 } footer: {
                     Text("From your monthly totals per category. DayLedger AI can't see individual transactions, and can make mistakes.")
-                }
-            } else {
-                Section("Try asking") {
-                    ForEach(SpendingAssistant.exampleQuestions, id: \.self) { example in
-                        Button(example) { assistant.question = example }
-                    }
                 }
             }
 
@@ -155,12 +163,130 @@ struct SpendingQuestionView: View {
         }
         .navigationTitle("Ask about your spending")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { assistant.reloadSuggestedQuestions() }
         .sheet(isPresented: Binding(get: { preview != nil }, set: { if !$0 { preview = nil } })) {
             JSONPreviewSheet(title: String(localized: "Data sent to AI"), json: preview ?? "") { preview = nil }
         }
         .alert(item: $assistant.error) { error in
             Alert(title: Text(error.title), message: Text(error.message))
         }
+    }
+}
+
+/// Questions to tap instead of typing, in a row that scrolls sideways.
+struct SuggestedQuestionChips: View {
+    let questions: [String]
+    var isDisabled = false
+    var onTap: (String) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(questions, id: \.self) { question in
+                    Button {
+                        onTap(question)
+                    } label: {
+                        Text(question)
+                            .font(.subheadline)
+                            .lineLimit(1)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(Color.accentColor.opacity(0.12)))
+                            .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.35)))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityHint(Text("Asks this question"))
+                    .accessibilityIdentifier("suggestedQuestion")
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .disabled(isDisabled)
+    }
+}
+
+/// The small chart under an answer: a month by category, or months side by side. Its figures
+/// are the summary's whole pounds, never the AI's.
+struct SpendingAnswerChartView: View {
+    let chart: SpendingAnswerChart
+    let assistant: SpendingAssistant
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            switch chart.kind {
+            case .breakdown: breakdown
+            case .trend: trend
+            }
+            if chart.kind == .trend, chart.bars.last?.isPartial == true {
+                Text("The last bar is this month so far.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("spendingAnswerChart")
+    }
+
+    private var title: String {
+        switch chart.kind {
+        case .breakdown:
+            let month = chart.month.map { assistant.monthName($0) } ?? ""
+            return chart.bars.first?.isPartial == true
+                ? String(localized: "\(month) so far, by category")
+                : String(localized: "\(month) by category")
+        case .trend:
+            return chart.category.map { String(localized: "\($0) by month") } ?? String(localized: "Total spending by month")
+        }
+    }
+
+    private func label(_ bar: SpendingAnswerChart.Bar) -> String {
+        if bar.isRemainder { return String(localized: "Everything else") }
+        return chart.kind == .trend ? assistant.monthName(bar.key, style: .abbreviated) : bar.key
+    }
+
+    /// Whole pounds, like the summary: "£180".
+    private func pounds(_ amount: Int) -> String {
+        amount.formatted(.currency(code: "GBP").precision(.fractionLength(0)).locale(Locale(identifier: "en_GB")))
+    }
+
+    private var breakdown: some View {
+        Chart(chart.bars) { bar in
+            BarMark(x: .value("Spent", Double(bar.amountGBP)), y: .value("Category", label(bar)))
+                .foregroundStyle(bar.isRemainder ? Color.secondary.opacity(0.5) : Color.accentColor)
+                .annotation(position: .trailing, alignment: .leading) {
+                    Text(pounds(bar.amountGBP)).font(.caption2).foregroundStyle(.secondary)
+                }
+                .accessibilityLabel(Text(label(bar)))
+                .accessibilityValue(Text(pounds(bar.amountGBP)))
+        }
+        .chartXAxis(.hidden)
+        .chartXScale(domain: 0...(Double(chart.bars.map(\.amountGBP).max() ?? 0) * 1.3 + 1))
+        .frame(height: CGFloat(chart.bars.count) * 28 + 8)
+    }
+
+    private var trend: some View {
+        Chart(chart.bars) { bar in
+            BarMark(x: .value("Month", label(bar)), y: .value("Spent", Double(bar.amountGBP)))
+                .foregroundStyle(bar.isPartial ? Color.accentColor.opacity(0.45) : Color.accentColor)
+                .accessibilityLabel(Text(assistant.monthName(bar.key)))
+                .accessibilityValue(Text(pounds(bar.amountGBP)))
+        }
+        .chartYAxis {
+            AxisMarks { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let amount = value.as(Double.self) {
+                        Text(pounds(Int(amount)))
+                    }
+                }
+            }
+        }
+        .frame(height: 150)
     }
 }
 

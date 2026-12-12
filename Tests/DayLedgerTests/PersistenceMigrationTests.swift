@@ -154,6 +154,47 @@ final class PersistenceMigrationTests: XCTestCase {
         XCTAssertEqual(try ModelContext(container).fetch(FetchDescriptor<StoredGoal>()).map(\.name), ["Holiday"], "And can be written to")
     }
 
+    func testAStoreWrittenByVersion5KeepsEverythingAndEveryTransactionIsFromABank() throws {
+        let url = try makeStoreURL()
+        do {
+            let v5 = Schema(versionedSchema: SchemaV5.self)
+            let container = try ModelContainer(for: v5, configurations: ModelConfiguration(schema: v5, url: url))
+            let context = ModelContext(container)
+            let transaction = SchemaV5.StoredTransaction(
+                id: "a:1", accountID: "a", merchant: "Pret", rawDescription: "PRET", amountMinor: 450, currency: "GBP",
+                directionRaw: "debit", bankCategory: "PURCHASE", categoryRaw: "coffee", timestamp: Date(), hasTime: true,
+                isPending: true, updatedAt: Date(timeIntervalSince1970: 1_000), cloudSyncedAt: Date(timeIntervalSince1970: 2_000),
+                needsCloudPush: false)
+            transaction.note = "Flat white"
+            context.insert(transaction)
+            context.insert(SchemaV5.StoredGoal(id: "g1", name: "Holiday", targetMinor: 120_000, savedMinor: 30_000, targetDate: nil,
+                                               updatedAt: Date(timeIntervalSince1970: 1_000)))
+            context.insert(SchemaV5.StoredVisit(id: "v1", arrival: Date(), departure: nil, latitude: 51.5, longitude: -0.1,
+                                                isNamedPlace: true, isResolved: true, updatedAt: nil, cloudSyncedAt: nil))
+            try context.save()
+        }
+
+        let (container, result) = PersistenceController.open(at: url)
+
+        XCTAssertEqual(result, .opened)
+        let transactions = TransactionRepository(container: container)
+        let stored = try XCTUnwrap(transactions.allStored().first)
+        XCTAssertFalse(stored.isManual, "Everything written before manual payments came from a bank")
+        XCTAssertEqual(stored.domain.note, "Flat white")
+        XCTAssertTrue(transactions.cloudDirty().isEmpty, "Nothing to re-upload")
+        XCTAssertEqual(try ModelContext(container).fetch(FetchDescriptor<StoredGoal>()).map(\.name), ["Holiday"])
+        XCTAssertEqual(VisitRepository(container: container).allVisits().count, 1)
+
+        // A bank refresh still replaces the old pending payment, and a payment added by hand can be saved.
+        try transactions.apply([], refreshedAccountIDs: ["a"])
+        XCTAssertNil(transactions.transaction(id: "a:1"))
+        let cash = BankTransaction(id: "manual:1", accountID: ManualPayment.accountID, merchant: "Market", rawDescription: "Market",
+                                   amountMinor: 300, direction: .debit, bankCategory: ManualPayment.bankCategory, category: .groceries,
+                                   timestamp: Date(), hasTime: true, isPending: false)
+        try transactions.saveManualPayment(cash)
+        XCTAssertEqual(transactions.allStored().filter(\.isManual).map(\.id), ["manual:1"])
+    }
+
     func testAnUnreadableStoreIsMovedAsideAndReplaced() throws {
         let url = try makeStoreURL()
         let garbage = Data("not a database".utf8)

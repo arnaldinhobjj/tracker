@@ -67,6 +67,8 @@ final class CloudSyncServiceTests: XCTestCase {
         let visits = VisitRepository(container: container)
         let goals = GoalRepository(container: container)
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
+        // The user's categories live beside the other preferences (a fresh, empty list).
+        CustomCategories.load(from: defaults)
         let settings = AppSettings(defaults: defaults)
         let http = StubHTTPClient()
         let keyStore = InMemorySecureStore()
@@ -84,10 +86,16 @@ final class CloudSyncServiceTests: XCTestCase {
                        keyStore: keyStore, http: http)
     }
 
-    /// Replies for one sync run: the key registry, then the four tables.
+    override func tearDown() async throws {
+        // The list of categories is shared by the whole process: leave it empty for other tests.
+        CustomCategories.replace(with: [])
+    }
+
+    /// Replies for one sync run: the key registry, then the five tables.
     private func stubRun(_ h: Harness, transactions: String = "[]", visits: String = "[]", settings: String = "[]",
-                         goals: String = "[]") {
+                         goals: String = "[]", categories: String = "[]") {
         h.http.on("/rest/v1/sync_keys", body: #"[{"user_id":"\#(userID.uuidString.lowercased())","key_id":"\#(key.id)"}]"#)
+        h.http.on("/rest/v1/custom_categories", body: categories)
         h.http.on("/rest/v1/transactions", body: transactions)
         h.http.on("/rest/v1/visits", body: visits)
         h.http.on("/rest/v1/user_settings", body: settings)
@@ -324,6 +332,7 @@ final class CloudSyncServiceTests: XCTestCase {
         let page = (0..<SupabaseRESTClient.pageSize).map { legacyRowJSON(String(format: "a:%03d", $0), updatedAt: updatedAt) }
         h.http.on("/rest/v1/user_settings", body: "[]")
         h.http.on("/rest/v1/sync_keys", body: #"[{"user_id":"\#(userID.uuidString.lowercased())","key_id":"\#(key.id)"}]"#)
+        h.http.on("/rest/v1/custom_categories", body: "[]")
         h.http.on("/rest/v1/transactions", body: "[\(page.joined(separator: ","))]")
         // The second page never arrives (connection lost).
 
@@ -431,6 +440,7 @@ final class CloudSyncServiceTests: XCTestCase {
         h.http.on("/rest/v1/transactions", status: 204, body: "")
         h.http.on("/rest/v1/visits", status: 204, body: "")
         h.http.on("/rest/v1/savings_goals", status: 204, body: "")
+        h.http.on("/rest/v1/custom_categories", status: 204, body: "")
         h.http.on("/rest/v1/sync_keys", status: 204, body: "")
         // The sync that follows: no key is registered any more, so this device creates and
         // registers one. (Its read-back isn't stubbed, so that run stops there, as if offline.)
@@ -442,7 +452,8 @@ final class CloudSyncServiceTests: XCTestCase {
         try await h.service.startEncryptionOver()
 
         let deletes = h.http.requests.filter { $0.httpMethod == "DELETE" }.compactMap(\.url?.path)
-        XCTAssertEqual(deletes, ["/rest/v1/transactions", "/rest/v1/visits", "/rest/v1/savings_goals", "/rest/v1/sync_keys"])
+        XCTAssertEqual(deletes, ["/rest/v1/transactions", "/rest/v1/visits", "/rest/v1/savings_goals", "/rest/v1/custom_categories",
+                                 "/rest/v1/sync_keys"])
         XCTAssertTrue(h.http.requests.contains { $0.httpMethod == "POST" && $0.url?.path == "/rest/v1/sync_keys" }, "A new key is registered")
         XCTAssertEqual(h.transactions.cloudDirty().count, 1, "Everything here will be uploaded again with the new key")
         XCTAssertEqual(h.service.recoveryStatus, .notSetUp, "The recovery copy went with the old key")
@@ -638,6 +649,7 @@ final class CloudSyncServiceTests: XCTestCase {
         try h.goals.save(holiday)
         // The backend without the goals migration: PostgREST answers 404 for the table.
         h.http.on("/rest/v1/sync_keys", body: #"[{"user_id":"\#(userID.uuidString.lowercased())","key_id":"\#(key.id)"}]"#)
+        h.http.on("/rest/v1/custom_categories", body: "[]")
         h.http.on("/rest/v1/transactions", body: "[]")
         h.http.on("/rest/v1/visits", body: "[]")
         h.http.on("/rest/v1/user_settings", body: "[]")
@@ -661,12 +673,174 @@ final class CloudSyncServiceTests: XCTestCase {
         h.http.on("/rest/v1/transactions", status: 204, body: "")
         h.http.on("/rest/v1/visits", status: 204, body: "")
         h.http.on("/rest/v1/savings_goals", status: 204, body: "")
+        h.http.on("/rest/v1/custom_categories", status: 204, body: "")
         h.http.on("/rest/v1/sync_keys", status: 204, body: "")
 
         try await h.service.startEncryptionOver()
 
         XCTAssertEqual(h.goals.cloudDirty().map(\.id), ["g1"], "Uploaded again with the new key")
         XCTAssertTrue(h.service.pendingGoalDeletions().isEmpty, "The account's goals were all deleted")
+    }
+
+    // MARK: Custom categories
+
+    private let pets = CustomCategory(id: "custom-pets", name: "Pets", symbolName: "pawprint", colorHex: 0x30A46C)
+    private let gym = CustomCategory(id: "custom-gym", name: "Gym", symbolName: "dumbbell", colorHex: 0x0090FF)
+
+    /// A category row as the server returns it after another device uploaded it.
+    private func categoryRowJSON(_ category: CustomCategory, updatedAt: String, deletedAt: Date? = nil) throws -> String {
+        let row = try CustomCategorySyncRow(userID: userID, id: category.id, content: CustomCategorySyncContent(
+            name: deletedAt == nil ? category.name : "", symbolName: category.symbolName, colorHex: category.colorHex
+        ), deletedAt: deletedAt).sealing(with: key)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(row)) as? [String: Any])
+        json["updated_at"] = updatedAt
+        return String(data: try JSONSerialization.data(withJSONObject: json), encoding: .utf8)!
+    }
+
+    private func decryptCategory(_ row: [String: Any]) throws -> CustomCategorySyncContent? {
+        var json = row
+        json["updated_at"] = "2026-01-01T00:00:00Z"
+        let decoded = try JSONDecoder().decode(CustomCategorySyncRow.self, from: JSONSerialization.data(withJSONObject: json))
+        return try decoded.opening(with: key).content
+    }
+
+    func testCategoriesArriveBeforePaymentsAndLocalOnesAreUploadedEncrypted() async throws {
+        let h = makeHarness(canWrite: true)
+        CustomCategories.replace(with: [gym])
+        // Another device made Pets and put a payment in it.
+        var vet = transaction("a:vet")
+        vet.category = pets.category
+        vet.userCategory = pets.category
+        stubRun(h, transactions: "[\(try encryptedRowJSON(vet, updatedAt: far(-30)))]",
+                categories: "[\(try categoryRowJSON(pets, updatedAt: far(-60)))]")
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+        h.http.on("/rest/v1/custom_categories", status: 201, body: "")
+        var refreshed = false
+        h.service.onDataChanged = { refreshed = true }
+
+        await h.service.sync()
+
+        XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+        XCTAssertNotNil(h.service.lastSync)
+        XCTAssertEqual(CustomCategories.all, [gym, pets], "The other device's category arrived")
+        XCTAssertTrue(refreshed)
+        XCTAssertEqual(h.transactions.allStored().first?.categoryRaw, "custom-pets", "Its payment stays in it, not Other")
+        let rows = try pushedRows(h, table: "custom_categories")
+        XCTAssertEqual(rows.map { $0["id"] as? String }, ["custom-gym"], "Only the category the account lacks is uploaded")
+        XCTAssertEqual(Set(rows[0].keys), ["user_id", "id", "key_id", "payload", "deleted_at"], "No plaintext columns")
+        XCTAssertFalse(String(describing: rows[0]["payload"]).contains("Gym"))
+        XCTAssertEqual(try decryptCategory(rows[0]), CustomCategorySyncContent(name: "Gym", symbolName: "dumbbell", colorHex: 0x0090FF))
+        XCTAssertTrue(CustomCategories.syncState.dirty(in: CustomCategories.all).isEmpty, "Both now match the account")
+        XCTAssertEqual(CustomCategories.decode(h.defaults.data(forKey: CustomCategories.storageKey)), [gym, pets], "Kept for next launch")
+
+        // The next sync has nothing to send.
+        stubRun(h)
+        await h.service.sync()
+        XCTAssertEqual(try pushedRows(h, table: "custom_categories").count, 1)
+    }
+
+    func testRenamesAndDeletionsFromAnotherDeviceArriveHere() async throws {
+        let h = makeHarness(canWrite: true)
+        CustomCategories.replace(with: [pets, gym])
+        CustomCategories.updateSyncState { $0.markSynced(["custom-pets", "custom-gym"], at: Date().addingTimeInterval(1)) }
+        var dog = pets
+        dog.name = "Dog"
+        stubRun(h, categories: "[\(try categoryRowJSON(dog, updatedAt: far(-60))),\(try categoryRowJSON(gym, updatedAt: far(-50), deletedAt: Date()))]")
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+
+        await h.service.sync()
+
+        XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+        XCTAssertEqual(CustomCategories.all, [dog], "Renamed and deleted as on the other device")
+        XCTAssertEqual(pets.category.displayName, "Dog")
+        XCTAssertEqual(SpendCategory(rawValue: "custom-gym"), .other, "The deleted category's payments read as Other")
+        XCTAssertFalse(h.http.requests.contains { $0.httpMethod != "GET" && $0.url?.path == "/rest/v1/custom_categories" },
+                       "Nothing is sent back")
+    }
+
+    func testANewerLocalRenameSurvivesAnOlderRemoteVersion() async throws {
+        let h = makeHarness(canWrite: true)
+        CustomCategories.replace(with: [pets])
+        var cat = pets
+        cat.name = "Cat"
+        stubRun(h, categories: "[\(try categoryRowJSON(cat, updatedAt: far(-3600)))]")
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+        h.http.on("/rest/v1/custom_categories", status: 201, body: "")
+
+        await h.service.sync()
+
+        XCTAssertEqual(CustomCategories.all.map(\.name), ["Pets"])
+        XCTAssertEqual(try pushedRows(h, table: "custom_categories").map { $0["id"] as? String }, ["custom-pets"], "This device's version is sent")
+    }
+
+    func testDeletingACategoryIsSoftWithSubscriptionAndHardWithout() async throws {
+        for canWrite in [true, false] {
+            let h = makeHarness(canWrite: canWrite)
+            CustomCategories.replace(with: [pets])
+            CustomCategories.updateSyncState { $0.markSynced(["custom-pets"], at: Date().addingTimeInterval(1)) }
+            CustomCategories.replace(with: [])
+            XCTAssertEqual(Array(CustomCategories.syncState.deletions.keys), ["custom-pets"])
+            // The account still has it: the pulled copy must not bring it back.
+            stubRun(h, categories: "[\(try categoryRowJSON(pets, updatedAt: far(-60)))]")
+            h.http.on("/rest/v1/user_settings", status: 201, body: "")
+            h.http.on("/rest/v1/custom_categories", status: canWrite ? 201 : 204, body: "")
+
+            await h.service.sync()
+
+            XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+            XCTAssertTrue(CustomCategories.all.isEmpty, "The deleted category stays deleted")
+            XCTAssertTrue(CustomCategories.syncState.deletions.isEmpty, "The deletion reached the account")
+            if canWrite {
+                let rows = try pushedRows(h, table: "custom_categories")
+                XCTAssertEqual(rows.map { $0["id"] as? String }, ["custom-pets"])
+                XCTAssertNotNil(rows[0]["deleted_at"] as? String, "Soft delete, so other devices learn about it")
+                XCTAssertEqual(try decryptCategory(rows[0])?.name, "", "The tombstone keeps nothing of the category")
+            } else {
+                let delete = try XCTUnwrap(h.http.requests.first { $0.httpMethod == "DELETE" })
+                XCTAssertEqual(delete.url?.path, "/rest/v1/custom_categories")
+                XCTAssertFalse(h.http.requests.contains { $0.httpMethod == "POST" }, "Lapsed users can't upsert")
+            }
+        }
+    }
+
+    func testAMissingCategoriesTableDoesNotStopTheRestSyncing() async throws {
+        let h = makeHarness(canWrite: true)
+        try h.transactions.apply([transaction("a:local")], refreshedAccountIDs: [])
+        CustomCategories.replace(with: [pets])
+        // The backend without the categories migration: PostgREST answers 404 for the table.
+        h.http.on("/rest/v1/sync_keys", body: #"[{"user_id":"\#(userID.uuidString.lowercased())","key_id":"\#(key.id)"}]"#)
+        h.http.on("/rest/v1/custom_categories", status: 404, body: #"{"code":"PGRST205","message":"Could not find the table"}"#)
+        h.http.on("/rest/v1/transactions", body: "[]")
+        h.http.on("/rest/v1/visits", body: "[]")
+        h.http.on("/rest/v1/user_settings", body: "[]")
+        h.http.on("/rest/v1/savings_goals", body: "[]")
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+        h.http.on("/rest/v1/transactions", status: 201, body: "")
+
+        await h.service.sync()
+
+        XCTAssertEqual(try pushedRows(h, table: "transactions").count, 1, "Transactions still synced")
+        XCTAssertTrue(h.transactions.cloudDirty().isEmpty)
+        XCTAssertNotNil(h.service.error, "The failure is still reported")
+        XCTAssertEqual(CustomCategories.all, [pets], "Nothing changed here")
+        XCTAssertEqual(CustomCategories.syncState.dirty(in: CustomCategories.all).map(\.id), ["custom-pets"], "It waits for the table")
+    }
+
+    func testAnotherAccountsCategoriesAreNeverUploaded() async throws {
+        let h = makeHarness(canWrite: true)
+        CustomCategories.replace(with: [pets])
+        // "Delete all data" (or another account signing in) emptied the stored preferences, but
+        // the list is still in memory until the app restarts.
+        h.defaults.removeObject(forKey: CustomCategories.storageKey)
+        h.defaults.removeObject(forKey: CustomCategorySyncState.storageKey)
+        stubRun(h)
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+
+        await h.service.sync()
+
+        XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+        XCTAssertTrue(CustomCategories.all.isEmpty, "The stored (empty) list is used")
+        XCTAssertFalse(h.http.requests.contains { $0.httpMethod == "POST" && $0.url?.path == "/rest/v1/custom_categories" })
     }
 
     func testGoalRepositoryKeepsGoalsAndOnlyMarksRealChanges() throws {

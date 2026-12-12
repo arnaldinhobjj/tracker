@@ -83,9 +83,11 @@ struct PaywallView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             } else {
-                Text("DayLedger Pro")
+                Text(variant.headline)
                     .font(.largeTitle.bold())
-                Text("Your ledger on every device, end-to-end encrypted, plus AI suggestions. Everything else stays free.")
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("paywallHeadline")
+                Text(variant.subtitle)
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -112,6 +114,10 @@ struct PaywallView: View {
         return subscriptions.product.flatMap(lapsedCopy(for:))
             ?? WinBack.copy(offer: nil, regularPrice: 0, regularPeriod: .init(unit: .month, value: 1), regularDisplayPrice: "")
     }
+
+    /// This install's paywall experiment variant (A when the experiment isn't running). Fixed
+    /// per install, so it never changes while the paywall is open.
+    private var variant: PaywallVariant { Experiments.current?.paywallVariant ?? .a }
 
     private var benefits: some View {
         VStack(alignment: .leading, spacing: Design.Spacing.lg) {
@@ -240,10 +246,11 @@ struct PaywallView: View {
         }
     }
 
-    /// Yearly first (the better value), then monthly. Tapping a row selects that plan.
+    /// In the order of the install's experiment variant (A: yearly first, B: monthly first).
+    /// Tapping a row selects that plan.
     private var planPicker: some View {
         VStack(spacing: 10) {
-            ForEach(subscriptions.availablePlans.reversed(), id: \.self) { plan in
+            ForEach(variant.planOrder(subscriptions.availablePlans), id: \.self) { plan in
                 if let product = subscriptions.products[plan] {
                     PlanOption(title: planTitle(plan),
                                detail: planDetail(plan, product: product),
