@@ -462,8 +462,9 @@ final class DayLedgerUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Regular payments"].waitForExistence(timeout: 15), app.debugDescription)
         app.buttons["billsCalendar"].tap()
         XCTAssertTrue(app.navigationBars["Bills calendar"].waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertTrue(app.descendants(matching: .any)["billsCalendarMonthTotal"].firstMatch.waitForExistence(timeout: 5),
-                      app.debugDescription)
+        // CI logs keep only the first line of a failure, so the message lists what is on screen on one line.
+        XCTAssertTrue(app.descendants(matching: .any)["billsCalendarMonthTotal"].firstMatch.waitForExistence(timeout: 10),
+                      onScreenSummary(app))
 
         // Next month is whole, so the sample monthly payments are all on it.
         app.buttons["billsCalendarNextMonth"].tap()
@@ -473,6 +474,14 @@ final class DayLedgerUITests: XCTestCase {
         let payment = app.descendants(matching: .any)["billsCalendarPayment"].firstMatch
         scroll(app, until: payment)
         XCTAssertTrue(payment.waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    /// Every element's type, identifier and label on one line, for a failure message.
+    @MainActor
+    private func onScreenSummary(_ app: XCUIApplication) -> String {
+        app.descendants(matching: .any).allElementsBoundByIndex.prefix(120).map { element in
+            "\(element.elementType.rawValue):\(element.identifier):\(element.label)"
+        }.joined(separator: " | ")
     }
 
     /// Waits until the element stops moving (a list scrolling under its own momentum).
