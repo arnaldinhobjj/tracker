@@ -217,7 +217,7 @@ struct PaywallView: View {
                 VStack(spacing: 8) {
                     Text("Couldn't reach the App Store.")
                         .font(.subheadline.weight(.medium))
-                    Button("Try again") { Task { await subscriptions.loadProduct() } }
+                    Button("Try again") { Task { await subscriptions.loadProduct(); await subscriptions.refreshWinBackOffers() } }
                 }
             } else {
                 ProgressView()
