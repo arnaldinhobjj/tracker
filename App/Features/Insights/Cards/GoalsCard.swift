@@ -1,0 +1,62 @@
+import SharedModels
+import SwiftUI
+
+/// The Goals card: how much is saved across the savings goals and the first few of them. "See all"
+/// opens the goals list, where goals are added, topped up, edited and deleted.
+struct GoalsCard: View {
+    let environment: AppEnvironment
+    /// Whether the goals list is open. The card reads the goals again when it closes.
+    let isListOpen: Bool
+    let open: () -> Void
+
+    @State private var overview = GoalsOverview([])
+
+    var body: some View {
+        let title = String(localized: "Savings goals")
+        DesignCard {
+            SectionHeader(verbatim: title, subtitle: subtitle) {
+                // Borderless, so a tap elsewhere on the row doesn't press it.
+                Button("See all", action: open)
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(Text("See all: \(title)"))
+                    .accessibilityIdentifier("seeAll.goals")
+            }
+            if overview.isEmpty {
+                Text("Save towards something, like a holiday or a rainy day, and see how much to put aside each month.")
+                    .foregroundStyle(Design.Palette.textSecondary)
+                Button("Set a goal", action: open)
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: Design.Size.minimumTapTarget)
+                    .accessibilityIdentifier("setGoal")
+            } else {
+                let preview = overview.preview()
+                ForEach(preview.shown) { goal in
+                    GoalRow(goal: goal)
+                }
+                if preview.hiddenCount > 0 {
+                    CardMoreLine(text: preview.hiddenCount == 1 ? String(localized: "1 more goal")
+                                                                : String(localized: "\(preview.hiddenCount) more goals"))
+                        .accessibilityIdentifier("otherGoals")
+                }
+            }
+        }
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .onAppear { reload() }
+        .onChange(of: isListOpen) { reload() }
+        // A sync can bring goals from the user's other devices.
+        .onChange(of: environment.cloudSync.lastSync) { reload() }
+    }
+
+    /// "£330.00 of £1,700.00 saved".
+    private var subtitle: String? {
+        guard !overview.isEmpty else { return nil }
+        return String(localized: "\(MoneyFormatting.string(minorUnits: overview.savedMinor)) of \(MoneyFormatting.string(minorUnits: overview.targetMinor)) saved")
+    }
+
+    private func reload() {
+        let latest = GoalsOverview(environment.cloudSync.goals.goals())
+        if latest != overview { overview = latest }
+    }
+}
