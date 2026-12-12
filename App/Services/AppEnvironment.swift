@@ -215,6 +215,7 @@ final class AppEnvironment {
         BankExpiryReminderService.start(in: self)
         ComeBackNudgeService.start(in: self)
         AccountBalanceService.start(in: self)
+        BudgetSavedFeedback.start(in: self)
     }
 
     /// Connects the account, the subscription and cloud sync.
