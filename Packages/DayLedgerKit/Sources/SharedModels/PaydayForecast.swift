@@ -111,7 +111,8 @@ public struct PaydayForecast: Hashable, Sendable {
     ///
     /// - Parameters:
     ///   - balances: The Balances card's figures; its currency is the forecast's.
-    ///   - payments: Regular payments (hidden ones already left out).
+    ///   - payments: Regular payments (hidden ones already left out). One paid only in another
+    ///     currency in `transactions` is skipped.
     ///   - nextPayday: When pay is most likely to come in.
     ///   - transactions: At least the `historyDays` before today; others are ignored.
     ///   - firstDay: When DayLedger's oldest transaction happened.
@@ -142,8 +143,16 @@ public struct PaydayForecast: Hashable, Sendable {
 
         let spend = spendRange(daily: daily, days: days)
 
+        // Regular payments carry no currency: one whose recent payments were all in another
+        // currency (a euro subscription, say) isn't taken off a balance in this one.
+        var currenciesByMerchant: [String: Set<String>] = [:]
+        for transaction in transactions where SpendingCalculator.isSpend(transaction) {
+            currenciesByMerchant[RecurringPaymentDetector.merchantKey(transaction.merchant), default: []].insert(transaction.currency)
+        }
         var due: [Payment] = []
         for payment in payments {
+            if let seen = currenciesByMerchant[RecurringPaymentDetector.merchantKey(payment.merchant)],
+               !seen.contains(balances.currency) { continue }
             for date in BillsCalendar.occurrences(of: payment, from: today, to: payday, calendar: calendar) {
                 due.append(Payment(merchant: payment.merchant, category: payment.category, amountMinor: payment.amountMinor, date: date))
             }

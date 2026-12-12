@@ -103,6 +103,19 @@ final class PaydayForecastTests: XCTestCase {
         XCTAssertEqual(forecast.paymentsMinor, 12_000)
     }
 
+    func testARegularPaymentInAnotherCurrencyIsNotTakenOff() throws {
+        var history = everyDay(from: day(4, 1), to: day(7, 1))
+        history += [day(4, 5), day(5, 5), day(6, 5)].map { spend("Canal+", 1_499, calendar.date(byAdding: .hour, value: 6, to: $0)!, currency: "EUR") }
+        let canal = RecurringPayment(merchant: "Canal+", category: .subscriptions, cadence: .monthly, amountMinor: 1_499,
+                                     occurrences: 3, lastPaid: date(6, 5), nextExpected: day(7, 5))
+        // A yearly payment with nothing in the last 90 days is kept: nothing says it's another currency.
+        let domain = RecurringPayment(merchant: "Namecheap", category: .bills, cadence: .yearly, amountMinor: 1_200,
+                                      occurrences: 2, lastPaid: date(7, 8), nextExpected: day(7, 8))
+        let forecast = try XCTUnwrap(PaydayForecast.make(balances: balances(100_000), payments: [canal, domain], nextPayday: day(7, 11),
+                                                         transactions: history, firstDay: day(4, 1), now: now, calendar: calendar))
+        XCTAssertEqual(forecast.payments.map(\.merchant), ["Namecheap"])
+    }
+
     func testUnevenSpendingWidensTheRangeAroundTheMiddleStretch() throws {
         // £10 a day, plus a £200 shop every other Saturday.
         var history = everyDay(from: day(4, 1), to: day(7, 1))
