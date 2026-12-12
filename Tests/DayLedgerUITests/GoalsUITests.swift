@@ -21,15 +21,23 @@ final class GoalsUITests: XCTestCase {
         // Slow swipes: a fast one's momentum can carry the button past the screen between checks.
         let seeAllGoals = app.buttons["seeAll.goals"]
         scroll(app, until: seeAllGoals, maxSwipes: 16, velocity: .slow)
-        XCTAssertTrue(seeAllGoals.isHittable, app.debugDescription)
+        XCTAssertTrue(seeAllGoals.isHittable, screen(app))
+        // The button has only just come up from behind the tab bar: bring it clear of the bottom
+        // edge before tapping it.
+        if seeAllGoals.frame.midY > app.frame.height * 0.7 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+        }
+        XCTAssertTrue(seeAllGoals.isHittable, screen(app))
         seeAllGoals.tap()
-        XCTAssertTrue(app.navigationBars["Savings goals"].waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertTrue(app.buttons["addFirstGoal"].waitForExistence(timeout: 5), app.debugDescription)
+        // The empty list offers to add the first goal.
+        XCTAssertTrue(app.buttons["addFirstGoal"].waitForExistence(timeout: 5), screen(app))
+        XCTAssertTrue(app.navigationBars["Savings goals"].exists, screen(app))
 
         // Create a goal: £300 of £1,200 saved.
         app.buttons["addGoal"].tap()
         let name = app.textFields["goalName"]
-        XCTAssertTrue(name.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(name.waitForExistence(timeout: 5), screen(app))
         XCTAssertFalse(app.buttons["saveGoal"].isEnabled, "An empty form can't be saved")
         name.tap()
         name.typeText("Holiday")
@@ -42,43 +50,50 @@ final class GoalsUITests: XCTestCase {
         app.buttons["saveGoal"].tap()
 
         let row = app.descendants(matching: .any)["goalRow"].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(row.waitForExistence(timeout: 5), screen(app))
         XCTAssertTrue(row.label.contains("Holiday"), "Row was \(row.label)")
         XCTAssertTrue(row.label.contains("£300.00 of £1,200.00"), "Row was \(row.label)")
 
         // Its page: add £50.
         row.tap()
         let addMoney = app.buttons["addMoney"]
-        XCTAssertTrue(addMoney.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(addMoney.waitForExistence(timeout: 5), screen(app))
         addMoney.tap()
         let amount = app.textFields["addMoneyAmount"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(amount.waitForExistence(timeout: 5), screen(app))
         amount.tap()
         amount.typeText("50")
         app.buttons["confirmAddMoney"].tap()
         // Wait for the sheet to close before looking at the page under it.
         let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: amount)
-        XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 5), .completed, app.debugDescription)
+        XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 5), .completed, screen(app))
 
         let savedFigure = app.descendants(matching: .any)["goalDetailSaved"].firstMatch
         scroll(app, until: savedFigure)
-        XCTAssertTrue(savedFigure.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(savedFigure.waitForExistence(timeout: 5), screen(app))
         let topUp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "£350.00"), object: savedFigure)
         XCTAssertEqual(XCTWaiter().wait(for: [topUp], timeout: 5), .completed, "Saved was \(savedFigure.label)")
 
         // Delete it: the button is at the bottom of the page.
         let delete = app.buttons["deleteGoal"]
         scroll(app, until: delete)
-        XCTAssertTrue(delete.isHittable, app.debugDescription)
+        XCTAssertTrue(delete.isHittable, screen(app))
         delete.tap()
         // The confirmation's button has the same title as the page's: pick the one that isn't the page's.
         let confirm = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Delete goal", "deleteGoal")).firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), screen(app))
         confirm.tap()
 
         // Back on the list, which is empty again.
-        XCTAssertTrue(app.buttons["addFirstGoal"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["addFirstGoal"].waitForExistence(timeout: 5), screen(app))
         XCTAssertFalse(app.descendants(matching: .any)["goalRow"].firstMatch.exists)
+    }
+
+    /// The screen's elements on one line, so the CI log (which keeps only the line with "error:")
+    /// shows what was on screen when a check failed.
+    @MainActor
+    private func screen(_ app: XCUIApplication) -> String {
+        app.debugDescription.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ¦ ")
     }
 
     /// Lists render lazily, so off-screen rows don't exist until scrolled to (small simulators).
