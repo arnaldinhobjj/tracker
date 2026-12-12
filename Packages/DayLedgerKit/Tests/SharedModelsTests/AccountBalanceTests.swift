@@ -96,6 +96,21 @@ final class AccountBalanceTests: XCTestCase {
         XCTAssertEqual(summary.changeMinor, 89 * 100)
     }
 
+    func testABankSilentForLongerThanTheHistoryStillCountsInTheTrend() {
+        var history = BalanceHistory()
+        history.record([balance("a", 10_000), balance("b", 5_000, connection: "c2")],
+                       refreshedConnectionIDs: ["c1", "c2"], connectedIDs: ["c1", "c2"], now: day(0), calendar: calendar)
+        // Only c1 answers for the next 200 days.
+        for offset in 1...200 {
+            history.record([balance("a", 10_000)], refreshedConnectionIDs: ["c1"], connectedIDs: ["c1", "c2"],
+                           now: day(offset), calendar: calendar)
+        }
+        let summary = history.summary(connectedIDs: ["c1", "c2"], now: day(200), calendar: calendar)
+        XCTAssertEqual(summary.totalMinor, 15_000)
+        XCTAssertEqual(Set(summary.trend.map(\.totalMinor)), [15_000])
+        XCTAssertLessThanOrEqual(history.days.count, BalanceHistory.keptDays + 1)
+    }
+
     func testOtherCurrenciesStayOutOfTheTotal() {
         var history = BalanceHistory()
         history.record([balance("gbp", 10_000), balance("eur", 5_000, currency: "EUR")],
