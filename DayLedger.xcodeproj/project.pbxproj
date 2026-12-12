@@ -136,6 +136,7 @@
 		97F1053E6DE500F7A1804AD1 /* CloudSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD568018977FC04800F44DC /* CloudSyncService.swift */; };
 		987A1B7C172C72AFCBF31CDC /* AccountController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3BA7A6E88F7C7C0BE02DD6F /* AccountController.swift */; };
 		98EB0A50EAA7047078087E9B /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 9D829647CB38F8CE12F53DD0 /* Localizable.xcstrings */; };
+		9B3556C13896E9F321CDC43F /* WidgetGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FC9A5F5FDD534E95D62A5FC /* WidgetGuideView.swift */; };
 		9D2F466D79FD1DEA8F6EF72A /* SpendingIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBEB1E0B144AF1C7DFDCF289 /* SpendingIntents.swift */; };
 		9D8E64F42B8E894B9119D1FE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A9AA6A42E3433B3EF68F65 /* SettingsView.swift */; };
 		9EDD254CF9752C03A91A853D /* GoalsModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61D71197C776953B1180EFF9 /* GoalsModelTests.swift */; };
@@ -155,6 +156,7 @@
 		A701E7108A4FF73A6CE425D2 /* SpendControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBDBD8B4B06114E6553AA726 /* SpendControl.swift */; };
 		AA31CE3CB28FD2D34A6B5647 /* ProLockedPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F54D5E14DF14188FD9099749 /* ProLockedPreviews.swift */; };
 		AA37FF8C522D5EB33FBDDA18 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11AF8A2F77E956738324858 /* HistoryView.swift */; };
+		AB4573AB4FEC05EB9F597E45 /* WidgetGuideUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAE361D6A146EA09982418F1 /* WidgetGuideUITests.swift */; };
 		AC617750FE4416532657645E /* RegularPaymentsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C36B42082EEA4F5418970E7 /* RegularPaymentsCard.swift */; };
 		ACE268B55C0824F69B116DAF /* MetricsReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73E8304C94421CBFB0345496 /* MetricsReporter.swift */; };
 		AE3C980139C46D7D7796051E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 729C82223F0FEA1490B97F2D /* PrivacyInfo.xcprivacy */; };
@@ -289,6 +291,7 @@
 		2D34510AB02D32675ED46C35 /* DayLedgerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayLedgerApp.swift; sourceTree = "<group>"; };
 		2F07CDCA1F975A96343D6C1A /* BankConnectionsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankConnectionsSection.swift; sourceTree = "<group>"; };
 		2FBDD953B53DB51182494687 /* NotificationRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRouter.swift; sourceTree = "<group>"; };
+		2FC9A5F5FDD534E95D62A5FC /* WidgetGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetGuideView.swift; sourceTree = "<group>"; };
 		30FAA8894783C3FE676EEF80 /* BankConnectionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankConnectionViewModel.swift; sourceTree = "<group>"; };
 		3128A1725E0F9BE06708E311 /* GoalEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalEditorView.swift; sourceTree = "<group>"; };
 		34D08D678F25A9B8B65B4BBF /* UsageCountsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageCountsTests.swift; sourceTree = "<group>"; };
@@ -423,6 +426,7 @@
 		BEC8D6D1821B63AF7E9889B1 /* BackgroundRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundRefresh.swift; sourceTree = "<group>"; };
 		BF73CFC249C4885A312513F2 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
 		C1AC8318E7214BD6451CD187 /* BankExpiryReminderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankExpiryReminderService.swift; sourceTree = "<group>"; };
+		CAE361D6A146EA09982418F1 /* WidgetGuideUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetGuideUITests.swift; sourceTree = "<group>"; };
 		CCB47466C458B6501F663095 /* AccountBalanceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountBalanceService.swift; sourceTree = "<group>"; };
 		CD0A837C8F27275C89CE2950 /* RenewalReminderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenewalReminderService.swift; sourceTree = "<group>"; };
 		CEAC528800969BC163066304 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -686,6 +690,7 @@
 			children = (
 				8063C60204F800B9642D4521 /* OnboardingGate.swift */,
 				6A5304538BA6B8059155ECBF /* OnboardingView.swift */,
+				2FC9A5F5FDD534E95D62A5FC /* WidgetGuideView.swift */,
 			);
 			path = Onboarding;
 			sourceTree = "<group>";
@@ -936,6 +941,7 @@
 				B6D579F9C4A84F187C824220 /* OnboardingUITests.swift */,
 				3AAEE50F6D73E30D93388293 /* QuickActionsUITests.swift */,
 				68CA3EA96A76CCA895BD6E7A /* WeeklyReviewUITests.swift */,
+				CAE361D6A146EA09982418F1 /* WidgetGuideUITests.swift */,
 			);
 			path = DayLedgerUITests;
 			sourceTree = "<group>";
@@ -1253,6 +1259,7 @@
 				0E62A4630621E5FCE6F1C0DB /* WeeklyReviewView.swift in Sources */,
 				8A8074CA2F56CF75295C3D3C /* WeeklySummaryService.swift in Sources */,
 				2A61CEB0D8FE72BD80CC614E /* WelcomeView.swift in Sources */,
+				9B3556C13896E9F321CDC43F /* WidgetGuideView.swift in Sources */,
 				589C2FC9A9DAF2F302BE6D4F /* WidgetPublisher.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1310,6 +1317,7 @@
 				E474A01EB012D602D8DCA455 /* OnboardingUITests.swift in Sources */,
 				8C0F9196C0B2CA2584441890 /* QuickActionsUITests.swift in Sources */,
 				6E73FD3ADE4D751C8DDAD5A1 /* WeeklyReviewUITests.swift in Sources */,
+				AB4573AB4FEC05EB9F597E45 /* WidgetGuideUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
