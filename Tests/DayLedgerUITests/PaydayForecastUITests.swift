@@ -24,12 +24,19 @@ final class PaydayForecastUITests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["monthTotal"].waitForExistence(timeout: 5))
 
-        // The card is below the Balances card: slow swipes until the list has rendered it.
-        let range = app.descendants(matching: .any)["paydayForecastRange"].firstMatch
-        for _ in 0..<24 where !(range.exists && range.isHittable) {
+        // The card is right below the Balances card, which shows once the sync has fetched the
+        // balances. Slow swipes, so momentum doesn't carry either past the screen between checks.
+        let balances = app.descendants(matching: .any)["balancesTotal"].firstMatch
+        for _ in 0..<30 where !(balances.exists && balances.isHittable) {
             app.swipeUp(velocity: .slow)
         }
-        XCTAssertTrue(range.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(balances.waitForExistence(timeout: 10), "No Balances card. On screen: \(onScreen(app))")
+
+        let range = app.descendants(matching: .any)["paydayForecastRange"].firstMatch
+        for _ in 0..<12 where !(range.exists && range.isHittable) {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(range.waitForExistence(timeout: 5), "No Until payday card. On screen: \(onScreen(app))")
         let value = (range.value as? String) ?? ""
         XCTAssertTrue(value.contains("£"), "Forecast was \(value)")
 
@@ -42,5 +49,15 @@ final class PaydayForecastUITests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Until payday"].waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(app.descendants(matching: .any)["paydayForecastSummary"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    /// The identifiers and labels on screen in one line: CI's log keeps only an error's first line.
+    @MainActor
+    private func onScreen(_ app: XCUIApplication) -> String {
+        app.descendants(matching: .any).allElementsBoundByIndex.prefix(150).compactMap { element -> String? in
+            let text = element.identifier.isEmpty ? element.label : element.identifier
+            return text.isEmpty ? nil : text
+        }
+        .joined(separator: " | ")
     }
 }
