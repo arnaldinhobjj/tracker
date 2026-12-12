@@ -39,14 +39,19 @@ extension WidgetSnapshot {
         let todayMinor = isToday ? max(0, todayByCategory?[category.rawValue] ?? 0) : 0
         let budget = displayedBudgets(at: date, calendar: calendar).first { $0.category == category }
 
-        var monthMinor = 0
-        if let monthTotal, calendar.isDate(monthTotal.month, equalTo: date, toGranularity: .month) {
-            monthMinor = max(0, monthTotal.byCategory?[category.rawValue] ?? 0)
+        // The month's net spending, which refunds earlier in the month can bring below today's.
+        let monthMinor: Int
+        if let monthTotal, let byCategory = monthTotal.byCategory,
+           calendar.isDate(monthTotal.month, equalTo: date, toGranularity: .month) {
+            monthMinor = max(0, byCategory[category.rawValue] ?? 0)
+        } else if let budget {
+            // Snapshots from versions before the per-category totals still carry the budget's
+            // figure (which `displayedBudgets` has already reset in a new month).
+            monthMinor = max(0, budget.spentMinor)
+        } else {
+            // Nothing for this month at all: today's spending is the least it can be.
+            monthMinor = todayMinor
         }
-        // Snapshots from versions before the per-category totals still carry the budget's figure.
-        if monthMinor == 0, let budget { monthMinor = max(0, budget.spentMinor) }
-        // Today is part of the month, even in a snapshot written just before midnight on the 1st.
-        monthMinor = max(monthMinor, todayMinor)
 
         return CategoryFigures(category: category, todayMinor: todayMinor, monthMinor: monthMinor, budget: budget)
     }

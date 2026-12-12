@@ -107,6 +107,23 @@ final class WidgetPanelsTests: XCTestCase {
         XCTAssertEqual(tomorrow.budget?.limitMinor, 4_000)
     }
 
+    func testRefundsEarlierInTheMonthCanLeaveTheMonthBelowToday() {
+        let now = date(3, 6)
+        var snap = snapshot(now: now, transactions: [tx("1", 10_000, date(3, 6, 9), .shopping)])
+        // An £80 refund earlier in the month, then £100 today: £20 net for the month.
+        snap.monthTotal?.byCategory?[SpendCategory.shopping.rawValue] = 2_000
+        let shopping = snap.categoryFigures(for: .shopping, at: now, calendar: calendar)
+        XCTAssertEqual(shopping.todayMinor, 10_000)
+        XCTAssertEqual(shopping.monthMinor, 2_000)
+    }
+
+    func testTodayStandsInForTheMonthWhenThereIsNoMonthData() {
+        let now = date(3, 6)
+        var snap = snapshot(now: now, transactions: [tx("1", 450, date(3, 6, 9), .shopping)])
+        snap.monthTotal = nil
+        XCTAssertEqual(snap.categoryFigures(for: .shopping, at: now, calendar: calendar).monthMinor, 450)
+    }
+
     func testCategoryFiguresFallBackToTheBudgetWithoutPerCategoryMonthTotals() {
         var snap = snapshot(now: date(3, 6))
         snap.monthTotal = WidgetSnapshot.MonthTotal(month: date(3, 1, 0), spentMinor: 30_000)
