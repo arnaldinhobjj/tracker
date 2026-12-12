@@ -10,18 +10,18 @@ final class CustomCategoryTests: XCTestCase {
     private var suiteName: String!
     private let pets = CustomCategory(id: "custom-pets", name: "Pets", symbolName: "pawprint", colorHex: 0x30A46C)
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         suiteName = "CustomCategoryTests.\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suiteName)
         CustomCategories.load(from: defaults)
         CustomCategories.replace(with: [pets])
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         CustomCategories.replace(with: [])
         defaults.removePersistentDomain(forName: suiteName)
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func tx(_ id: String, _ merchant: String) -> BankTransaction {
