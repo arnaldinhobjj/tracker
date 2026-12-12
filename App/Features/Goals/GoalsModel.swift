@@ -7,6 +7,7 @@ import SharedModels
 ///
 /// Goals are read and written through the cloud sync service's repository, so every change is
 /// uploaded at the next sync and a deletion reaches the account and the user's other devices.
+/// Adding money gives a light haptic tap (a firmer one when it reaches the goal).
 @MainActor
 @Observable
 final class GoalsModel {
@@ -17,13 +18,17 @@ final class GoalsModel {
     @ObservationIgnored private let repository: GoalRepository
     @ObservationIgnored private let afterChange: @MainActor () -> Void
     @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private let feedback: @MainActor (FeedbackEvent) -> Void
 
     /// - Parameters:
     ///   - afterChange: Called after every saved change (the app asks for a cloud sync).
-    init(repository: GoalRepository, now: @escaping () -> Date = { Date() }, afterChange: @escaping @MainActor () -> Void = {}) {
+    ///   - feedback: Plays the haptic tap for adding money (tests record it instead).
+    init(repository: GoalRepository, now: @escaping () -> Date = { Date() }, afterChange: @escaping @MainActor () -> Void = {},
+         feedback: @escaping @MainActor (FeedbackEvent) -> Void = { Haptics.play($0) }) {
         self.repository = repository
         self.now = now
         self.afterChange = afterChange
+        self.feedback = feedback
         reload()
     }
 
@@ -67,7 +72,12 @@ final class GoalsModel {
             reload()
             return false
         }
-        return write { try repository.save(goal.adding(amountMinor), now: now()) }
+        let after = goal.adding(amountMinor)
+        guard write({ try repository.save(after, now: now()) }) else { return false }
+        if let event = FeedbackEvent.moneyAdded(before: goal, after: after) {
+            feedback(event)
+        }
+        return true
     }
 
     @discardableResult

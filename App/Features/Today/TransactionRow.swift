@@ -1,6 +1,8 @@
 import SharedModels
 import SwiftUI
 
+/// One payment in a list. When its category changes (picked by the user, or put back to the
+/// automatic one) the row changes over smoothly and the phone gives a light tap.
 struct TransactionRow: View {
     let transaction: BankTransaction
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -51,6 +53,12 @@ struct TransactionRow: View {
         // Colour alone doesn't say money came in: VoiceOver says so.
         .accessibilityValue(transaction.direction == .credit ? Text("Money in") : Text(""))
         .accessibilityIdentifier("transactionRow")
+        .animatedContentChange(transaction.category)
+        .onChange(of: transaction.userCategory) { old, new in
+            if let event = FeedbackEvent.categoryChange(from: old, to: new) {
+                Haptics.play(event)
+            }
+        }
     }
 
     private var subtitle: String {

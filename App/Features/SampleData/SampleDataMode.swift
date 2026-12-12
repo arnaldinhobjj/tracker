@@ -9,7 +9,8 @@ import SharedModels
 /// Sample data never mixes with real data. While it is on, the app runs on a separate
 /// `AppEnvironment` (as the developer account and UI tests do): storage in memory only, a made-up
 /// bank, no backend or cloud sync, no widget store, no real calendars, no notifications and its
-/// own settings. The
+/// own settings. It comes with a few sample savings goals too, kept in that in-memory store, so
+/// they can't sync either. The
 /// user's real store, Keychain, account and widget are not opened, so nothing made up can sync,
 /// reach a widget or be left behind. Leaving drops that environment and goes back to the real one.
 @MainActor
@@ -71,6 +72,14 @@ enum SampleDataMode {
         try? environment.transactionRepository.apply(SampleData.transactions(asOf: now()), refreshedAccountIDs: [], now: now())
         if environment.settings.categoryBudgets.isEmpty {
             environment.settings.categoryBudgets = SampleData.budgets
+        }
+        // Straight into the store: saving through the goals screen would ask for a cloud sync,
+        // which has no account to reach here anyway.
+        let goals = environment.cloudSync.goals
+        if goals.goals().isEmpty {
+            for goal in SampleData.goals(asOf: now()) {
+                try? goals.save(goal, now: now())
+            }
         }
         return environment
     }

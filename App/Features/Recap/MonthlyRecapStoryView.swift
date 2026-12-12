@@ -19,6 +19,10 @@ struct MonthlyRecapStoryView: View {
 
     private var slide: MonthlyRecapSlide? { slides.indices.contains(index) ? slides[index] : nil }
     private var isLast: Bool { index >= slides.count - 1 }
+    /// The screen on show as a share card (no amounts). Nil with sample data, which is never shared.
+    private var shareCard: ShareCardContent? {
+        slide.flatMap { ShareCardContent.recap(text.recap, page: $0.page, isSampleData: SampleDataMode.isActive()) }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -57,6 +61,10 @@ struct MonthlyRecapStoryView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Design.Palette.textSecondary)
                 Spacer(minLength: Design.Spacing.sm)
+                if let shareCard {
+                    ShareCardButton(content: shareCard, identifier: "shareRecapPage")
+                        .foregroundStyle(Design.Palette.textPrimary)
+                }
                 Button {
                     dismiss()
                 } label: {

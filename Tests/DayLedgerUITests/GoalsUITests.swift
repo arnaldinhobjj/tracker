@@ -68,6 +68,13 @@ final class GoalsUITests: XCTestCase {
         let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: amount)
         XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 5), .completed, screen(app))
 
+        // The ring at the top of the page moves on to the new amount. VoiceOver reads the
+        // figures, not the animation.
+        let ring = app.descendants(matching: .any)["goalProgress"].firstMatch
+        XCTAssertTrue(ring.waitForExistence(timeout: 5), screen(app))
+        let ringMoved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "£350.00"), object: ring)
+        XCTAssertEqual(XCTWaiter().wait(for: [ringMoved], timeout: 5), .completed, "Ring was \(String(describing: ring.value))")
+
         let savedFigure = app.descendants(matching: .any)["goalDetailSaved"].firstMatch
         scroll(app, until: savedFigure)
         XCTAssertTrue(savedFigure.waitForExistence(timeout: 5), screen(app))
