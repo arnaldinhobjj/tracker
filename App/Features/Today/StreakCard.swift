@@ -10,10 +10,21 @@ struct StreakCard: View {
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 36
 
     private var isStacked: Bool { dynamicTypeSize.isAccessibilitySize }
+    /// The streak as a share card (days and badges only). Nil with sample data, which is never shared.
+    private var shareCard: ShareCardContent? {
+        ShareCardContent.streak(milestones, isSampleData: SampleDataMode.isActive())
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Design.Spacing.md) {
-            summary
+            HStack(alignment: .top, spacing: Design.Spacing.sm) {
+                summary
+                Spacer(minLength: 0)
+                if let shareCard {
+                    ShareCardButton(content: shareCard, identifier: "shareStreak")
+                        .foregroundStyle(Design.Palette.accent)
+                }
+            }
             badges
             Text(StreakCardText.status(milestones))
                 .font(.caption)
