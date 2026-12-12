@@ -47,8 +47,8 @@ struct SpendingAISection: View {
                     .accessibilityIdentifier("sortUnsortedMerchants")
                 }
             } else if environment.proAccess != .available {
-                Button("Ask about your spending with DayLedger Pro") { environment.requestPro() }
-                    .disabled(environment.proAccess == .unavailable)
+                // A free user sees what an answer looks like, with a button to the paywall.
+                LockedAIAnswerPreview(environment: environment)
             } else {
                 Text("Turn on DayLedger AI in Settings to ask about your spending and get a monthly review.")
                     .foregroundStyle(.secondary)
