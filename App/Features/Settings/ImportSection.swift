@@ -301,7 +301,8 @@ struct ImportStatementView: View {
     }
 
     private func importRows(_ plan: CSVImport.Plan) {
-        let transactions = CSVImport.transactions(for: plan.new) { merchant, direction in
+        let existingIDs = Set(environment.transactionRepository.allStored().lazy.filter { $0.accountID == CSVImport.accountID }.map(\.id))
+        let transactions = CSVImport.transactions(for: plan.new, existingIDs: existingIDs) { merchant, direction in
             TransactionCategoriser.categorise(bankCategory: CSVImport.bankCategory, classification: [], merchant: merchant, direction: direction)
         }
         do {
