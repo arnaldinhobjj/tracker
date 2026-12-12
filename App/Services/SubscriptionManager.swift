@@ -45,6 +45,8 @@ final class SubscriptionManager {
     @ObservationIgnored var onSessionExpired: (@MainActor () -> Void)?
     /// The subscription became active (cloud sync hooks in here).
     @ObservationIgnored var onEntitled: (@MainActor () -> Void)?
+    /// Reminds two days before a free trial converts; told about every entitlement change.
+    @ObservationIgnored var trialReminder: TrialReminderService?
 
     init(mode: Mode, rest: SupabaseRESTClient?, defaults: UserDefaults) {
         self.mode = mode
@@ -84,11 +86,16 @@ final class SubscriptionManager {
         entitlement = nil
         hasCheckedEntitlement = false
         error = nil
-        guard let id else { return }
+        guard let id else {
+            // Signed out: the reminder was for the previous account's trial.
+            trialReminder?.forget()
+            return
+        }
         // Show the last known answer straight away; the server check below replaces it.
         if let cached = cachedEntitlement(for: id), cached.isEntitled() {
             entitlement = cached
             hasCheckedEntitlement = true
+            trialReminder?.entitlementChanged(cached)
         }
         Task { await refreshEntitlement() }
     }
@@ -128,6 +135,7 @@ final class SubscriptionManager {
                 apply(Self.entitlement(from: local.transaction), for: userID, cache: false)
             } else if entitlement == nil {
                 entitlement = Entitlement.none
+                trialReminder?.entitlementChanged(.none)
             }
         }
         finishCheck()
@@ -143,6 +151,8 @@ final class SubscriptionManager {
         self.entitlement = entitlement
         hasCheckedEntitlement = true
         if cache { store(entitlement, for: userID) }
+        // A trial that started, was cancelled or ended moves or removes its reminder.
+        trialReminder?.entitlementChanged(entitlement)
         if !wasEntitled && isEntitled { onEntitled?() }
     }
 
