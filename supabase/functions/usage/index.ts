@@ -2,6 +2,7 @@
 // Opt-in anonymous usage counts, sent only by installs whose user switched them on.
 // Body: {"install_id": "<random uuid>", "app_version": "1.4",
 //        "events": [{"step": "bank_connected", "day": "2026-12-11"}]}  ->  {"stored": true}
+//    ("paywall_shown" and "trial_started" may add "variant": "a" or "b", the paywall the install saw)
 //    or {"install_id": "<random uuid>", "forget": true}                ->  {"forgotten": true}
 // Stores exactly those fields (see usage.ts): no user, no IP address, no time of day.
 

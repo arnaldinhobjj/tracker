@@ -13,6 +13,10 @@ final class SpendingAssistant {
     var question = ""
     private(set) var askedQuestion: String?
     private(set) var answer: String?
+    /// The chart that goes with the answer, drawn from the same summary (nil when none fits).
+    private(set) var answerChart: SpendingAnswerChart?
+    /// Chips under the question box: questions this user's own months can answer.
+    private(set) var suggestedQuestions: [String] = []
     private(set) var isAsking = false
 
     private(set) var isWritingReview = false
@@ -74,6 +78,7 @@ final class SpendingAssistant {
 
     // MARK: Questions
 
+    /// Offered when there isn't enough spending yet to suggest anything more specific.
     static let exampleQuestions = [
         String(localized: "How much did I spend eating out last month?"),
         String(localized: "Which category has gone up the most?"),
@@ -92,12 +97,55 @@ final class SpendingAssistant {
         defer { isAsking = false }
         error = nil
         do {
-            answer = try await provider.answer(asked, summary: summary())
+            let result = try await provider.chartedAnswer(asked, summary: summary())
+            answer = result.text
+            answerChart = result.chart
             askedQuestion = asked
             question = ""
+            reloadSuggestedQuestions()
         } catch {
             self.error = UserFacingError(error)
         }
+    }
+
+    /// A tapped chip: asked straight away (with the same rules as a typed question).
+    func ask(suggested: String) async {
+        guard !isAsking else { return }
+        question = suggested
+        await ask()
+    }
+
+    /// Worked out on the device from the summary; nothing is sent until a chip is tapped.
+    /// The question just answered isn't offered again.
+    func reloadSuggestedQuestions() {
+        let suggested = SuggestedQuestions.make(from: summary()).map(text(for:))
+        suggestedQuestions = (suggested.isEmpty ? Self.exampleQuestions : suggested).filter { $0 != askedQuestion }
+    }
+
+    func text(for suggestion: SuggestedQuestion) -> String {
+        switch suggestion {
+        case .whatChangedThisMonth:
+            String(localized: "What changed this month?")
+        case .whereDidMoneyGo(let month):
+            String(localized: "Where did my money go in \(monthName(month))?")
+        case .categoryTrend(let category):
+            String(localized: "How has \(category) changed lately?")
+        case .budgetsOnTrack:
+            String(localized: "Am I on track with my budgets this month?")
+        case .comparedWithUsual:
+            String(localized: "Is this month higher than usual?")
+        }
+    }
+
+    /// "2024-02" → "February" (or the key itself if it isn't a month).
+    func monthName(_ key: String, style: Date.FormatStyle.Symbol.Month = .wide) -> String {
+        monthStart(key)?.formatted(.dateTime.month(style)) ?? key
+    }
+
+    func monthStart(_ key: String) -> Date? {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 2 else { return nil }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: 1, hour: 12))
     }
 
     // MARK: Monthly review

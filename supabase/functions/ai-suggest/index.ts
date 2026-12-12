@@ -6,6 +6,9 @@
 //   budgets: {"summary": <SpendingSummary>}
 //   categories: {"merchants": [<at most 40 names>], "categories": [<allowed category names>]}
 // Returns {"text": "<the model's JSON answer>"}; the app validates everything that comes back.
+//   For a question the JSON is {"answer": "...", "chart": {"kind": "none" | "breakdown" | "trend",
+//   "month": "YYYY-MM" or "", "category": "<name>" or ""}}: the chart names what to draw and the
+//   app draws it from its own summary. Older apps read only "answer".
 // Uses DayLedger's Anthropic key (ANTHROPIC_API_KEY), limited per user per day (AI_DAILY_LIMIT).
 // Nothing is stored except the per-day request count.
 // App Attest (APP_ATTEST_MODE): requests carry an assertion over the body from a genuine install.

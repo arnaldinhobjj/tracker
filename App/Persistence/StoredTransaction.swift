@@ -32,6 +32,9 @@ final class StoredTransaction {
     var note: String?
     /// The user left this out of spending (SchemaV4).
     var isExcludedFromSpending: Bool = false
+    /// Added by the user (`ManualPayment`), not fetched from a bank: bank refreshes never replace
+    /// or remove it. Follows the account id, so a copy pulled from the cloud gets it too (SchemaV6).
+    var isManual: Bool = false
 
     init(_ transaction: BankTransaction, updatedAt: Date = Date()) {
         id = transaction.id
@@ -46,6 +49,7 @@ final class StoredTransaction {
         userCategoryRaw = transaction.userCategory?.rawValue
         note = transaction.note
         isExcludedFromSpending = transaction.isExcludedFromSpending
+        isManual = ManualPayment.isManual(transaction)
         timestamp = transaction.timestamp
         hasTime = transaction.hasTime
         isPending = transaction.isPending

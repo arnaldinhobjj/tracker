@@ -2,7 +2,7 @@ import SharedModels
 import SwiftUI
 
 /// Insights tab: the month in five cards (this month, categories, habits, budgets and regular
-/// payments), the savings goals card and the account balances card. Each card shows its key figures; "See all" opens a page with every figure of the group.
+/// payments), the savings goals card, the account balances card and the until-payday forecast. Each card shows its key figures; "See all" opens a page with every figure of the group.
 struct InsightsView: View {
     @State var model: InsightsViewModel
     let assistant: SpendingAssistant
@@ -12,6 +12,8 @@ struct InsightsView: View {
     @State private var openCard: InsightsCard?
     /// The savings goals list is open (from the Goals card).
     @State private var isShowingGoals = false
+    /// The Until payday page is open with this forecast.
+    @State private var openForecast: PaydayForecast?
 
     var body: some View {
         NavigationStack {
@@ -49,6 +51,12 @@ struct InsightsView: View {
                     }
                 }
 
+                if let forecast = PaydayForecastCard.forecast(model: model, environment: environment) {
+                    Section {
+                        PaydayForecastCard(forecast: forecast) { openForecast = forecast }
+                    }
+                }
+
                 if !model.recurring.isEmpty {
                     Section {
                         RegularPaymentsCard(model: model) { openCard = .regularPayments }
@@ -73,6 +81,9 @@ struct InsightsView: View {
             }
             .navigationDestination(isPresented: $isShowingGoals) {
                 GoalsListView(environment: environment)
+            }
+            .navigationDestination(item: $openForecast) { forecast in
+                PaydayForecastView(forecast: forecast)
             }
             .sheet(isPresented: $isEditingBudgets, onDismiss: { model.reload() }) {
                 BudgetEditorView(model: model, assistant: assistant)

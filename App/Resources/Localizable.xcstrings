@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en-GB",
   "strings": {
+    " Its %lld category rules are removed too.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Its %lld category rules are removed too."
+          }
+        }
+      }
+    },
+    " Its category rule is removed too.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Its category rule is removed too."
+          }
+        }
+      }
+    },
     "%@ a month": {
       "localizations": {
         "en-GB": {
@@ -21,12 +41,102 @@
         }
       }
     },
+    "%@ access ends in a week": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ access ends in a week"
+          }
+        }
+      }
+    },
+    "%@ in %@, after nothing in %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in %@, after nothing in %@."
+          }
+        }
+      }
+    },
+    "%@ in review": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in review"
+          }
+        }
+      }
+    },
+    "%@ left": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
+          }
+        }
+      }
+    },
+    "%@ less than in %@: %@, down from %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ less than in %@: %@, down from %@."
+          }
+        }
+      }
+    },
+    "%@ more than in %@: %@, up from %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ more than in %@: %@, up from %@."
+          }
+        }
+      }
+    },
     "%@ of %@": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ of %@"
+          }
+        }
+      }
+    },
+    "%@ of %@ saved": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@ saved"
+          }
+        }
+      }
+    },
+    "%@ of %@ spent": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@ spent"
+          }
+        }
+      }
+    },
+    "%@ over": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ over"
           }
         }
       }
@@ -57,6 +167,146 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ to go. The target date has passed."
+          }
+        }
+      }
+    },
+    "%@, card": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, card"
+          }
+        }
+      }
+    },
+    "%@, which is %@ of the month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, which is %@ of the month."
+          }
+        }
+      }
+    },
+    "%@. %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. %@"
+          }
+        }
+      }
+    },
+    "%lld accounts in other currencies aren't in the total.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld accounts in other currencies aren't in the total."
+          }
+        }
+      }
+    },
+    "%lld days": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days"
+          }
+        }
+      }
+    },
+    "%lld days with no spending at all": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days with no spending at all"
+          }
+        }
+      }
+    },
+    "%lld more accounts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more accounts"
+          }
+        }
+      }
+    },
+    "%lld more are in Other this week. They are in All transactions.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more are in Other this week. They are in All transactions."
+          }
+        }
+      }
+    },
+    "%lld more days to the %lld-day badge.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more days to the %lld-day badge."
+          }
+        }
+      }
+    },
+    "%lld more goals": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more goals"
+          }
+        }
+      }
+    },
+    "%lld of %lld": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld badges earned": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld badges earned"
+          }
+        }
+      }
+    },
+    "%lld payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld payments"
+          }
+        }
+      }
+    },
+    "%lld payments to check": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld payments to check"
           }
         }
       }
@@ -113,12 +363,162 @@
         }
       }
     },
+    "%lld%% less": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% less"
+          }
+        }
+      }
+    },
+    "%lld%% less than in %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% less than in %@."
+          }
+        }
+      }
+    },
+    "%lld%% more": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% more"
+          }
+        }
+      }
+    },
+    "%lld%% more than in %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% more than in %@."
+          }
+        }
+      }
+    },
+    "%lld%% of %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% of %@."
+          }
+        }
+      }
+    },
+    "%lld-day badge": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-day badge"
+          }
+        }
+      }
+    },
+    "1 account in another currency isn't in the total.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 account in another currency isn't in the total."
+          }
+        }
+      }
+    },
+    "1 day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day"
+          }
+        }
+      }
+    },
+    "1 day with no spending at all": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day with no spending at all"
+          }
+        }
+      }
+    },
+    "1 more account": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 more account"
+          }
+        }
+      }
+    },
+    "1 more day to the %lld-day badge.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 more day to the %lld-day badge."
+          }
+        }
+      }
+    },
+    "1 more goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 more goal"
+          }
+        }
+      }
+    },
+    "1 payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 payment"
+          }
+        }
+      }
+    },
     "A daily and a weekly look at your spending, at the times you pick.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "A daily and a weekly look at your spending, at the times you pick."
+          }
+        }
+      }
+    },
+    "A new category also changes %lld more in this review, and new payments are sorted the same way.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new category also changes %lld more in this review, and new payments are sorted the same way."
+          }
+        }
+      }
+    },
+    "A short look back at last month's spending.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A short look back at last month's spending."
           }
         }
       }
@@ -133,12 +533,72 @@
         }
       }
     },
+    "Access expires in %lld days": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access expires in %lld days"
+          }
+        }
+      }
+    },
+    "Access expires today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access expires today"
+          }
+        }
+      }
+    },
+    "Access expires tomorrow": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access expires tomorrow"
+          }
+        }
+      }
+    },
+    "Accounts minus what's owed on cards": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accounts minus what's owed on cards"
+          }
+        }
+      }
+    },
+    "Accounts minus what's owed on cards, updated %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accounts minus what's owed on cards, updated %@"
+          }
+        }
+      }
+    },
     "Add": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Add"
+          }
+        }
+      }
+    },
+    "Add a category": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a category"
           }
         }
       }
@@ -163,6 +623,16 @@
         }
       }
     },
+    "Add to a goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to a goal"
+          }
+        }
+      }
+    },
     "Alerts a week": {
       "localizations": {
         "en-GB": {
@@ -183,12 +653,52 @@
         }
       }
     },
+    "All badges earned. Stay within today's allowance to keep the streak going.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All badges earned. Stay within today's allowance to keep the streak going."
+          }
+        }
+      }
+    },
+    "All caught up": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All caught up"
+          }
+        }
+      }
+    },
     "All that's left: %@": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "All that's left: %@"
+          }
+        }
+      }
+    },
+    "All your budgets are below 80% this month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All your budgets are below 80% this month."
+          }
+        }
+      }
+    },
+    "Always use it for %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always use it for %@"
           }
         }
       }
@@ -203,12 +713,222 @@
         }
       }
     },
+    "Amount in pounds": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount in pounds"
+          }
+        }
+      }
+    },
     "Amount to add, in pounds": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Amount to add, in pounds"
+          }
+        }
+      }
+    },
+    "And %lld days with no spending at all.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And %lld days with no spending at all."
+          }
+        }
+      }
+    },
+    "And 1 day with no spending at all.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And 1 day with no spending at all."
+          }
+        }
+      }
+    },
+    "Any amount": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any amount"
+          }
+        }
+      }
+    },
+    "Any date": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any date"
+          }
+        }
+      }
+    },
+    "App icon": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App icon"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        }
+      }
+    },
+    "Apply": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply"
+          }
+        }
+      }
+    },
+    "as in %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "as in %@."
+          }
+        }
+      }
+    },
+    "Ask Siri": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask Siri"
+          }
+        }
+      }
+    },
+    "Average spending by day of the week": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average spending by day of the week"
+          }
+        }
+      }
+    },
+    "Average spent": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average spent"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "Balances": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balances"
+          }
+        }
+      }
+    },
+    "Best %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best %@"
+          }
+        }
+      }
+    },
+    "Best day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best day"
+          }
+        }
+      }
+    },
+    "Biggest change": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biggest change"
+          }
+        }
+      }
+    },
+    "Bills calendar": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bills calendar"
+          }
+        }
+      }
+    },
+    "Blue": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blue"
+          }
+        }
+      }
+    },
+    "Both amounts are included. Leave one empty for no limit.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both amounts are included. Leave one empty for no limit."
+          }
+        }
+      }
+    },
+    "Both days are included.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both days are included."
           }
         }
       }
@@ -223,12 +943,132 @@
         }
       }
     },
+    "Budget streak": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget streak"
+          }
+        }
+      }
+    },
+    "Budgets close to their limit": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budgets close to their limit"
+          }
+        }
+      }
+    },
+    "Built in": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built in"
+          }
+        }
+      }
+    },
+    "Built-in categories can't be renamed or deleted.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in categories can't be renamed or deleted."
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Check categories in one go": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check categories in one go"
+          }
+        }
+      }
+    },
+    "Choose a category": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a category"
+          }
+        }
+      }
+    },
+    "Choose Lock Screen, then tap the space below the time.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Lock Screen, then tap the space below the time."
+          }
+        }
+      }
+    },
+    "Choose the goal to put money aside for.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the goal to put money aside for."
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "Close recap": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close recap"
+          }
+        }
+      }
+    },
+    "Codes are redeemed by the App Store with your Apple Account.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codes are redeemed by the App Store with your Apple Account."
+          }
+        }
+      }
+    },
+    "Colour": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colour"
           }
         }
       }
@@ -243,6 +1083,16 @@
         }
       }
     },
+    "Confirm category": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm category"
+          }
+        }
+      }
+    },
     "Continue": {
       "localizations": {
         "en-GB": {
@@ -253,12 +1103,92 @@
         }
       }
     },
+    "Copied": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        }
+      }
+    },
+    "Copy code": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy code"
+          }
+        }
+      }
+    },
+    "Couldn't change the category": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't change the category"
+          }
+        }
+      }
+    },
     "Couldn't save your goals": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't save your goals"
+          }
+        }
+      }
+    },
+    "Couldn't undo the change": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't undo the change"
+          }
+        }
+      }
+    },
+    "Custom amount": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom amount"
+          }
+        }
+      }
+    },
+    "Custom dates": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom dates"
+          }
+        }
+      }
+    },
+    "Custom dates…": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom dates…"
+          }
+        }
+      }
+    },
+    "Custom range…": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom range…"
           }
         }
       }
@@ -279,6 +1209,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "Day"
+          }
+        }
+      }
+    },
+    "day by day.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "day by day."
+          }
+        }
+      }
+    },
+    "Day of the week": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day of the week"
+          }
+        }
+      }
+    },
+    "DayLedger couldn't tell what this was for.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger couldn't tell what this was for."
+          }
+        }
+      }
+    },
+    "DayLedger doesn't have enough of %@ to compare it with.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger doesn't have enough of %@ to compare it with."
+          }
+        }
+      }
+    },
+    "DayLedger Pro": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger Pro"
+          }
+        }
+      }
+    },
+    "DayLedger Pro isn't available in this build.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger Pro isn't available in this build."
+          }
+        }
+      }
+    },
+    "DayLedger uses TrueLayer, an FCA-authorised Open Banking provider, for read-only access. Your bank login details never pass through the app. Banks ask you to confirm access again every %lld days.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger uses TrueLayer, an FCA-authorised Open Banking provider, for read-only access. Your bank login details never pass through the app. Banks ask you to confirm access again every %lld days."
+          }
+        }
+      }
+    },
+    "DayLedger widgets show what you've spent today and your budget streak on your Home Screen and Lock Screen.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger widgets show what you've spent today and your budget streak on your Home Screen and Lock Screen."
+          }
+        }
+      }
+    },
+    "DayLedger's access to %@ runs out on %@. Reconnect it in Settings to keep your payments coming in.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger's access to %@ runs out on %@. Reconnect it in Settings to keep your payments coming in."
+          }
+        }
+      }
+    },
+    "days under budget": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "days under budget"
           }
         }
       }
@@ -313,6 +1343,46 @@
         }
       }
     },
+    "Don't show again": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't show again"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Down %@ over %lld days": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down %@ over %lld days"
+          }
+        }
+      }
+    },
+    "Due this month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due this month"
+          }
+        }
+      }
+    },
     "During quiet hours, budget alerts, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.": {
       "localizations": {
         "en-GB": {
@@ -323,12 +1393,32 @@
         }
       }
     },
+    "Earned": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earned"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Edit"
+          }
+        }
+      }
+    },
+    "Edit category": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit category"
           }
         }
       }
@@ -353,12 +1443,32 @@
         }
       }
     },
+    "Enter amounts like 10 or 12.50.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter amounts like 10 or 12.50."
+          }
+        }
+      }
+    },
     "Enter an amount in pounds, like 150 or 12.50": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Enter an amount in pounds, like 150 or 12.50"
+          }
+        }
+      }
+    },
+    "Example figures. Your widgets show your own.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example figures. Your widgets show your own."
           }
         }
       }
@@ -373,12 +1483,52 @@
         }
       }
     },
+    "Find a payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find a payment"
+          }
+        }
+      }
+    },
     "From": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "From"
+          }
+        }
+      }
+    },
+    "From %@ to %@. Give each one a category so your totals and budgets are right.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From %@ to %@. Give each one a category so your totals and budgets are right."
+          }
+        }
+      }
+    },
+    "Give a free month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give a free month"
+          }
+        }
+      }
+    },
+    "Give a friend a free month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give a friend a free month"
           }
         }
       }
@@ -413,6 +1563,206 @@
         }
       }
     },
+    "Got it": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got it"
+          }
+        }
+      }
+    },
+    "Green": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green"
+          }
+        }
+      }
+    },
+    "Grey": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grey"
+          }
+        }
+      }
+    },
+    "Hide recap banner": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide recap banner"
+          }
+        }
+      }
+    },
+    "Highest: %@, %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highest: %@, %@."
+          }
+        }
+      }
+    },
+    "Home Screen": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Screen"
+          }
+        }
+      }
+    },
+    "How far along each goal is.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How far along each goal is."
+          }
+        }
+      }
+    },
+    "I spent": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I spent"
+          }
+        }
+      }
+    },
+    "I tracked": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tracked"
+          }
+        }
+      }
+    },
+    "I've stayed within my daily allowance for": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I've stayed within my daily allowance for"
+          }
+        }
+      }
+    },
+    "Icon": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon"
+          }
+        }
+      }
+    },
+    "in a row with nothing spent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in a row with nothing spent."
+          }
+        }
+      }
+    },
+    "in a row within my daily allowance.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in a row within my daily allowance."
+          }
+        }
+      }
+    },
+    "in a row within your daily allowance.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in a row within your daily allowance."
+          }
+        }
+      }
+    },
+    "in a row.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in a row."
+          }
+        }
+      }
+    },
+    "in a row. Best: %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in a row. Best: %@."
+          }
+        }
+      }
+    },
+    "in a row. My best run yet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in a row. My best run yet."
+          }
+        }
+      }
+    },
+    "Indigo": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indigo"
+          }
+        }
+      }
+    },
+    "Invite & codes": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite & codes"
+          }
+        }
+      }
+    },
+    "Invite code": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite code"
+          }
+        }
+      }
+    },
     "It's been a week since you opened DayLedger. Have a look at where your money went.": {
       "localizations": {
         "en-GB": {
@@ -429,6 +1779,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "It's been three weeks since you opened DayLedger. This is the last reminder; we won't send another."
+          }
+        }
+      }
+    },
+    "Its payments move to Other and its budget is removed.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its payments move to Other and its budget is removed."
           }
         }
       }
@@ -453,6 +1813,56 @@
         }
       }
     },
+    "Lock Screen": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock Screen"
+          }
+        }
+      }
+    },
+    "Longest streak": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest streak"
+          }
+        }
+      }
+    },
+    "Longest streak in %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest streak in %@"
+          }
+        }
+      }
+    },
+    "Looks right": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looks right"
+          }
+        }
+      }
+    },
+    "Lowest: %@, %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowest: %@, %@."
+          }
+        }
+      }
+    },
     "Made on this iPhone": {
       "localizations": {
         "en-GB": {
@@ -463,12 +1873,192 @@
         }
       }
     },
+    "Make your own categories with an icon and colour. When you change the category of all of a merchant's transactions, new ones from that merchant get it too.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make your own categories with an icon and colour. When you change the category of all of a merchant's transactions, new ones from that merchant get it too."
+          }
+        }
+      }
+    },
+    "Merchant · %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merchant · %@"
+          }
+        }
+      }
+    },
+    "Midnight": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midnight"
+          }
+        }
+      }
+    },
+    "Midnight is free. Mint and Sunrise come with DayLedger Pro.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midnight is free. Mint and Sunrise come with DayLedger Pro."
+          }
+        }
+      }
+    },
+    "Mint": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mint"
+          }
+        }
+      }
+    },
+    "Month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month"
+          }
+        }
+      }
+    },
+    "Monthly": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly"
+          }
+        }
+      }
+    },
+    "Monthly average: %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly average: %@."
+          }
+        }
+      }
+    },
+    "Most of it went on": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most of it went on"
+          }
+        }
+      }
+    },
+    "Most of my spending went on": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most of my spending went on"
+          }
+        }
+      }
+    },
+    "Moved to %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved to %@"
+          }
+        }
+      }
+    },
+    "My %@ on DayLedger": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My %@ on DayLedger"
+          }
+        }
+      }
+    },
+    "My best run within my daily allowance is": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My best run within my daily allowance is"
+          }
+        }
+      }
+    },
+    "My DayLedger streak": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My DayLedger streak"
+          }
+        }
+      }
+    },
+    "My lightest spending day was": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My lightest spending day was"
+          }
+        }
+      }
+    },
+    "My longest run was": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My longest run was"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
     "Name, like Holiday": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Name, like Holiday"
+          }
+        }
+      }
+    },
+    "Narrow down your payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narrow down your payments"
           }
         }
       }
@@ -493,6 +2083,16 @@
         }
       }
     },
+    "New category": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New category"
+          }
+        }
+      }
+    },
     "New goal": {
       "localizations": {
         "en-GB": {
@@ -503,12 +2103,52 @@
         }
       }
     },
+    "New in %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New in %@."
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        }
+      }
+    },
+    "Next month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next month"
+          }
+        }
+      }
+    },
     "Next, iOS will ask whether DayLedger may send you notifications. Here's what you'd get.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Next, iOS will ask whether DayLedger may send you notifications. Here's what you'd get."
+          }
+        }
+      }
+    },
+    "No change over %lld days": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No change over %lld days"
           }
         }
       }
@@ -533,12 +2173,112 @@
         }
       }
     },
+    "No maximum": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No maximum"
+          }
+        }
+      }
+    },
+    "No minimum": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No minimum"
+          }
+        }
+      }
+    },
+    "No payments need a look right now.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No payments need a look right now."
+          }
+        }
+      }
+    },
+    "No regular payments yet": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No regular payments yet"
+          }
+        }
+      }
+    },
+    "Not earned yet": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not earned yet"
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Not now"
+          }
+        }
+      }
+    },
+    "Nothing due.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing due."
+          }
+        }
+      }
+    },
+    "Nothing in %@, after %@ in %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing in %@, after %@ in %@."
+          }
+        }
+      }
+    },
+    "Nothing is in Other this week.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is in Other this week."
+          }
+        }
+      }
+    },
+    "Nothing left to review.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing left to review."
+          }
+        }
+      }
+    },
+    "Nothing to show yet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to show yet."
           }
         }
       }
@@ -623,6 +2363,96 @@
         }
       }
     },
+    "Once DayLedger spots payments that repeat, they show up here on the days they're due.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once DayLedger spots payments that repeat, they show up here on the days they're due."
+          }
+        }
+      }
+    },
+    "Only %@ spent that day.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only %@ spent that day."
+          }
+        }
+      }
+    },
+    "Open today's spending": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open today's spending"
+          }
+        }
+      }
+    },
+    "Opens DayLedger on Today: what you've spent and your latest transactions.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens DayLedger on Today: what you've spent and your latest transactions."
+          }
+        }
+      }
+    },
+    "Opens the story of last month's spending.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the story of last month's spending."
+          }
+        }
+      }
+    },
+    "Opens your goals, where you can add money to them.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens your goals, where you can add money to them."
+          }
+        }
+      }
+    },
+    "Opens your goals, where you can add one.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens your goals, where you can add one."
+          }
+        }
+      }
+    },
+    "Or pick the right category": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or pick the right category"
+          }
+        }
+      }
+    },
+    "Orange": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orange"
+          }
+        }
+      }
+    },
     "Over": {
       "localizations": {
         "en-GB": {
@@ -639,6 +2469,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Over the %lld months left, counting this one. It's rounded up to the penny, so saving it every month gets you there."
+          }
+        }
+      }
+    },
+    "Past its target date, %@ to go": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Past its target date, %@ to go"
+          }
+        }
+      }
+    },
+    "Pay expected": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay expected"
+          }
+        }
+      }
+    },
+    "Payments in Other": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payments in Other"
+          }
+        }
+      }
+    },
+    "Pick DayLedger from the list.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick DayLedger from the list."
+          }
+        }
+      }
+    },
+    "Pink": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pink"
+          }
+        }
+      }
+    },
+    "Previews of the Today's spending and Budget streak widgets, with example figures.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previews of the Today's spending and Budget streak widgets, with example figures."
+          }
+        }
+      }
+    },
+    "Previous month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous month"
+          }
+        }
+      }
+    },
+    "Purple": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purple"
+          }
+        }
+      }
+    },
+    "Put money aside": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put money aside"
           }
         }
       }
@@ -693,12 +2613,162 @@
         }
       }
     },
+    "Reached": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reached"
+          }
+        }
+      }
+    },
+    "Recap progress": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recap progress"
+          }
+        }
+      }
+    },
+    "Red": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red"
+          }
+        }
+      }
+    },
+    "Redeem a code": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redeem a code"
+          }
+        }
+      }
+    },
+    "Regular payment · %@ monthly": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular payment · %@ monthly"
+          }
+        }
+      }
+    },
+    "Regular payment · %@ weekly": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular payment · %@ weekly"
+          }
+        }
+      }
+    },
+    "Regular payment · %@ yearly": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular payment · %@ yearly"
+          }
+        }
+      }
+    },
+    "Remove custom dates": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove custom dates"
+          }
+        }
+      }
+    },
+    "Remove custom range": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove custom range"
+          }
+        }
+      }
+    },
+    "Rename, or change the icon and colour": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename, or change the icon and colour"
+          }
+        }
+      }
+    },
+    "Review %lld": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review %lld"
+          }
+        }
+      }
+    },
+    "Review %lld+": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review %lld+"
+          }
+        }
+      }
+    },
+    "Review categories": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review categories"
+          }
+        }
+      }
+    },
+    "Review goes through recent payments one at a time so your budgets stay right.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review goes through recent payments one at a time so your budgets stay right."
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Save"
+          }
+        }
+      }
+    },
+    "Save towards something, like a holiday or a rainy day, and see how much to put aside each month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save towards something, like a holiday or a rainy day, and see how much to put aside each month."
           }
         }
       }
@@ -773,6 +2843,86 @@
         }
       }
     },
+    "Say u{201C}How much have I spent today in DayLedgeru{201D} to hear today's total without opening the app.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Say u{201C}How much have I spent today in DayLedgeru{201D} to hear today's total without opening the app."
+          }
+        }
+      }
+    },
+    "Screen %lld of %lld": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen %lld of %lld"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        }
+      }
+    },
+    "Search for DayLedger, choose a widget and size, then tap Add Widget.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search for DayLedger, choose a widget and size, then tap Add Widget."
+          }
+        }
+      }
+    },
+    "See all": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all"
+          }
+        }
+      }
+    },
+    "See all: %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all: %@"
+          }
+        }
+      }
+    },
+    "See today's spending without opening the app": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See today's spending without opening the app"
+          }
+        }
+      }
+    },
+    "Set a goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a goal"
+          }
+        }
+      }
+    },
     "Set a target date": {
       "localizations": {
         "en-GB": {
@@ -793,6 +2943,166 @@
         }
       }
     },
+    "Share": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        }
+      }
+    },
+    "Share invite": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share invite"
+          }
+        }
+      }
+    },
+    "Share your invite and a friend gets their first month of DayLedger Pro free. They open the link on their iPhone and the App Store does the rest.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share your invite and a friend gets their first month of DayLedger Pro free. They open the link on their iPhone and the App Store does the rest."
+          }
+        }
+      }
+    },
+    "Shares an image with percentages and days only, no amounts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shares an image with percentages and days only, no amounts"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        }
+      }
+    },
+    "Skip this step": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip this step"
+          }
+        }
+      }
+    },
+    "Small days add up.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small days add up."
+          }
+        }
+      }
+    },
+    "Sorted automatically. Is it right?": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorted automatically. Is it right?"
+          }
+        }
+      }
+    },
+    "Spending by day in %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending by day in %@"
+          }
+        }
+      }
+    },
+    "Spending category": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending category"
+          }
+        }
+      }
+    },
+    "Spending on %@ by month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending on %@ by month"
+          }
+        }
+      }
+    },
+    "Spending over the last six months": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending over the last six months"
+          }
+        }
+      }
+    },
+    "Spent": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent"
+          }
+        }
+      }
+    },
+    "Standard": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        }
+      }
+    },
+    "Stay within today's allowance to start a streak.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay within today's allowance to start a streak."
+          }
+        }
+      }
+    },
+    "Step %lld of %lld": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld of %lld"
+          }
+        }
+      }
+    },
     "Still here if you need it": {
       "localizations": {
         "en-GB": {
@@ -803,12 +3113,92 @@
         }
       }
     },
+    "Still to pay this month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still to pay this month"
+          }
+        }
+      }
+    },
+    "Streak": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streak"
+          }
+        }
+      }
+    },
     "Summaries when you want them": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Summaries when you want them"
+          }
+        }
+      }
+    },
+    "Sunrise": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunrise"
+          }
+        }
+      }
+    },
+    "Swipe a payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe a payment"
+          }
+        }
+      }
+    },
+    "Swipe right if the category looks right, left to skip it, or pick another category below the card.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe right if the category looks right, left to skip it, or pick another category below the card."
+          }
+        }
+      }
+    },
+    "Swipe right to confirm, left to skip.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe right to confirm, left to skip."
+          }
+        }
+      }
+    },
+    "Tap a category to change it. Your choice is kept when your bank updates the transaction, and syncs to your other devices if you use cloud sync. Rules for new transactions, and your own categories, are in Settings → Categories.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a category to change it. Your choice is kept when your bank updates the transaction, and syncs to your other devices if you use cloud sync. Rules for new transactions, and your own categories, are in Settings → Categories."
+          }
+        }
+      }
+    },
+    "Tap Edit, then Add Widget (or the + button).": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Edit, then Add Widget (or the + button)."
           }
         }
       }
@@ -833,6 +3223,36 @@
         }
       }
     },
+    "Teal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teal"
+          }
+        }
+      }
+    },
+    "than in %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "than in %@."
+          }
+        }
+      }
+    },
+    "Thanks for supporting DayLedger: every icon is yours to use.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thanks for supporting DayLedger: every icon is yours to use."
+          }
+        }
+      }
+    },
     "That takes it to %@.": {
       "localizations": {
         "en-GB": {
@@ -849,6 +3269,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "That takes it to %@: goal reached."
+          }
+        }
+      }
+    },
+    "That's %@ less than in %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's %@ less than in %@."
+          }
+        }
+      }
+    },
+    "That's %@ more than in %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's %@ more than in %@."
+          }
+        }
+      }
+    },
+    "That's the same as in %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's the same as in %@."
+          }
+        }
+      }
+    },
+    "The App Store decides who can use the code and how many times. Your friend needs an Apple Account; DayLedger doesn't learn who redeemed it.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The App Store decides who can use the code and how many times. Your friend needs an Apple Account; DayLedger doesn't learn who redeemed it."
+          }
+        }
+      }
+    },
+    "The biggest change was in": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The biggest change was in"
           }
         }
       }
@@ -873,12 +3343,82 @@
         }
       }
     },
+    "The icon couldn't be changed. Try again in a moment.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The icon couldn't be changed. Try again in a moment."
+          }
+        }
+      }
+    },
+    "The recap stays available on the Insights tab.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recap stays available on the Insights tab."
+          }
+        }
+      }
+    },
+    "The same": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same"
+          }
+        }
+      }
+    },
+    "The trend builds up as DayLedger checks your balances each day.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The trend builds up as DayLedger checks your balances each day."
+          }
+        }
+      }
+    },
+    "There's already a category with this name.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's already a category with this name."
+          }
+        }
+      }
+    },
+    "This day has gone.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day has gone."
+          }
+        }
+      }
+    },
     "This goal was deleted": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "This goal was deleted"
+          }
+        }
+      }
+    },
+    "This month's budgets that are at 80% or more.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month's budgets that are at 80% or more."
           }
         }
       }
@@ -893,6 +3433,86 @@
         }
       }
     },
+    "To": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "Today went over its allowance. A new streak can start tomorrow.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today went over its allowance. A new streak can start tomorrow."
+          }
+        }
+      }
+    },
+    "Top category": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top category"
+          }
+        }
+      }
+    },
+    "Total balance": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total balance"
+          }
+        }
+      }
+    },
+    "Total balance over time": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total balance over time"
+          }
+        }
+      }
+    },
+    "Touch and hold an empty part of your Home Screen until the apps jiggle.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold an empty part of your Home Screen until the apps jiggle."
+          }
+        }
+      }
+    },
+    "Touch and hold your Lock Screen, then tap Customise.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold your Lock Screen, then tap Customise."
+          }
+        }
+      }
+    },
     "Trial ending reminder": {
       "localizations": {
         "en-GB": {
@@ -903,12 +3523,52 @@
         }
       }
     },
+    "Try again": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "Under-budget streak": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under-budget streak"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        }
+      }
+    },
     "Until": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Until"
+          }
+        }
+      }
+    },
+    "Up %@ over %lld days": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up %@ over %lld days"
           }
         }
       }
@@ -945,12 +3605,92 @@
         }
       }
     },
+    "Use the chips to show one category, an amount range or a period. Tap a chip again to pick your own range.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the chips to show one category, an amount range or a period. Tap a chip again to pick your own range."
+          }
+        }
+      }
+    },
+    "Use them on a transaction's page, for budgets and in category rules. They're kept on this iPhone.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use them on a transaction's page, for budgets and in category rules. They're kept on this iPhone."
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
+          }
+        }
+      }
+    },
+    "View recap": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View recap"
+          }
+        }
+      }
+    },
+    "Warn me a week before access expires": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warn me a week before access expires"
+          }
+        }
+      }
+    },
+    "Weekly": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly"
+          }
+        }
+      }
+    },
+    "Weekly review": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly review"
+          }
+        }
+      }
+    },
     "Weekly summary": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Weekly summary"
+          }
+        }
+      }
+    },
+    "What you've spent today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you've spent today"
           }
         }
       }
@@ -965,12 +3705,162 @@
         }
       }
     },
+    "Widgets": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets"
+          }
+        }
+      }
+    },
+    "With a new category, new payments are sorted the same way.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With a new category, new payments are sorted the same way."
+          }
+        }
+      }
+    },
     "With a target date, DayLedger works out how much to put aside each month.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "With a target date, DayLedger works out how much to put aside each month."
+          }
+        }
+      }
+    },
+    "Worked out from your regular payments and recent pay, so dates and amounts are estimates. Days already gone are left blank.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worked out from your regular payments and recent pay, so dates and amounts are estimates. Days already gone are left blank."
+          }
+        }
+      }
+    },
+    "Yearly": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yearly"
+          }
+        }
+      }
+    },
+    "Yellow": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yellow"
+          }
+        }
+      }
+    },
+    "You have no savings goals yet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have no savings goals yet."
+          }
+        }
+      }
+    },
+    "You haven't made any categories yet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You haven't made any categories yet."
+          }
+        }
+      }
+    },
+    "You haven't set any budgets. You can set them on Insights.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You haven't set any budgets. You can set them on Insights."
+          }
+        }
+      }
+    },
+    "You spent": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You spent"
+          }
+        }
+      }
+    },
+    "Your %@ recap": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %@ recap"
+          }
+        }
+      }
+    },
+    "Your best run so far": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your best run so far"
+          }
+        }
+      }
+    },
+    "Your categories": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your categories"
+          }
+        }
+      }
+    },
+    "Your ledger on every device, end-to-end encrypted, plus AI suggestions. Everything else stays free.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your ledger on every device, end-to-end encrypted, plus AI suggestions. Everything else stays free."
+          }
+        }
+      }
+    },
+    "Your lightest spending day was": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your lightest spending day was"
+          }
+        }
+      }
+    },
+    "Your longest run was": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your longest run was"
           }
         }
       }
