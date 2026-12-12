@@ -31,7 +31,8 @@ final class InsightsViewModelTests: XCTestCase {
             tx("mar3", 400, date(3, 4, 8), .coffee),
         ], refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { now })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { now },
+                                      computesOffMain: false)
         model.reload()
         return (model, settings)
     }
@@ -240,7 +241,8 @@ final class InsightsViewModelTests: XCTestCase {
         try repository.apply([salary, febTakeaway, marTakeaway, tx("lunch", 700, date(3, 4, 13), .eatingOut)],
                              refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 4, 18) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 4, 18) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertEqual(model.sincePayday?.spentMinor, 5_700)
         XCTAssertEqual(model.sincePayday?.days, 4)
@@ -313,7 +315,8 @@ final class InsightsViewModelTests: XCTestCase {
                               tx("mar23b", 9_000, lastYear(3, 20), .groceries), tx("mar1", 1_000, date(3, 1), .groceries), pending],
                              refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 4, 18) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 4, 18) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertEqual(model.sameMonthLastYearMinor, 2_000, "1 to 4 March 2023 only")
         XCTAssertEqual(model.changeFromLastYear ?? 0, 0.5, accuracy: 0.0001)
@@ -339,10 +342,12 @@ final class InsightsViewModelTests: XCTestCase {
     func testRegularPaymentsThatMayHaveStoppedAndAPagesHighestMonth() throws {
         let repository = try gymHistory()
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
-        let onTime = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        let onTime = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) },
+                                      computesOffMain: false)
         onTime.reload()
         XCTAssertTrue(onTime.recurringMayHaveStopped.isEmpty)
-        let late = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(4, 8) })
+        let late = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(4, 8) },
+                                      computesOffMain: false)
         late.reload()
         XCTAssertEqual(late.recurringMayHaveStopped.map(\.merchant), ["PureGym"], "38 days since the last monthly payment")
 
@@ -384,7 +389,8 @@ final class InsightsViewModelTests: XCTestCase {
                                          tx("atm", 2_000, date(3, 5), .cash)], refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         settings.categoryBudgets = [.groceries: 10_000]
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10, 18) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10, 18) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertEqual(model.cash, CashWithdrawals(count: 1, totalMinor: 2_000))
         XCTAssertEqual(model.longestNoSpendRun, 4)
@@ -402,7 +408,8 @@ final class InsightsViewModelTests: XCTestCase {
         }
         try repository.apply(years, refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertTrue(model.recurring.isEmpty, "The usual 400 days only see one payment")
         XCTAssertEqual(model.yearlyRenewalsSoon.map(\.merchant), ["Namecheap"])
@@ -438,7 +445,8 @@ final class InsightsViewModelTests: XCTestCase {
         try repository.apply(pay + gym + phone + [tx("meal", 9_000, date(3, 3), .eatingOut)], refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         settings.categoryBudgets = [.eatingOut: 5_000, .health: 5_000]
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertEqual(model.incomeChangeMinor, 50_000, "Against 1–10 February")
         XCTAssertEqual(model.purchaseCount, 3)
@@ -478,7 +486,8 @@ final class InsightsViewModelTests: XCTestCase {
                                               tx("lately", 9_000, date(3, 12), .groceries)], refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         settings.categoryBudgets = [.groceries: 15_000, .coffee: 1_000]
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 16) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 16) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertEqual(model.biggestRefund?.id, "r1")
         XCTAssertEqual(model.sevenDays, SevenDays(thisMinor: 9_000, previousMinor: 3_500), "£40 less the £5 refund on the 3rd")
@@ -510,7 +519,8 @@ final class InsightsViewModelTests: XCTestCase {
                              refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         settings.categoryBudgets = [.eatingOut: 500]
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertEqual(model.topMerchantSharePercent, 75)
         XCTAssertEqual(model.quietCategories, [.travel], "Travel on 1–10 February, nothing this month")
@@ -561,7 +571,8 @@ final class InsightsViewModelTests: XCTestCase {
 
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         settings.categoryBudgets = [.groceries: 5_000]
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertEqual(model.budgetedSharePercent, 30, "£10 of £33 (shopping is £23 after the refund)")
     }
@@ -573,7 +584,8 @@ final class InsightsViewModelTests: XCTestCase {
                              refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         settings.categoryBudgets = [.groceries: 5_000, .eatingOut: 2_000]
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertEqual(model.merchantCount, 3)
         XCTAssertEqual(model.previousMerchantCount, 1, "1–10 February only")
@@ -619,7 +631,8 @@ final class InsightsViewModelTests: XCTestCase {
                              refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         settings.largePaymentThresholdMinor = 1_000
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertEqual(model.largePurchases, LargePurchases(count: 3, totalMinor: 5_499), "£10 or more: PureGym, a and d")
         XCTAssertEqual(model.averagePerSpendingDayMinor, 2_100, "£62.99 over 1, 2 and 5 March")
@@ -645,7 +658,8 @@ final class InsightsViewModelTests: XCTestCase {
                              refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         settings.categoryBudgets = [.groceries: 500, .eatingOut: 100]
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertEqual(model.spendingDays?.days, 4)
         XCTAssertEqual(model.spendingDays?.of, 10, "1–10 March")
@@ -678,7 +692,8 @@ final class InsightsViewModelTests: XCTestCase {
                              refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         settings.categoryBudgets = [.groceries: 10_000, .travel: 5_000]
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 4, 18) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 4, 18) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertEqual(model.mostFrequentMerchant?.merchant, "Pret")
         XCTAssertEqual(model.mostFrequentMerchant?.paymentCount, 3)
@@ -692,7 +707,8 @@ final class InsightsViewModelTests: XCTestCase {
 
     func testWhatPaymentsThatMayHaveStoppedCostAYear() throws {
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
-        let late = InsightsViewModel(repository: try gymHistory(), settings: settings, calendar: calendar, now: { self.date(4, 8) })
+        let late = InsightsViewModel(repository: try gymHistory(), settings: settings, calendar: calendar, now: { self.date(4, 8) },
+                                      computesOffMain: false)
         late.reload()
         XCTAssertEqual(late.mayHaveStoppedYearlyMinor, 29_988, "Twelve payments of £24.99")
     }
@@ -833,7 +849,8 @@ final class InsightsViewModelTests: XCTestCase {
             tx("g1", 2_499, date(1, 1), .health), tx("g2", 2_499, date(2, 1), .health), tx("g3", 2_499, date(3, 1), .health),
         ].map { var gym = $0; gym.merchant = "PureGym"; return gym }, refreshedAccountIDs: [])
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 10) },
+                                      computesOffMain: false)
         model.reload()
         XCTAssertEqual(model.recurring.map(\.merchant), ["PureGym"])
         XCTAssertEqual(model.recurringMonthlyTotalMinor, 2_499)
@@ -850,7 +867,8 @@ final class InsightsViewModelTests: XCTestCase {
     func testAHiddenRegularPaymentLeavesTheListsUntilShownAgain() throws {
         let repository = try gymHistory()
         let settings = AppSettings(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 28) })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { self.date(3, 28) },
+                                      computesOffMain: false)
         model.reload()
         let gym = try XCTUnwrap(model.recurring.first)
         XCTAssertEqual(model.recurringYearlyTotalMinor, 2_499 * 12)
@@ -896,7 +914,8 @@ final class InsightsViewModelTests: XCTestCase {
         let scheduler = FakeScheduler()
         let service = RenewalReminderService(settings: settings, repository: repository, scheduler: scheduler, calendar: calendar)
         let now = date(3, 10)
-        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { now })
+        let model = InsightsViewModel(repository: repository, settings: settings, calendar: calendar, now: { now },
+                                      computesOffMain: false)
         model.reload()
         let gym = try XCTUnwrap(model.recurring.first)
 
