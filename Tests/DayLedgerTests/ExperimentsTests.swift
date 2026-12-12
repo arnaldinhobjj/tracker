@@ -146,6 +146,30 @@ final class ExperimentsTests: XCTestCase {
         ])
     }
 
+    func testATrialCountsOnlyWhenThePaywallWasShownWithAVariant() async throws {
+        // The paywall was first shown before the experiment existed (no variant on record).
+        makeCounts(variant: nil).note(.paywallShown)
+
+        // After the update the install is in variant B and starts a trial.
+        let counts = makeCounts(variant: .b)
+        counts.note(.paywallShown)
+        counts.note(.trialStarted)
+        await counts.setEnabled(true)
+
+        XCTAssertTrue(counts.notedVariants.isEmpty)
+        XCTAssertEqual(sender.reports.first?.events, [
+            .init(step: "paywall_shown", day: "2026-12-11"),
+            .init(step: "trial_started", day: "2026-12-11"),
+        ])
+    }
+
+    func testATrialTakesTheVariantThePaywallWasShownWith() {
+        makeCounts(variant: .a).note(.paywallShown)
+        let counts = makeCounts(variant: .b) // e.g. drawn again after a partial wipe
+        counts.note(.trialStarted)
+        XCTAssertEqual(counts.notedVariants, ["paywall_shown": "a", "trial_started": "a"])
+    }
+
     func testTheVariantNotedWithAStepIsKeptEvenIfTheInstallsVariantChanges() {
         let experiments = Experiments(defaults: defaults, pick: { .a })
         let counts = UsageCounts(defaults: defaults, sender: sender, appVersion: "1.4",

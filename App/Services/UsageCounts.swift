@@ -192,12 +192,27 @@ final class UsageCounts {
         guard days[step.rawValue] == nil else { return }
         days[step.rawValue] = Self.day(date ?? now())
         defaults.set(days, forKey: Keys.days)
-        if step.carriesPaywallVariant, let variant = paywallVariant() {
+        if let variant = experimentVariant(for: step) {
             var variants = notedVariants
             variants[step.rawValue] = variant.rawValue
             defaults.set(variants, forKey: Keys.variants)
         }
         if isEnabled { enqueue { [self] in await upload() } }
+    }
+
+    /// The paywall variant to note with a step reached now. A trial only counts for the
+    /// experiment when the paywall was first shown with a variant too: an install that saw the
+    /// paywall before the experiment existed has its exposure on record without one, and a trial
+    /// with a variant would then be a conversion with no matching exposure.
+    private func experimentVariant(for step: UsageStep) -> PaywallVariant? {
+        switch step {
+        case .paywallShown:
+            return paywallVariant()
+        case .trialStarted:
+            return notedVariants[UsageStep.paywallShown.rawValue].flatMap(PaywallVariant.init(rawValue:))
+        default:
+            return nil
+        }
     }
 
     /// Derives the steps from the app's state.
