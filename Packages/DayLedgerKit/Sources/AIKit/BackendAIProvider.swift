@@ -88,7 +88,7 @@ extension BackendAIProvider: SpendingAIProvider {
         try await chartedAnswer(question, summary: summary).text
     }
 
-    public func chartedAnswer(_ question: String, summary: SpendingSummary) async throws -> SpendingAnswer {
+    public func chartedAnswer(_ question: String, summary: SpendingSummary) async throws -> ChartedSpendingAnswer {
         let question = String(question.trimmingCharacters(in: .whitespacesAndNewlines).prefix(SpendingAILimits.maxQuestionLength))
         let text = try await request(SummaryRequest(kind: "question", summary: summary, question: question))
         return try SpendingAnswerParser.chartedAnswer(text, summary: summary)

@@ -224,7 +224,7 @@ public enum SpendingAnswerParser {
 public protocol SpendingAIProvider: Sendable {
     func answer(_ question: String, summary: SpendingSummary) async throws -> String
     /// The answer with the chart that fits it, if any (built on the device from `summary`).
-    func chartedAnswer(_ question: String, summary: SpendingSummary) async throws -> SpendingAnswer
+    func chartedAnswer(_ question: String, summary: SpendingSummary) async throws -> ChartedSpendingAnswer
     func review(month: String, summary: SpendingSummary) async throws -> MonthlyReview
     func suggestBudgets(summary: SpendingSummary) async throws -> [BudgetSuggestion]
     func suggestCategories(for merchants: [String]) async throws -> [CategorySuggestion]
@@ -232,8 +232,8 @@ public protocol SpendingAIProvider: Sendable {
 
 extension SpendingAIProvider {
     /// Providers that only answer in words: no chart.
-    public func chartedAnswer(_ question: String, summary: SpendingSummary) async throws -> SpendingAnswer {
-        SpendingAnswer(text: try await answer(question, summary: summary))
+    public func chartedAnswer(_ question: String, summary: SpendingSummary) async throws -> ChartedSpendingAnswer {
+        ChartedSpendingAnswer(text: try await answer(question, summary: summary))
     }
 }
 

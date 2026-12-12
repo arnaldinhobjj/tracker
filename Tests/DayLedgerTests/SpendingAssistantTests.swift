@@ -23,9 +23,9 @@ final class SpendingAssistantTests: XCTestCase {
             return "You spent £61 eating out."
         }
 
-        func chartedAnswer(_ question: String, summary: SpendingSummary) async throws -> SpendingAnswer {
+        func chartedAnswer(_ question: String, summary: SpendingSummary) async throws -> ChartedSpendingAnswer {
             let text = try await answer(question, summary: summary)
-            return SpendingAnswer(text: text, chart: SpendingAnswerChart.make(kind: chartKind, month: "2024-02", category: "", summary: summary))
+            return ChartedSpendingAnswer(text: text, chart: SpendingAnswerChart.make(kind: chartKind, month: "2024-02", category: "", summary: summary))
         }
 
         func review(month: String, summary: SpendingSummary) async throws -> MonthlyReview {

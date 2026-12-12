@@ -1,7 +1,7 @@
 import Foundation
 
 /// An answer to a question about spending, with the small chart that goes with it (if any).
-public struct SpendingAnswer: Equatable, Sendable {
+public struct ChartedSpendingAnswer: Equatable, Sendable {
     public var text: String
     public var chart: SpendingAnswerChart?
 
@@ -114,7 +114,7 @@ public struct SpendingAnswerChart: Equatable, Sendable {
 extension SpendingAnswerParser {
     /// The answer, plus the chart it names (built from `summary`). A missing or unusable chart
     /// just means no chart; a missing answer is still an error.
-    public static func chartedAnswer(_ text: String, summary: SpendingSummary) throws -> SpendingAnswer {
+    public static func chartedAnswer(_ text: String, summary: SpendingSummary) throws -> ChartedSpendingAnswer {
         let answer = try answer(text)
         struct Payload: Decodable {
             struct Chart: Decodable { let kind: String?; let month: String?; let category: String? }
@@ -122,7 +122,7 @@ extension SpendingAnswerParser {
         }
         let chart = ProposalParser.extractJSON(from: text).data(using: .utf8)
             .flatMap { try? JSONDecoder().decode(Payload.self, from: $0) }?.chart
-        return SpendingAnswer(
+        return ChartedSpendingAnswer(
             text: answer,
             chart: chart.flatMap { SpendingAnswerChart.make(kind: $0.kind, month: $0.month, category: $0.category, summary: summary) }
         )
