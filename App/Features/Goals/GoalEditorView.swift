@@ -5,8 +5,9 @@ import SwiftUI
 /// aside and, optionally, the day it should be reached by.
 struct GoalEditorView: View {
     let model: GoalsModel
-    /// The goal being edited. Nil: a new goal.
-    let goalID: String?
+    /// The goal being edited, as it was when the form opened. Nil: a new goal.
+    let original: SavingsGoal?
+    private var goalID: String? { original?.id }
 
     @Environment(\.dismiss) private var dismiss
     @State private var draft: GoalDraft
@@ -20,7 +21,7 @@ struct GoalEditorView: View {
 
     init(model: GoalsModel, goal: SavingsGoal? = nil) {
         self.model = model
-        goalID = goal?.id
+        original = goal
         let suggested = GoalDraft.suggestedDate()
         _draft = State(initialValue: goal.map { GoalDraft(goal: $0, suggestedDate: suggested) } ?? GoalDraft(suggestedDate: suggested))
         let today = Calendar.current.startOfDay(for: Date())
@@ -65,7 +66,7 @@ struct GoalEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if model.save(draft, editing: goalID) { dismiss() }
+                        if model.save(draft, editing: original) { dismiss() }
                     }
                     .disabled(!draft.isValid)
                     .accessibilityIdentifier("saveGoal")

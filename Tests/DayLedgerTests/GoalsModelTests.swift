@@ -69,15 +69,43 @@ final class GoalsModelTests: XCTestCase {
     func testEditingAGoalKeepsItsID() throws {
         try repository.save(SavingsGoal(id: "g1", name: "Holiday", targetMinor: 120_000, savedMinor: 30_000))
         let model = makeModel()
-        var edited = GoalDraft(goal: try XCTUnwrap(model.goal(id: "g1")), suggestedDate: now)
+        let original = try XCTUnwrap(model.goal(id: "g1"))
+        var edited = GoalDraft(goal: original, suggestedDate: now)
         edited.name = "Summer holiday"
         edited.targetText = "1500"
 
-        XCTAssertTrue(model.save(edited, editing: "g1"))
+        XCTAssertTrue(model.save(edited, editing: original))
 
         XCTAssertEqual(repository.goals(), [SavingsGoal(id: "g1", name: "Summer holiday", targetMinor: 150_000, savedMinor: 30_000)])
         XCTAssertEqual(model.overview.goals.map(\.name), ["Summer holiday"])
         XCTAssertEqual(changes, 1)
+    }
+
+    func testEditingKeepsATopUpThatArrivedWhileTheFormWasOpen() throws {
+        try repository.save(SavingsGoal(id: "g1", name: "Holiday", targetMinor: 120_000, savedMinor: 30_000))
+        let model = makeModel()
+        let original = try XCTUnwrap(model.goal(id: "g1"))
+        var edited = GoalDraft(goal: original, suggestedDate: now)
+        // Another device added £100 and a sync stored it while the form was open.
+        try repository.save(SavingsGoal(id: "g1", name: "Holiday", targetMinor: 120_000, savedMinor: 40_000))
+        edited.name = "Summer holiday"
+
+        XCTAssertTrue(model.save(edited, editing: original))
+
+        XCTAssertEqual(repository.goals(), [SavingsGoal(id: "g1", name: "Summer holiday", targetMinor: 120_000, savedMinor: 40_000)])
+    }
+
+    func testEditingAGoalDeletedMeanwhileBringsItBack() throws {
+        try repository.save(SavingsGoal(id: "g1", name: "Holiday", targetMinor: 120_000, savedMinor: 30_000))
+        let model = makeModel()
+        let original = try XCTUnwrap(model.goal(id: "g1"))
+        var edited = GoalDraft(goal: original, suggestedDate: now)
+        try repository.delete(id: "g1")
+        edited.name = "Summer holiday"
+
+        XCTAssertTrue(model.save(edited, editing: original))
+
+        XCTAssertEqual(repository.goals(), [SavingsGoal(id: "g1", name: "Summer holiday", targetMinor: 120_000, savedMinor: 30_000)])
     }
 
     func testAddingMoney() throws {

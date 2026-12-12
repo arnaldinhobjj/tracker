@@ -42,12 +42,19 @@ final class GoalsModel {
         overview.goals.first { $0.id == id }
     }
 
-    /// Saves the form as a new goal, or over the goal with `id`. False when the form has problems
-    /// or the goal couldn't be saved.
+    /// Saves the form as a new goal, or as an edit of `original` (the goal the form opened with).
+    /// An edit changes only the fields the user changed, on top of the stored goal as it is now,
+    /// so money added on another device while the form was open isn't undone. False when the form
+    /// has problems or the goal couldn't be saved.
     @discardableResult
-    func save(_ draft: GoalDraft, editing id: String? = nil) -> Bool {
-        let made = if let id { draft.goal(id: id) } else { draft.goal() }
-        guard let goal = made else { return false }
+    func save(_ draft: GoalDraft, editing original: SavingsGoal? = nil) -> Bool {
+        guard let original else {
+            guard let goal = draft.goal() else { return false }
+            return write { try repository.save(goal, now: now()) }
+        }
+        guard let edited = draft.goal(id: original.id) else { return false }
+        // Deleted meanwhile (on another device): saving the form brings it back as edited.
+        let goal = repository.goal(id: original.id)?.applying(edited, editedFrom: original) ?? edited
         return write { try repository.save(goal, now: now()) }
     }
 

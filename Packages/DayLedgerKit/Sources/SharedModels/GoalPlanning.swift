@@ -49,6 +49,23 @@ extension SavingsGoal {
     }
 }
 
+// MARK: - Editing
+
+extension SavingsGoal {
+    /// This goal (the latest stored copy) with only the fields the user changed in the form:
+    /// those that differ between `original` (what the form opened with) and `edited` (what it
+    /// was saved as). A change that arrived meanwhile, such as money added on another device,
+    /// is kept unless the user changed that same field.
+    public func applying(_ edited: SavingsGoal, editedFrom original: SavingsGoal) -> SavingsGoal {
+        var goal = self
+        if edited.name != original.name { goal.name = edited.name }
+        if edited.targetMinor != original.targetMinor { goal.targetMinor = edited.targetMinor }
+        if edited.savedMinor != original.savedMinor { goal.savedMinor = edited.savedMinor }
+        if edited.targetDate != original.targetDate { goal.targetDate = edited.targetDate }
+        return goal
+    }
+}
+
 // MARK: - Status
 
 /// Where a goal stands, for the line under its name.

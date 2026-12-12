@@ -88,6 +88,41 @@ final class GoalPlanningTests: XCTestCase {
         XCTAssertEqual(goal(saved: 5).adding(Int.max).savedMinor, GoalAmount.maximumMinor)
     }
 
+    // MARK: Editing
+
+    func testAnEditKeepsWhatChangedElsewhereMeanwhile() {
+        let opened = goal(id: "g1", target: 120_000, saved: 30_000)
+        // Another device added £100 while the form was open; the user only renamed the goal.
+        let latest = goal(id: "g1", target: 120_000, saved: 40_000)
+        var edited = opened
+        edited.name = "Summer holiday"
+
+        let result = latest.applying(edited, editedFrom: opened)
+
+        XCTAssertEqual(result, SavingsGoal(id: "g1", name: "Summer holiday", targetMinor: 120_000, savedMinor: 40_000))
+    }
+
+    func testAnEditedFieldWinsOverAChangeElsewhere() {
+        let opened = goal(id: "g1", target: 120_000, saved: 30_000, by: date(2027, 6, 1))
+        let latest = goal("Renamed elsewhere", id: "g1", target: 150_000, saved: 40_000, by: date(2027, 6, 1))
+        var edited = opened
+        edited.savedMinor = 25_000
+        edited.targetDate = nil
+
+        let result = latest.applying(edited, editedFrom: opened)
+
+        XCTAssertEqual(result, SavingsGoal(id: "g1", name: "Renamed elsewhere", targetMinor: 150_000, savedMinor: 25_000))
+    }
+
+    func testAnEditWithNothingChangedElsewhereIsTheEditedGoal() {
+        let opened = goal(id: "g1", target: 120_000, saved: 30_000)
+        var edited = opened
+        edited.name = "Trip"
+        edited.targetMinor = 99_900
+        XCTAssertEqual(opened.applying(edited, editedFrom: opened), edited)
+        XCTAssertEqual(opened.applying(opened, editedFrom: opened), opened)
+    }
+
     // MARK: Status
 
     func testStatusOfAReachedGoal() {
