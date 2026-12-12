@@ -15,15 +15,23 @@ struct BankConnectionsSection: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(model.connections) { connection in
+                let daysLeft = model.daysLeft(for: connection)
+                let expiresSoon = daysLeft.map(BankAccessCountdown.isSoon(daysLeft:)) ?? false
                 HStack {
                     VStack(alignment: .leading) {
                         Text(connection.providerName)
                         Text(connection.needsReconnect ? "Access expired, reconnect" : "Connected \(connection.connectedAt.formatted(date: .abbreviated, time: .omitted))")
                             .font(.caption)
                             .foregroundStyle(connection.needsReconnect ? .orange : .secondary)
+                        if let daysLeft {
+                            Text(BankAccessCountdown.text(daysLeft: daysLeft))
+                                .font(.caption)
+                                .foregroundStyle(expiresSoon ? Design.Palette.warning : Design.Palette.textSecondary)
+                                .accessibilityIdentifier("bankAccessCountdown")
+                        }
                     }
                     Spacer()
-                    if connection.needsReconnect {
+                    if connection.needsReconnect || expiresSoon {
                         Button("Reconnect") { connect() }
                             .buttonStyle(.bordered)
                     }
@@ -33,6 +41,13 @@ struct BankConnectionsSection: View {
                         Task { await model.disconnect(connection) }
                     }
                 }
+            }
+            if model.canWarnBeforeExpiry, !model.connections.isEmpty {
+                Toggle("Warn me a week before access expires", isOn: Binding(
+                    get: { model.warnsBeforeExpiry },
+                    set: { on in Task { await model.setWarnsBeforeExpiry(on) } }
+                ))
+                .accessibilityIdentifier("bankExpiryWarningToggle")
             }
             Button {
                 connect()
@@ -47,7 +62,7 @@ struct BankConnectionsSection: View {
         } header: {
             Text("Bank accounts")
         } footer: {
-            Text("DayLedger uses TrueLayer, an FCA-authorised Open Banking provider, for read-only access. Your bank login details never pass through the app.")
+            Text("DayLedger uses TrueLayer, an FCA-authorised Open Banking provider, for read-only access. Your bank login details never pass through the app. Banks ask you to confirm access again every \(BankConnection.accessDays) days.")
         }
     }
 

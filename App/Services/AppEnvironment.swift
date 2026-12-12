@@ -205,12 +205,14 @@ final class AppEnvironment {
             await coordinator.request([.calendar, .cloud])
         }
         NotificationRouter.shared.attach(repository: transactionRepository) { [coordinator] in coordinator.schedule([.widget, .calendar, .cloud]) }
+        CategoryReview.attach(defaults: defaults) { [coordinator] in coordinator.schedule([.widget, .calendar, .cloud]) }
         wireAccount()
         SampleDataMode.onChange = { [weak account] in account?.onDeveloperSessionChanged?() }
         // Must happen at launch: when iOS relaunches the app for a visit, the location manager
         // has to exist (with monitoring on) to receive it.
         locationLogging.resumeIfEnabled()
         UsageCounts.start(in: self)
+        BankExpiryReminderService.start(in: self)
         ComeBackNudgeService.start(in: self)
     }
 
