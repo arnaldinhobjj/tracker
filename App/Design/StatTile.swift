@@ -8,7 +8,8 @@ import SwiftUI
 /// ```
 ///
 /// VoiceOver reads the tile as one element: the title as its label, then the value and detail.
-/// At accessibility text sizes the icon moves above the text and nothing is cut off.
+/// At accessibility text sizes the icon moves above the text and nothing is cut off. When the
+/// value changes its digits roll to the new one (not with Reduce Motion).
 struct StatTile: View {
     /// A line under the value, such as a comparison with last month.
     ///
@@ -108,6 +109,7 @@ struct StatTile: View {
                     // Shrink a long amount a little before wrapping it.
                     .lineLimit(isStacked ? nil : 1)
                     .minimumScaleFactor(isStacked ? 1 : 0.7)
+                    .animatedNumber(value)
                 if let detail {
                     HStack(alignment: .firstTextBaseline, spacing: Design.Spacing.xs) {
                         if let symbol = detail.systemImage {

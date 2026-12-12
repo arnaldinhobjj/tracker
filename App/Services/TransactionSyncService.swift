@@ -24,6 +24,8 @@ final class TransactionSyncService {
 
     /// Called after every successful sync (the widget hooks in here).
     var onSynced: (@MainActor () -> Void)?
+    /// Fetches the accounts' balances after each sync (`AccountBalanceService` hooks in here).
+    var fetchBalances: (@MainActor (Date) async -> Void)?
 
     init(bank: BankService, repository: TransactionRepository, defaults: UserDefaults) {
         self.bank = bank
@@ -62,6 +64,7 @@ final class TransactionSyncService {
         } catch {
             outcome.storageError = error
         }
+        await fetchBalances?(now)
         return outcome
     }
 

@@ -1,5 +1,6 @@
 import SharedModels
 import SwiftUI
+import TipKit
 
 /// All transactions, grouped by day, searchable and filterable with chips (category, amount and
 /// period). Tapping one opens it to change its category (the destination is declared by the
@@ -12,8 +13,19 @@ struct HistoryView: View {
     /// The category review on screen, if any.
     @State private var reviewQueue: ReviewQueueModel?
 
+    private let filtersTip = HistoryFiltersTip()
+    /// Whether the filters tip is showing; an inline tip that isn't would leave an empty row.
+    @State private var showsFiltersTip = false
+    private let reviewTip = ReviewQueueTip()
+    private let swipeTip = SwipeToReviewTip()
+
     var body: some View {
         List {
+            // Shown once, above the chips it explains; gone for good once a filter is used.
+            if showsFiltersTip {
+                TipView(filtersTip, arrowEdge: .bottom)
+                    .accessibilityIdentifier("historyFiltersTip")
+            }
             HistoryFilterBar(model: model)
             if model.days.isEmpty {
                 ContentUnavailableView {
@@ -62,11 +74,13 @@ struct HistoryView: View {
             if model.reviewCount > 0 {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
+                        reviewTip.invalidate(reason: .actionPerformed)
                         reviewQueue = model.makeReviewQueue(onChange: onTransactionChanged)
                     } label: {
                         Label(reviewTitle, systemImage: "rectangle.stack")
                             .labelStyle(.titleAndIcon)
                     }
+                    .popoverTip(reviewTip, arrowEdge: .top)
                     .accessibilityLabel(Text("Review categories"))
                     .accessibilityValue(Text("\(model.reviewCount) payments to check"))
                     .accessibilityIdentifier("reviewQueue")
@@ -77,8 +91,24 @@ struct HistoryView: View {
             // Categories may have changed, and fewer payments are waiting.
             model.reload()
             model.reloadReviewCount()
+            // Whether or not anything was swiped, the review has been seen.
+            swipeTip.invalidate(reason: .actionPerformed)
         }) { queue in
             ReviewQueueView(model: queue)
+                // How the card stack works, the first time it opens.
+                .safeAreaInset(edge: .bottom) {
+                    TipView(swipeTip)
+                        .padding(.horizontal)
+                        .accessibilityIdentifier("swipeToReviewTip")
+                }
+        }
+        .task {
+            for await shows in filtersTip.shouldDisplayUpdates {
+                showsFiltersTip = shows
+            }
+        }
+        .onChange(of: model.hasActiveFilters) { _, hasFilters in
+            if hasFilters { filtersTip.invalidate(reason: .actionPerformed) }
         }
         // Also after coming back from a transaction whose category changed.
         .onAppear {

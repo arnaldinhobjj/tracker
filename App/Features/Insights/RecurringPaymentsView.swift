@@ -249,6 +249,16 @@ struct RecurringPaymentsView: View {
             }
         }
         .navigationTitle("Regular payments")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                NavigationLink {
+                    BillsCalendarView(model: model)
+                } label: {
+                    Label("Bills calendar", systemImage: "calendar")
+                }
+                .accessibilityIdentifier("billsCalendar")
+            }
+        }
         // A renewal reminder, or a regular payment found in iPhone search, leads here: read which
         // payment it was about, scroll to it and highlight it.
         .itemFocus($focused) { if case .regularPayment = $0 { true } else { false } }

@@ -12,6 +12,7 @@ struct SpendWidgetView: View {
             if let snapshot = entry.snapshot, snapshot.hasBankConnection {
                 switch family {
                 case .systemMedium: MediumView(snapshot: snapshot)
+                case .systemLarge: LargeView(snapshot: snapshot, date: entry.date)
                 case .accessoryRectangular: RectangularView(snapshot: snapshot)
                 case .accessoryInline: InlineView(snapshot: snapshot)
                 case .accessoryCircular: CircularView(snapshot: snapshot)
@@ -120,6 +121,140 @@ private struct MediumView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+/// Today's total and latest spending, then the month's budgets and the regular payments due soon.
+private struct LargeView: View {
+    let snapshot: WidgetSnapshot
+    let date: Date
+
+    private var budgets: [BudgetStatus] {
+        Array(snapshot.displayedBudgets(at: date).prefix(WidgetSnapshot.largeWidgetRows))
+    }
+
+    private var upcoming: [WidgetSnapshot.UpcomingPayment] {
+        Array(snapshot.displayedUpcoming(at: date).prefix(WidgetSnapshot.largeWidgetRows))
+    }
+
+    private func money(_ minor: Int) -> String {
+        MoneyFormatting.string(minorUnits: minor, currencyCode: snapshot.currency)
+    }
+
+    var body: some View {
+        // Tight spacing: the large widget on an iPhone SE is only about 290 points tall.
+        VStack(alignment: .leading, spacing: Design.Spacing.xs) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HeaderLabel(needsReconnect: snapshot.needsReconnect)
+                    Text(total(snapshot))
+                        .font(.system(.title, design: .rounded).weight(.bold).monospacedDigit())
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                        .privacySensitive()
+                }
+                Spacer(minLength: Design.Spacing.sm)
+                // Plural forms come from the String Catalog ("%lld transactions").
+                Text("\(snapshot.transactionCount) transactions")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            SectionTitle("Budgets this month")
+            if budgets.isEmpty {
+                Text("Set budgets in DayLedger to see them here")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(budgets, id: \.category) { budget in
+                BudgetRow(budget: budget, money: money)
+            }
+
+            SectionTitle("Coming up")
+            if upcoming.isEmpty {
+                Text("No regular payments due this week")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(Array(upcoming.enumerated()), id: \.offset) { _, payment in
+                HStack(spacing: Design.Spacing.sm) {
+                    Text(payment.merchant)
+                        .font(.caption)
+                        .lineLimit(1)
+                    Spacer(minLength: Design.Spacing.xs)
+                    Text(payment.date, format: .dateTime.weekday(.abbreviated).day())
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Text(money(payment.amountMinor))
+                        .font(.caption.monospacedDigit())
+                        .privacySensitive()
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+private struct SectionTitle: View {
+    let title: LocalizedStringKey
+
+    init(_ title: LocalizedStringKey) {
+        self.title = title
+    }
+
+    var body: some View {
+        Text(title)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.top, Design.Spacing.sm)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// One budget: its name, a bar, and what's left (or how far over).
+private struct BudgetRow: View {
+    let budget: BudgetStatus
+    let money: (Int) -> String
+
+    private var tone: Design.Tone {
+        switch budget.level {
+        case .over: .negative
+        case .nearLimit: .warning
+        case .onTrack: .positive
+        }
+    }
+
+    private var left: String {
+        budget.remainingMinor < 0
+            ? String(localized: "\(money(-budget.remainingMinor)) over")
+            : String(localized: "\(money(budget.remainingMinor)) left")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
+            HStack(spacing: Design.Spacing.xs) {
+                Image(systemName: budget.category.symbolName)
+                    .font(.caption2)
+                    .foregroundStyle(.tint)
+                    .frame(width: 14)
+                    .accessibilityHidden(true)
+                Text(budget.category.displayName)
+                    .font(.caption)
+                    .lineLimit(1)
+                Spacer(minLength: Design.Spacing.xs)
+                Text(left)
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(tone.color)
+                    .privacySensitive()
+            }
+            ProgressView(value: min(budget.fraction, 1))
+                .tint(tone.color)
+                .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(Text("\(money(budget.spentMinor)) of \(money(budget.limitMinor))"))
     }
 }
 

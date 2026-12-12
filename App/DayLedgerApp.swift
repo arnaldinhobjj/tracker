@@ -7,6 +7,8 @@ import UserNotifications
 @MainActor
 struct DayLedgerApp: App {
     @State private var root = AppRoot()
+    /// Home Screen quick actions (Today, Add to a goal, Search).
+    @UIApplicationDelegateAdaptor(QuickActionAppDelegate.self) private var quickActionDelegate
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -17,6 +19,8 @@ struct DayLedgerApp: App {
         // Budget alerts and the daily summary also show while DayLedger is open.
         UNUserNotificationCenter.current().delegate = ForegroundNotificationPresenter.shared
         WeeklyReviewNotificationDelegate.install()
+        // Feature tips (TipKit). Hidden for the whole run under UI tests.
+        FeatureTips.configure()
     }
 
     var body: some Scene {
@@ -37,6 +41,7 @@ struct DayLedgerApp: App {
                 // A result tapped in iPhone search (the user-activity handler), and the page a
                 // search result, budget alert or renewal reminder leads to.
                 .itemLinks(environment: root.environment)
+                .quickActions(environment: root.environment)
                 // A transaction's page shows where the payment was made, from this environment's
                 // visits (also when a notification or the widget opens the page).
                 .onChange(of: ObjectIdentifier(root.environment), initial: true) { _, _ in

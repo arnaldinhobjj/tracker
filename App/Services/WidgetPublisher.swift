@@ -20,6 +20,7 @@ final class WidgetPublisher {
          reload: @escaping () -> Void = {
              WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.widgetKind)
              WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.streakWidgetKind)
+             WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.categoryWidgetKind)
          }) {
         self.store = store
         self.repository = repository
@@ -134,7 +135,7 @@ final class WidgetPublisher {
         }
         do {
             try store.save(snapshot)
-            // Only what Siri reads changed: the widgets needn't reload.
+            // Only what Siri and the daily summary read changed: the widgets needn't reload.
             if let previous, previous.widgetLooksTheSame(as: snapshot) { return false }
             reload()
             return true
