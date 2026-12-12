@@ -147,10 +147,16 @@ final class NotificationRouter {
             pendingTransactionKey = nil
             pendingTransactionID = nil
             if let repository {
-                if let transaction = repository.transaction(id: id) { show(transaction) }
+                if let transaction = repository.transaction(id: id) {
+                    show(transaction)
+                } else {
+                    dismissPresentedTransaction()
+                }
             } else {
                 pendingTransactionID = id
             }
+        } else {
+            dismissPresentedTransaction()
         }
         return target
     }
@@ -179,6 +185,14 @@ final class NotificationRouter {
         let start = now.addingTimeInterval(-Double(Self.transactionSearchDays) * 86_400)
         return LargePaymentAlertService.transaction(forKey: key,
                                                     in: repository.transactions(from: start, to: now.addingTimeInterval(86_400)))
+    }
+
+    /// Closes the page an earlier tap opened, so a link to Today shows Today and not an
+    /// unrelated transaction on top of it.
+    private func dismissPresentedTransaction() {
+        guard let earlier = presentedSheet, earlier.presentingViewController != nil else { return }
+        presentedSheet = nil
+        earlier.dismiss(animated: true)
     }
 
     private func show(_ transaction: BankTransaction) {

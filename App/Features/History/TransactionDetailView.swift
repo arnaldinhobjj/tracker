@@ -143,6 +143,10 @@ struct TransactionDetailView: View {
             visit = TransactionVisitLookup.shared.visit(for: model.transaction)
             loadPastPayments()
         }
+        // A likely match depends on the category (a subscription isn't bought in person).
+        .onChange(of: model.transaction.category) { _, _ in
+            visit = TransactionVisitLookup.shared.visit(for: model.transaction)
+        }
         .onChange(of: noteFocused) { _, focused in
             if !focused { model.saveNote(noteText) }
         }
