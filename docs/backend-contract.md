@@ -18,6 +18,12 @@ Change it here first, then on both sides.
   visits and savings goals are **end-to-end encrypted** on the device (see "Encryption"): the server stores ciphertext only.
   Also protected by TLS, Supabase at-rest encryption and row-level security. **Bank, Google and
   AI tokens/keys never leave the device** (Keychain only) and have no table.
+- **Account balances:** the app reads each connected account's and card's balance from
+  TrueLayer (`GET /data/v1/accounts/{id}/balance`, `GET /data/v1/cards/{id}/balance`) after a
+  bank sync, at most every 15 minutes, and keeps the latest balance plus about 120 days of daily
+  history on the device only (UserDefaults, wiped with "Delete all my data"). Balances have **no
+  table, are never synced**, and stay out of widgets, exports and AI requests. A card's
+  `current` balance is what is owed and counts against the total.
 - **TrueLayer client secret:** lives only in the `truelayer-token` function's secrets. Release
   builds of the app never contain it.
 - **Gating:** reading your own data needs a signed-in account; *writing* synced data needs an
