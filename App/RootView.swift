@@ -17,6 +17,9 @@ struct RootView: View {
     @State private var recap: MonthlyRecapModel
     @State private var widgetGuide: WidgetGuide
     @State private var showsWidgetGuide = false
+    /// The rating sheet was requested since launch: the widget guide waits for another launch.
+    /// Shared state, because the launch and becoming active can both be settling at once.
+    @State private var requestedReviewThisLaunch = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.requestReview) private var requestReview
@@ -152,8 +155,8 @@ struct RootView: View {
 
     /// The rating request first; the widget guide only on an open that didn't ask for a rating.
     private func askAfterSettling() async {
-        let askedForReview = await askForReviewIfGoodMoment()
-        if !askedForReview { await offerWidgetGuideIfDue() }
+        await askForReviewIfGoodMoment()
+        if !requestedReviewThisLaunch { await offerWidgetGuideIfDue() }
     }
 
     /// Shows the widget guide when `WidgetGuide` says it's time and nothing else is on screen.
@@ -161,7 +164,7 @@ struct RootView: View {
         guard !showsWidgetGuide else { return }
         let isDue = await widgetGuide.shouldOffer(earliestKnownUse: reviewPrompter.state.firstOpen)
         // Launch and becoming active can both get here; only the first shows it.
-        guard isDue, !showsWidgetGuide, scenePhase == .active, !recap.isShowingStory, !bankModel.isConnecting,
+        guard isDue, !showsWidgetGuide, !requestedReviewThisLaunch, scenePhase == .active, !recap.isShowingStory, !bankModel.isConnecting,
               today.error == nil, bankModel.error == nil,
               environment.accountSheet == nil, !environment.appLock.isLocked else { return }
         widgetGuide.recordShown()
@@ -190,6 +193,7 @@ struct RootView: View {
             )
         )
         guard reviewPrompter.takeMoment(context) != nil else { return false }
+        requestedReviewThisLaunch = true
         requestReview()
         return true
     }
