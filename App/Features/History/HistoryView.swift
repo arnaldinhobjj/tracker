@@ -3,9 +3,12 @@ import SwiftUI
 
 /// All transactions, grouped by day, searchable and filterable with chips (category, amount and
 /// period). Tapping one opens it to change its category (the destination is declared by the
-/// navigation stack's root, Today).
+/// navigation stack's root, Today). While payments are waiting for their category to be
+/// checked, a Review button in the navigation bar opens the review.
 struct HistoryView: View {
     @State var model: HistoryViewModel
+    /// The category review on screen, if any.
+    @State private var reviewQueue: ReviewQueueModel?
 
     var body: some View {
         List {
@@ -53,9 +56,42 @@ struct HistoryView: View {
             }
         }
         .onSubmit(of: .search) { model.rememberSearch() }
+        .toolbar {
+            if model.reviewCount > 0 {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        reviewQueue = model.makeReviewQueue()
+                    } label: {
+                        Label(reviewTitle, systemImage: "rectangle.stack")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .accessibilityLabel(Text("Review categories"))
+                    .accessibilityValue(Text("\(model.reviewCount) payments to check"))
+                    .accessibilityIdentifier("reviewQueue")
+                }
+            }
+        }
+        .sheet(item: $reviewQueue, onDismiss: {
+            // Categories may have changed, and fewer payments are waiting.
+            model.reload()
+            model.reloadReviewCount()
+        }) { queue in
+            ReviewQueueView(model: queue)
+        }
         // Also after coming back from a transaction whose category changed.
-        .onAppear { model.reload() }
+        .onAppear {
+            model.reload()
+            model.reloadReviewCount()
+        }
         // Opening a result counts as having searched for it.
         .onDisappear { model.rememberSearch() }
+    }
+
+    /// "Review 12", or "Review 50+" when the review is full.
+    private var reviewTitle: String {
+        let count = model.reviewCount
+        return count >= CategoryReviewQueue.limit
+            ? String(localized: "Review \(count)+")
+            : String(localized: "Review \(count)")
     }
 }
