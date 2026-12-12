@@ -76,9 +76,10 @@ final class LargePaymentAlertService {
     }
 
     /// The payment an alert was about: the newest with that key (the settled one, once it has
-    /// replaced the pending one the alert was sent for).
+    /// replaced the pending one the alert was sent for). Only money going out counts: a refund
+    /// from the same merchant for the same amount has the same key and is newer.
     static func transaction(forKey key: String, in transactions: [BankTransaction]) -> BankTransaction? {
-        transactions.filter { Self.key($0) == key }.max { $0.timestamp < $1.timestamp }
+        transactions.filter { $0.direction == .debit && Self.key($0) == key }.max { $0.timestamp < $1.timestamp }
     }
 
     static func text(for transaction: BankTransaction) -> (title: String, body: String) {

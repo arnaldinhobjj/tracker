@@ -153,4 +153,13 @@ final class NotificationRouterTests: XCTestCase {
         XCTAssertNil(LargePaymentAlertService.transaction(forKey: key, in: [other]))
         XCTAssertNil(LargePaymentAlertService.transaction(forKey: key, in: []))
     }
+
+    func testARefundIsNotThePaymentAnAlertWasAbout() {
+        let bought = payment("1", "Currys", 60_000, hoursAgo: 40)
+        var refund = payment("2", "Currys", 60_000, hoursAgo: 4)
+        refund.direction = .credit
+        let key = LargePaymentAlertService.key(bought)
+        XCTAssertEqual(LargePaymentAlertService.transaction(forKey: key, in: [refund, bought])?.id, "1")
+        XCTAssertNil(LargePaymentAlertService.transaction(forKey: key, in: [refund]))
+    }
 }
