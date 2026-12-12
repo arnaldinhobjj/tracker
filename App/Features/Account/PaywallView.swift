@@ -33,6 +33,9 @@ struct PaywallView: View {
             VStack(spacing: 28) {
                 header
                 benefits
+                if let steps = trialSteps {
+                    TrialTimeline(steps: steps)
+                }
                 purchaseArea
                 footer
             }
@@ -67,7 +70,7 @@ struct PaywallView: View {
                 .accessibilityHidden(true)
             Text("DayLedger Pro")
                 .font(.largeTitle.bold())
-            Text("Your ledger on all your devices, end-to-end encrypted, plus AI suggestions. Everything else stays free.")
+            Text("Your ledger on every device, end-to-end encrypted, plus AI suggestions. Everything else stays free.")
                 .font(.title3)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -75,13 +78,63 @@ struct PaywallView: View {
     }
 
     private var benefits: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Benefit(icon: "lock.icloud", title: "Synced and backed up, privately", detail: "Your transactions follow you to a new iPhone, end-to-end encrypted: only your devices can read them, not DayLedger. Visits too, if you choose.")
-            Benefit(icon: "sparkles", title: "AI suggestions", detail: "Events proposed from your routine, using an anonymised summary. Nothing is added until you approve it.")
-            Benefit(icon: "checkmark.circle", title: "Free without Pro", detail: "Today's spending, widgets, places and your calendar diary work on this iPhone without an account.")
+        VStack(alignment: .leading, spacing: Design.Spacing.lg) {
+            Benefit(icon: "lock.icloud", title: "Synced and backed up", detail: "End-to-end encrypted across your devices, so only you can read it. Visits too, if you choose.")
+            Benefit(icon: "sparkles", title: "AI suggestions", detail: "Events proposed from an anonymised summary of your routine. Nothing is added until you approve it.")
+            Benefit(icon: "checkmark.circle", title: "Free without Pro", detail: "Spending, widgets, places and your calendar diary stay free on this iPhone.")
         }
-        .padding(20)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .designCard(padding: Design.Spacing.lg)
+    }
+
+    // MARK: Trial timeline
+
+    /// How many days before the first charge the reminder arrives (`TrialReminderService`
+    /// schedules the notification itself).
+    private static let reminderLeadDays = TrialReminderService.daysBefore
+
+    /// What happens between starting the free trial and the first charge on the selected plan.
+    /// Nil when there is no free trial to show (not eligible, or the products haven't loaded).
+    private var trialSteps: [TrialStep]? {
+        guard subscriptions.introOfferDescription != nil,
+              let product = subscriptions.product,
+              let period = product.subscription?.introductoryOffer?.period else { return nil }
+        return Self.makeTrialSteps(trial: period, price: recurringPrice(for: product), now: Date(), calendar: .current)
+    }
+
+    /// Today, the reminder (two days before the charge) and the first charge. For the one-week
+    /// trial that is today, day 5 and day 7. The reminder is left out of a trial too short for it.
+    static func makeTrialSteps(trial: Product.SubscriptionPeriod, price: String, now: Date, calendar: Calendar) -> [TrialStep]? {
+        let unit: Calendar.Component
+        switch trial.unit {
+        case .day: unit = .day
+        case .week: unit = .weekOfYear
+        case .month: unit = .month
+        case .year: unit = .year
+        @unknown default: return nil
+        }
+        let today = calendar.startOfDay(for: now)
+        guard let chargeDate = calendar.date(byAdding: unit, value: trial.value, to: today),
+              let trialDays = calendar.dateComponents([.day], from: today, to: chargeDate).day, trialDays > 0 else { return nil }
+
+        var steps = [TrialStep(id: 0, icon: "lock.open", when: String(localized: "Today"),
+                               title: String(localized: "Full access"),
+                               detail: String(localized: "Sync, backup and AI suggestions unlock straight away. Nothing to pay today."))]
+        let reminderDay = trialDays - reminderLeadDays
+        if reminderDay > 0, let reminderDate = calendar.date(byAdding: .day, value: reminderDay, to: today) {
+            steps.append(TrialStep(id: 1, icon: "bell", when: "Day \(reminderDay)",
+                                   title: String(localized: "Reminder"),
+                                   detail: "On \(dayAndMonth(reminderDate)) DayLedger notifies you that your trial ends in \(reminderLeadDays) days, if you allow notifications."))
+        }
+        steps.append(TrialStep(id: 2, icon: "creditcard", when: "Day \(trialDays)",
+                               title: String(localized: "First charge"),
+                               detail: "\(price) on \(dayAndMonth(chargeDate)), unless you cancel at least 24 hours before."))
+        return steps
+    }
+
+    /// E.g. "19 December".
+    private static func dayAndMonth(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.wide))
     }
 
     @ViewBuilder
@@ -213,8 +266,13 @@ struct PaywallView: View {
         }
     }
 
+    /// E.g. "£39.99/year".
+    private func recurringPrice(for product: Product) -> String {
+        ProPlan(productID: product.id) == .yearly ? "\(product.displayPrice)/year" : "\(product.displayPrice)/month"
+    }
+
     private func priceLine(for product: Product) -> String {
-        let price = ProPlan(productID: product.id) == .yearly ? "\(product.displayPrice)/year" : "\(product.displayPrice)/month"
+        let price = recurringPrice(for: product)
         if subscriptions.introOfferDescription != nil {
             return "Then \(price) after the free trial"
         }
@@ -272,6 +330,71 @@ private struct PlanOption: View {
     }
 }
 
+/// One point on the paywall's trial timeline.
+struct TrialStep: Identifiable, Equatable {
+    let id: Int
+    let icon: String
+    /// E.g. "Today" or "Day 5".
+    let when: String
+    let title: String
+    let detail: String
+}
+
+/// The steps of the free trial, top to bottom, joined by a line.
+private struct TrialTimeline: View {
+    let steps: [TrialStep]
+
+    @ScaledMetric(relativeTo: .body) private var markerSize: CGFloat = 32
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("How your free trial works")
+                .font(.subheadline.weight(.semibold))
+                .padding(.bottom, Design.Spacing.md)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(steps) { step in
+                row(step, isLast: step.id == steps.last?.id)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .designCard(padding: Design.Spacing.lg)
+        .accessibilityIdentifier("trialTimeline")
+    }
+
+    private func row(_ step: TrialStep, isLast: Bool) -> some View {
+        HStack(alignment: .top, spacing: Design.Spacing.md) {
+            VStack(spacing: 0) {
+                Image(systemName: step.icon)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Design.Palette.accent)
+                    .frame(width: markerSize, height: markerSize)
+                    .background(Design.Palette.accentSoft, in: Circle())
+                if !isLast {
+                    Rectangle()
+                        .fill(Design.Palette.accentSoft)
+                        .frame(width: 2)
+                        .frame(maxHeight: .infinity)
+                }
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
+                Text(step.when)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Design.Palette.accent)
+                Text(step.title)
+                    .font(.subheadline.weight(.semibold))
+                Text(step.detail)
+                    .font(.footnote)
+                    .foregroundStyle(Design.Palette.textSecondary)
+            }
+            .padding(.bottom, isLast ? 0 : Design.Spacing.lg)
+            Spacer(minLength: 0)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct Benefit: View {
     let icon: String
     let title: String
@@ -281,12 +404,12 @@ private struct Benefit: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
                 .font(.title3)
-                .foregroundStyle(.tint)
+                .foregroundStyle(Design.Palette.accent)
                 .frame(width: 28)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
                 Text(title).font(.subheadline.weight(.semibold))
-                Text(detail).font(.footnote).foregroundStyle(.secondary)
+                Text(detail).font(.footnote).foregroundStyle(Design.Palette.textSecondary)
             }
         }
     }
