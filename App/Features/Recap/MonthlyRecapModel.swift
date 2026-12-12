@@ -99,6 +99,9 @@ final class MonthlyRecapModel {
 
     /// Opens the story. From the banner, that also puts the banner away: it has done its job.
     func open(fromBanner: Bool = false) {
+        // Budgets can change without any of the reload hooks firing (the budget editor), and
+        // they decide which streak the story tells: always present a fresh recap.
+        reload()
         guard recap != nil else { return }
         if fromBanner { dismissBanner() }
         isShowingStory = true

@@ -115,7 +115,8 @@ struct MonthlyRecapStoryView: View {
 
     // MARK: Moving
 
-    /// Left for the next screen, right for the one before, down to close.
+    /// Left for the next screen, right for the one before. (No swipe down to close: a screen
+    /// can scroll at large text sizes, and scrolling back up must not close the story.)
     private var swipe: some Gesture {
         DragGesture(minimumDistance: 24)
             .onEnded { value in
@@ -123,8 +124,6 @@ struct MonthlyRecapStoryView: View {
                 let vertical = value.translation.height
                 if abs(horizontal) > abs(vertical), abs(horizontal) > 40 {
                     move(by: horizontal < 0 ? 1 : -1)
-                } else if vertical > 120, abs(vertical) > abs(horizontal) * 2 {
-                    dismiss()
                 }
             }
     }

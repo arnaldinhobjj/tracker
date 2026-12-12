@@ -64,6 +64,23 @@ final class MonthlyRecapModelTests: XCTestCase {
         XCTAssertTrue(model.isShowingStory)
     }
 
+    func testOpeningUsesTheBudgetsAsTheyAreNow() throws {
+        let now = date(2024, 5, 10)
+        let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
+        try repository.apply(SampleData.transactions(asOf: now, calendar: calendar), refreshedAccountIDs: [])
+        let budgets = BudgetBox()
+        let model = MonthlyRecapModel(repository: repository, budgets: { budgets.value }, defaults: makeDefaults(),
+                                      source: .repository, now: { now }, calendar: calendar)
+        model.reload()
+        XCTAssertNotEqual(model.recap?.streak?.kind, .withinAllowance)
+
+        // Budgets set in the editor: nothing reloads the recap until it is opened.
+        budgets.value = [.groceries: 10_000_000]
+        model.open()
+        XCTAssertTrue(model.isShowingStory)
+        XCTAssertEqual(model.recap?.streak?.kind, .withinAllowance)
+    }
+
     func testNothingWithoutTransactions() throws {
         let model = try makeModel(now: date(2024, 5, 3), defaults: makeDefaults(), filled: false)
         XCTAssertNil(model.recap)
@@ -142,4 +159,10 @@ final class MonthlyRecapModelTests: XCTestCase {
         XCTAssertEqual(rise.slides[2].detail, "£80.00 in \(rise.monthName), after nothing in \(rise.previousMonthName).")
         XCTAssertEqual(rise.slides[2].tone, .warning)
     }
+}
+
+/// Budgets that can change under a model, as the budget editor changes the settings.
+@MainActor
+private final class BudgetBox {
+    var value: [SpendCategory: Int] = [:]
 }
