@@ -44,11 +44,12 @@ final class BankExpiryReminderService {
 
     nonisolated static func notificationID(connectionID: String) -> String { notificationPrefix + connectionID }
 
-    /// Whether warnings will arrive: switched on, and the system's permission prompt answered.
-    /// (On by default, but nothing is scheduled until notifications have been allowed.)
+    /// Whether warnings will arrive: switched on, and notifications allowed. (On by default, but
+    /// nothing is scheduled until notifications have been allowed.) Never brings up the system's
+    /// permission prompt: once it has been answered, asking again only reports the answer.
     func isOn() async -> Bool {
-        guard settings.isEnabled else { return false }
-        return !(await scheduler.permissionIsUndecided())
+        guard settings.isEnabled, !(await scheduler.permissionIsUndecided()) else { return false }
+        return await scheduler.requestAuthorization()
     }
 
     /// Turns the warning on (asking for permission first) or off. Returns whether it's on.
@@ -76,9 +77,10 @@ final class BankExpiryReminderService {
         let wanted = wantedPlans()
         var scheduled = settings.scheduled
         let unwanted = scheduled.filter { wanted[$0.key] == nil }
-        for (id, fireDate) in unwanted {
-            // One whose time has passed has been shown: forget it, there is nothing left to remove.
-            if fireDate > now() { scheduler.cancel(id: id) }
+        for id in unwanted.keys {
+            // Also when its time has passed: quiet hours may be holding it back, and removing one
+            // that has been shown does nothing (it stays in Notification Centre).
+            scheduler.cancel(id: id)
             scheduled[id] = nil
         }
         if !unwanted.isEmpty { settings.scheduled = scheduled }

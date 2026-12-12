@@ -147,7 +147,7 @@ final class BankExpiryReminderServiceTests: XCTestCase {
         XCTAssertTrue(scheduler.pending.isEmpty)
     }
 
-    func testAWarningThatHasBeenShownIsForgottenWithoutBeingRemoved() async {
+    func testAWarningWhoseTimeHasPassedIsRemovedInCaseQuietHoursHoldIt() async {
         let scheduler = RecordingScheduler()
         let defaults = makeDefaults()
         let bank = StubBank([connection()])
@@ -156,7 +156,7 @@ final class BankExpiryReminderServiceTests: XCTestCase {
         let later = makeService(bank: bank, scheduler: scheduler, defaults: defaults, now: date(5, 24))
         await later.update()
 
-        XCTAssertTrue(scheduler.cancelled.isEmpty)
+        XCTAssertEqual(scheduler.cancelled, [id()])
         XCTAssertTrue(later.settings.scheduled.isEmpty)
         XCTAssertEqual(scheduler.scheduleCalls, 1)
     }
@@ -240,6 +240,28 @@ final class BankExpiryReminderServiceTests: XCTestCase {
         XCTAssertFalse(result)
         XCTAssertFalse(service.settings.isEnabled)
         XCTAssertTrue(scheduler.pending.isEmpty)
+    }
+
+    func testTheSwitchShowsOffWhileNotificationsAreRefused() async {
+        let scheduler = RecordingScheduler()
+        scheduler.grantsAuthorization = false
+        let service = makeService(bank: StubBank([connection()]), scheduler: scheduler)
+
+        let on = await service.isOn()
+
+        XCTAssertFalse(on)
+        XCTAssertTrue(service.settings.isEnabled, "The choice is kept for when notifications are allowed again")
+    }
+
+    func testErasingRemovesEveryWarning() async {
+        let scheduler = RecordingScheduler()
+        let service = makeService(bank: StubBank([connection(), connection(id: "c2", name: "Starling")]), scheduler: scheduler)
+        await service.update()
+
+        service.cancelAll()
+
+        XCTAssertTrue(scheduler.pending.isEmpty)
+        XCTAssertTrue(service.settings.scheduled.isEmpty)
     }
 
     func testNothingIsScheduledWhileNotificationsAreRefused() async {
