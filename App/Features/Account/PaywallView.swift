@@ -89,9 +89,9 @@ struct PaywallView: View {
 
     // MARK: Trial timeline
 
-    /// How many days before the first charge the reminder arrives (the reminder itself is
-    /// scheduled by `SubscriptionManager`).
-    private static let reminderLeadDays = 2
+    /// How many days before the first charge the reminder arrives (`TrialReminderService`
+    /// schedules the notification itself).
+    private static let reminderLeadDays = TrialReminderService.daysBefore
 
     /// What happens between starting the free trial and the first charge on the selected plan.
     /// Nil when there is no free trial to show (not eligible, or the products haven't loaded).
@@ -124,7 +124,7 @@ struct PaywallView: View {
         if reminderDay > 0, let reminderDate = calendar.date(byAdding: .day, value: reminderDay, to: today) {
             steps.append(TrialStep(id: 1, icon: "bell", when: "Day \(reminderDay)",
                                    title: String(localized: "Reminder"),
-                                   detail: "On \(dayAndMonth(reminderDate)) DayLedger reminds you that your trial ends in \(reminderLeadDays) days."))
+                                   detail: "On \(dayAndMonth(reminderDate)) DayLedger notifies you that your trial ends in \(reminderLeadDays) days, if you allow notifications."))
         }
         steps.append(TrialStep(id: 2, icon: "creditcard", when: "Day \(trialDays)",
                                title: String(localized: "First charge"),
