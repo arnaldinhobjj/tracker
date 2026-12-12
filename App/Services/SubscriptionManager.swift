@@ -2,6 +2,7 @@ import AccountKit
 import Foundation
 import Networking
 import Observation
+import SharedModels
 import StoreKit
 
 /// DayLedger Pro with StoreKit 2. Purchases carry `appAccountToken = user id` and are verified by
@@ -24,6 +25,11 @@ final class SubscriptionManager {
     /// The plan the paywall has selected, and the one `purchase()` buys.
     private(set) var selectedPlan: ProPlan = .yearly
     private(set) var isEligibleForIntroOffer = true
+    /// The win-back offer the App Store allows this Apple ID on each plan. Empty for anyone who
+    /// isn't a past subscriber, before `refreshWinBackOffers()` has run, and below iOS 18.
+    private(set) var winBackOffers: [ProPlan: WinBackOffer] = [:]
+    /// The App Store has an expired DayLedger Pro subscription for this Apple ID.
+    private(set) var storeSubscriptionExpired = false
     private(set) var isLoadingProduct = false
     private(set) var productLoadFailed = false
     private(set) var entitlement: Entitlement?
@@ -41,6 +47,8 @@ final class SubscriptionManager {
     @ObservationIgnored private var userID: UUID?
     @ObservationIgnored private var updatesTask: Task<Void, Never>?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    /// StoreKit's own values for `winBackOffers`, which `purchase()` hands back to the App Store.
+    @ObservationIgnored private var storeWinBackOffers: [ProPlan: Product.SubscriptionOffer] = [:]
     /// The refresh token was rejected while talking to the backend.
     @ObservationIgnored var onSessionExpired: (@MainActor () -> Void)?
     /// The subscription became active (cloud sync hooks in here).
@@ -87,6 +95,7 @@ final class SubscriptionManager {
         hasCheckedEntitlement = false
         error = nil
         guard let id else {
+            forgetWinBackOffers()
             // Signed out: the reminder was for the previous account's trial.
             trialReminder?.forget()
             return
@@ -153,7 +162,11 @@ final class SubscriptionManager {
         if cache { store(entitlement, for: userID) }
         // A trial that started, was cancelled or ended moves or removes its reminder.
         trialReminder?.entitlementChanged(entitlement)
-        if !wasEntitled && isEntitled { onEntitled?() }
+        if !wasEntitled && isEntitled {
+            // Resubscribed: the offer has been used (or is no longer needed).
+            forgetWinBackOffers()
+            onEntitled?()
+        }
     }
 
     // MARK: Products
@@ -197,8 +210,9 @@ final class SubscriptionManager {
     }
 
     /// The free trial length, e.g. "7-day", when the user can still have it on the selected plan.
+    /// Nil when a win-back offer applies instead: the purchase uses one offer, not both.
     var introOfferDescription: String? {
-        guard isEligibleForIntroOffer, let offer = product?.subscription?.introductoryOffer, offer.paymentMode == .freeTrial else { return nil }
+        guard winBackOffer == nil, isEligibleForIntroOffer, let offer = product?.subscription?.introductoryOffer, offer.paymentMode == .freeTrial else { return nil }
         return Self.describe(offer.period)
     }
 
@@ -225,6 +239,96 @@ final class SubscriptionManager {
         }
     }
 
+    // MARK: Win-back offers
+
+    /// The win-back offer on the selected plan, which `purchase()` applies.
+    var winBackOffer: WinBackOffer? {
+        guard let product, let plan = ProPlan(productID: product.id) else { return nil }
+        return winBackOffers[plan]
+    }
+
+    /// True for someone whose DayLedger Pro subscription has ended: the paywall welcomes them
+    /// back instead of pitching a first free trial.
+    var isLapsedSubscriber: Bool {
+        WinBack.isLapsed(isEntitled: isEntitled,
+                         serverSaysExpired: entitlement?.status == .expired,
+                         storeSaysExpired: storeSubscriptionExpired,
+                         hasOffer: !winBackOffers.isEmpty)
+    }
+
+    /// Asks the App Store whether this Apple ID's subscription has expired and which win-back
+    /// offers it may redeem. Called each time the paywall appears, after `loadProduct()`.
+    /// The offers themselves are set up in App Store Connect (or the StoreKit test file); the App
+    /// Store alone decides eligibility, so nothing here names an offer.
+    func refreshWinBackOffers() async {
+        guard mode == .live, !products.isEmpty else { return }
+        var expired = false
+        var eligibleIDs: [String] = []
+        // One subscription group, so any plan's status covers both.
+        if let statuses = try? await product?.subscription?.status {
+            for status in statuses {
+                if status.state == .expired { expired = true }
+                if #available(iOS 18.0, *), case .verified(let renewal) = status.renewalInfo {
+                    eligibleIDs.append(contentsOf: renewal.eligibleWinBackOfferIDs)
+                }
+            }
+        }
+        var offers: [ProPlan: WinBackOffer] = [:]
+        var storeOffers: [ProPlan: Product.SubscriptionOffer] = [:]
+        if #available(iOS 18.0, *), !eligibleIDs.isEmpty, !isEntitled {
+            for (plan, product) in products {
+                guard let available = product.subscription?.winBackOffers else { continue }
+                let best = WinBack.bestOffer(eligibleIDs: eligibleIDs, among: available.compactMap(Self.winBackOffer(from:)))
+                if let best, let storeOffer = available.first(where: { $0.id == best.id }) {
+                    offers[plan] = best
+                    storeOffers[plan] = storeOffer
+                }
+            }
+        }
+        let offeredPlansChanged = Set(offers.keys) != Set(winBackOffers.keys)
+        storeSubscriptionExpired = expired
+        winBackOffers = offers
+        storeWinBackOffers = storeOffers
+        // Open on a plan that carries the offer (yearly when both do), once per change so the
+        // user's own choice of plan is kept afterwards.
+        if offeredPlansChanged, offers[selectedPlan] == nil, !isPurchasing,
+           let offered = ProPlan.preferred(among: ProPlan.allCases.filter({ offers[$0] != nil })) {
+            selectedPlan = offered
+        }
+    }
+
+    private func forgetWinBackOffers() {
+        winBackOffers = [:]
+        storeWinBackOffers = [:]
+        storeSubscriptionExpired = false
+    }
+
+    static func winBackOffer(from offer: Product.SubscriptionOffer) -> WinBackOffer? {
+        guard let id = offer.id, let period = winBackPeriod(from: offer.period) else { return nil }
+        let mode: WinBackOffer.PaymentMode
+        if offer.paymentMode == .freeTrial {
+            mode = .freeTrial
+        } else if offer.paymentMode == .payAsYouGo {
+            mode = .payAsYouGo
+        } else if offer.paymentMode == .payUpFront {
+            mode = .payUpFront
+        } else {
+            return nil
+        }
+        return WinBackOffer(id: id, paymentMode: mode, price: offer.price, displayPrice: offer.displayPrice,
+                            period: period, periodCount: offer.periodCount)
+    }
+
+    static func winBackPeriod(from period: Product.SubscriptionPeriod) -> WinBackOffer.Period? {
+        switch period.unit {
+        case .day: return WinBackOffer.Period(unit: .day, value: period.value)
+        case .week: return WinBackOffer.Period(unit: .week, value: period.value)
+        case .month: return WinBackOffer.Period(unit: .month, value: period.value)
+        case .year: return WinBackOffer.Period(unit: .year, value: period.value)
+        @unknown default: return nil
+        }
+    }
+
     // MARK: Purchasing
 
     func purchase() async {
@@ -237,7 +341,11 @@ final class SubscriptionManager {
         isPurchasing = true
         defer { isPurchasing = false }
         do {
-            let result = try await product.purchase(options: [.appAccountToken(userID)])
+            var options: Set<Product.PurchaseOption> = [.appAccountToken(userID)]
+            if #available(iOS 18.0, *), let plan = ProPlan(productID: product.id), let offer = storeWinBackOffers[plan] {
+                options.insert(.winBackOffer(offer))
+            }
+            let result = try await product.purchase(options: options)
             switch result {
             case .success(let verification):
                 await handle(verification)

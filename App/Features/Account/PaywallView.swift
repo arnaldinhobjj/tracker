@@ -1,4 +1,5 @@
 import AccountKit
+import SharedModels
 import StoreKit
 import SwiftUI
 
@@ -49,7 +50,11 @@ struct PaywallView: View {
                            startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
         )
-        .task { await subscriptions.loadProduct() }
+        .task {
+            await subscriptions.loadProduct()
+            // Past subscribers get a different headline and, when the App Store allows one, an offer.
+            await subscriptions.refreshWinBackOffers()
+        }
         .alert(item: Binding(get: { subscriptions.error }, set: { subscriptions.error = $0 })) { error in
             Alert(title: Text(error.title), message: Text(error.message))
         }
@@ -68,13 +73,44 @@ struct PaywallView: View {
                 .frame(width: 80, height: 80)
                 .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .accessibilityHidden(true)
-            Text("DayLedger Pro")
-                .font(.largeTitle.bold())
-            Text("Your ledger on every device, end-to-end encrypted, plus AI suggestions. Everything else stays free.")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+            if let welcomeBack = lapsedHeader {
+                Text(welcomeBack.headline)
+                    .font(.largeTitle.bold())
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("paywallWelcomeBack")
+                Text(welcomeBack.subtitle)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            } else {
+                Text("DayLedger Pro")
+                    .font(.largeTitle.bold())
+                Text("Your ledger on every device, end-to-end encrypted, plus AI suggestions. Everything else stays free.")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
         }
+    }
+
+    // MARK: Returning subscribers
+
+    /// The wording for someone whose subscription has ended, for one plan: with that plan's
+    /// win-back offer when the App Store allows one. Nil for everyone else.
+    private func lapsedCopy(for product: Product) -> LapsedPaywallCopy? {
+        guard subscriptions.isLapsedSubscriber,
+              let plan = ProPlan(productID: product.id),
+              let period = product.subscription.flatMap({ SubscriptionManager.winBackPeriod(from: $0.subscriptionPeriod) }) else { return nil }
+        return WinBack.copy(offer: subscriptions.winBackOffers[plan], regularPrice: product.price, regularPeriod: period,
+                            regularDisplayPrice: recurringPrice(for: product))
+    }
+
+    /// The headline for a returning subscriber. Follows the selected plan, and falls back to the
+    /// wording without an offer while the App Store products are still loading.
+    private var lapsedHeader: LapsedPaywallCopy? {
+        guard subscriptions.isLapsedSubscriber else { return nil }
+        return subscriptions.product.flatMap(lapsedCopy(for:))
+            ?? WinBack.copy(offer: nil, regularPrice: 0, regularPeriod: .init(unit: .month, value: 1), regularDisplayPrice: "")
     }
 
     private var benefits: some View {
@@ -154,6 +190,9 @@ struct PaywallView: View {
                         } else if let trial = subscriptions.introOfferDescription {
                             Text("Start \(trial) free trial")
                                 .font(.headline)
+                        } else if let welcomeBack = lapsedCopy(for: product) {
+                            Text(welcomeBack.button)
+                                .font(.headline)
                         } else {
                             Text("Subscribe")
                                 .font(.headline)
@@ -168,6 +207,8 @@ struct PaywallView: View {
 
                 Text(priceLine(for: product))
                     .font(.subheadline.weight(.medium))
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier(subscriptions.winBackOffer == nil ? "paywallPrice" : "winBackOfferPrice")
                 Text("Cancel anytime in Settings → Apple ID → Subscriptions, at least 24 hours before the renewal date. Payment is charged to your Apple ID.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -206,7 +247,7 @@ struct PaywallView: View {
                 if let product = subscriptions.products[plan] {
                     PlanOption(title: planTitle(plan),
                                detail: planDetail(plan, product: product),
-                               badge: plan == .yearly ? subscriptions.yearlySavingPercent.map { "Save \($0)%" } : nil,
+                               badge: planBadge(plan, product: product),
                                isSelected: subscriptions.selectedPlan == plan) {
                         subscriptions.select(plan)
                     }
@@ -215,6 +256,12 @@ struct PaywallView: View {
                 }
             }
         }
+    }
+
+    /// The win-back offer's label on the plan that carries one; otherwise the yearly saving.
+    private func planBadge(_ plan: ProPlan, product: Product) -> String? {
+        if let offerBadge = lapsedCopy(for: product)?.badge { return offerBadge }
+        return plan == .yearly ? subscriptions.yearlySavingPercent.map { "Save \($0)%" } : nil
     }
 
     private func planTitle(_ plan: ProPlan) -> String {
@@ -275,6 +322,9 @@ struct PaywallView: View {
         let price = recurringPrice(for: product)
         if subscriptions.introOfferDescription != nil {
             return "Then \(price) after the free trial"
+        }
+        if let welcomeBack = lapsedCopy(for: product) {
+            return welcomeBack.priceLine
         }
         return price
     }
