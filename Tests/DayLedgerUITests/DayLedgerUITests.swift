@@ -48,11 +48,20 @@ final class DayLedgerUITests: XCTestCase {
         app.tabBars.buttons["Insights"].tap()
         XCTAssertTrue(app.staticTexts["monthTotal"].waitForExistence(timeout: 5))
 
-        // Below the charts and the month's figures: scroll until the list has rendered it. Slow
-        // swipes: a fast one's momentum can carry the short Budgets section past the screen
-        // between checks (lazily rendered rows above it change how far each swipe goes).
+        // Insights is grouped into cards. "See all" on the first one opens the page with the rest
+        // of the month's figures (the year so far is one of them).
+        let seeAllThisMonth = app.buttons["seeAll.thisMonth"]
+        XCTAssertTrue(seeAllThisMonth.waitForExistence(timeout: 5), app.debugDescription)
+        seeAllThisMonth.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["yearSoFar"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        app.navigationBars.buttons["Insights"].tap()
+        XCTAssertTrue(app.navigationBars["Insights"].waitForExistence(timeout: 5), app.debugDescription)
+
+        // The Budgets card is below the first cards: scroll until the list has rendered its button.
+        // Slow swipes: a fast one's momentum can carry the button past the screen between checks.
         let editBudgets = app.buttons["editBudgets"]
-        scroll(app, until: editBudgets, maxSwipes: 24, velocity: .slow)
+        scroll(app, until: editBudgets, maxSwipes: 12, velocity: .slow)
+        XCTAssertTrue(editBudgets.isHittable, app.debugDescription)
         editBudgets.tap()
         let coffee = app.textFields["budget.coffee"]
         XCTAssertTrue(coffee.waitForExistence(timeout: 5))
