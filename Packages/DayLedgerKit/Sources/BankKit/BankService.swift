@@ -71,6 +71,20 @@ public struct BankFetchResult: Sendable {
     }
 }
 
+public struct BankBalancesResult: Sendable {
+    public var balances: [AccountBalance]
+    /// Connections whose accounts and cards were all read. Stored balances of these connections
+    /// are replaced; the others keep their last known balances.
+    public var refreshedConnectionIDs: Set<String>
+    public var failures: [BankConnectionFailure]
+
+    public init(balances: [AccountBalance] = [], refreshedConnectionIDs: Set<String> = [], failures: [BankConnectionFailure] = []) {
+        self.balances = balances
+        self.refreshedConnectionIDs = refreshedConnectionIDs
+        self.failures = failures
+    }
+}
+
 /// The app talks to banks only through this protocol, so the aggregator can be swapped.
 public protocol BankService: Sendable {
     var isConfigured: Bool { get }
@@ -78,7 +92,14 @@ public protocol BankService: Sendable {
     func makeAuthorizationRequest() throws -> BankAuthorizationRequest
     func completeAuthorization(callbackURL: URL, request: BankAuthorizationRequest) async throws -> BankConnection
     func fetchTransactions(since: Date, until: Date) async -> BankFetchResult
+    /// The current balance of every account and card of every connected bank.
+    func fetchBalances() async -> BankBalancesResult
     /// Revokes the consent with the aggregator (best effort) and deletes local tokens.
     func disconnect(connectionID: String) async
     func disconnectAll() async
+}
+
+extension BankService {
+    /// Banks that can't report balances report none.
+    public func fetchBalances() async -> BankBalancesResult { BankBalancesResult() }
 }
