@@ -205,6 +205,7 @@ final class AppEnvironment {
             await coordinator.request([.calendar, .cloud])
         }
         NotificationRouter.shared.attach(repository: transactionRepository) { [coordinator] in coordinator.schedule([.widget, .calendar, .cloud]) }
+        CategoryReview.attach(defaults: defaults) { [coordinator] in coordinator.schedule([.widget, .calendar, .cloud]) }
         wireAccount()
         SampleDataMode.onChange = { [weak account] in account?.onDeveloperSessionChanged?() }
         // Must happen at launch: when iOS relaunches the app for a visit, the location manager

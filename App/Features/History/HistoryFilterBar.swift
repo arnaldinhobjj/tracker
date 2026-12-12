@@ -3,8 +3,11 @@ import SwiftUI
 
 /// The row of filter chips above the history: category, amount and period, plus a chip that
 /// turns them all off. Each chip opens a menu; a chip that is set is tinted and names its choice.
+/// Amount and period offer presets and a custom range, which is entered on a sheet.
 struct HistoryFilterBar: View {
     @Bindable var model: HistoryViewModel
+    @State private var isEditingAmount = false
+    @State private var isEditingDates = false
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -22,27 +25,43 @@ struct HistoryFilterBar: View {
                 }
                 FilterChip(
                     title: "Amount", systemImage: "sterlingsign",
-                    value: model.amountRange?.displayName, identifier: "amountFilter"
+                    value: model.amountFilterName, identifier: "amountFilter"
                 ) {
-                    Picker("Amount", selection: $model.amountRange) {
-                        Text("Any amount").tag(HistoryAmountRange?.none)
-                        ForEach(HistoryAmountRange.allCases, id: \.self) { range in
-                            Text(range.displayName).tag(Optional(range))
+                    FilterOption(title: Text("Any amount"), isOn: model.amountRange == nil && model.customAmountRange == nil) {
+                        model.amountRange = nil
+                        model.customAmountRange = nil
+                    }
+                    ForEach(HistoryAmountRange.allCases, id: \.self) { range in
+                        FilterOption(title: Text(verbatim: range.displayName), isOn: model.amountRange == range) {
+                            model.amountRange = range
                         }
                     }
+                    Divider()
+                    FilterOption(title: Text("Custom range…"), isOn: model.customAmountRange != nil) {
+                        isEditingAmount = true
+                    }
+                    .accessibilityIdentifier("customAmountFilter")
                 }
                 FilterChip(
                     title: "Date", systemImage: "calendar",
-                    value: model.dateRange?.displayName, identifier: "dateFilter"
+                    value: model.dateFilterName, identifier: "dateFilter"
                 ) {
-                    Picker("Date", selection: $model.dateRange) {
-                        Text("Any date").tag(HistoryDateRange?.none)
-                        ForEach(HistoryDateRange.allCases, id: \.self) { range in
-                            Text(range.displayName).tag(Optional(range))
+                    FilterOption(title: Text("Any date"), isOn: model.dateRange == nil && model.customDateRange == nil) {
+                        model.dateRange = nil
+                        model.customDateRange = nil
+                    }
+                    ForEach(HistoryDateRange.allCases, id: \.self) { range in
+                        FilterOption(title: Text(verbatim: range.displayName), isOn: model.dateRange == range) {
+                            model.dateRange = range
                         }
                     }
+                    Divider()
+                    FilterOption(title: Text("Custom dates…"), isOn: model.customDateRange != nil) {
+                        isEditingDates = true
+                    }
+                    .accessibilityIdentifier("customDateFilter")
                 }
-                if model.filter.isActive {
+                if model.hasActiveFilters {
                     Button {
                         model.clearFilters()
                     } label: {
@@ -58,6 +77,167 @@ struct HistoryFilterBar: View {
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
+        .sheet(isPresented: $isEditingAmount) {
+            CustomAmountSheet(range: model.customAmountRange) { model.customAmountRange = $0 }
+        }
+        .sheet(isPresented: $isEditingDates) {
+            CustomDateSheet(range: model.customDateRange) { model.customDateRange = $0 }
+        }
+    }
+}
+
+/// One choice in a chip's menu. The one in use is ticked.
+private struct FilterOption: View {
+    let title: Text
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            if isOn {
+                Label { title } icon: { Image(systemName: "checkmark") }
+            } else {
+                title
+            }
+        }
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// The sheet for typing an amount range. Either end can be left empty.
+private struct CustomAmountSheet: View {
+    private let hadRange: Bool
+    private let onApply: (HistoryCustomAmountRange?) -> Void
+    @State private var minimum: String
+    @State private var maximum: String
+    @Environment(\.dismiss) private var dismiss
+
+    init(range: HistoryCustomAmountRange?, onApply: @escaping (HistoryCustomAmountRange?) -> Void) {
+        hadRange = range != nil
+        self.onApply = onApply
+        _minimum = State(initialValue: HistoryCustomAmountRange.fieldText(range?.minimumMinor))
+        _maximum = State(initialValue: HistoryCustomAmountRange.fieldText(range?.maximumMinor))
+    }
+
+    private var input: HistoryCustomAmountRange.Input {
+        HistoryCustomAmountRange.parse(minimum: minimum, maximum: maximum)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent("From") {
+                        TextField("No minimum", text: $minimum)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityIdentifier("customAmountMinimum")
+                    }
+                    LabeledContent("To") {
+                        TextField("No maximum", text: $maximum)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityIdentifier("customAmountMaximum")
+                    }
+                } header: {
+                    Text("Amount in pounds")
+                } footer: {
+                    if input == .invalid {
+                        Text("Enter amounts like 10 or 12.50.")
+                    } else {
+                        Text("Both amounts are included. Leave one empty for no limit.")
+                    }
+                }
+                if hadRange {
+                    Section {
+                        Button("Remove custom range", role: .destructive) {
+                            onApply(nil)
+                            dismiss()
+                        }
+                        .accessibilityIdentifier("removeCustomAmount")
+                    }
+                }
+            }
+            .navigationTitle("Custom amount")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Apply") {
+                        if case .range(let range) = input {
+                            onApply(range)
+                            dismiss()
+                        }
+                    }
+                    .disabled(!isValid)
+                    .accessibilityIdentifier("applyCustomAmount")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private var isValid: Bool {
+        if case .range = input { return true }
+        return false
+    }
+}
+
+/// The sheet for picking a period by its first and last day.
+private struct CustomDateSheet: View {
+    private let hadRange: Bool
+    private let onApply: (HistoryCustomDateRange?) -> Void
+    @State private var start: Date
+    @State private var end: Date
+    @Environment(\.dismiss) private var dismiss
+
+    /// Without a range yet, the pickers start on the last 30 days.
+    init(range: HistoryCustomDateRange?, now: Date = Date(), onApply: @escaping (HistoryCustomDateRange?) -> Void) {
+        hadRange = range != nil
+        self.onApply = onApply
+        _start = State(initialValue: range?.start ?? now.addingTimeInterval(-29 * 86_400))
+        _end = State(initialValue: range?.end ?? now)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    DatePicker("From", selection: $start, displayedComponents: .date)
+                        .accessibilityIdentifier("customDateStart")
+                    DatePicker("To", selection: $end, displayedComponents: .date)
+                        .accessibilityIdentifier("customDateEnd")
+                } footer: {
+                    Text("Both days are included.")
+                }
+                if hadRange {
+                    Section {
+                        Button("Remove custom dates", role: .destructive) {
+                            onApply(nil)
+                            dismiss()
+                        }
+                        .accessibilityIdentifier("removeCustomDates")
+                    }
+                }
+            }
+            .navigationTitle("Custom dates")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Apply") {
+                        onApply(HistoryCustomDateRange(from: start, to: end))
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("applyCustomDates")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 

@@ -3,7 +3,8 @@ import Observation
 import SharedModels
 
 /// Every cached transaction, newest first, grouped by day, with search, filter chips (category,
-/// amount and period) and the last few searches.
+/// amount and period, each with presets or a custom range), the last few searches and how many
+/// payments are waiting in the category review.
 @MainActor
 @Observable
 final class HistoryViewModel {
@@ -21,17 +22,42 @@ final class HistoryViewModel {
     var category: SpendCategory? {
         didSet { if category != oldValue { reload() } }
     }
+    /// A preset amount band. Choosing one replaces a custom amount range.
     var amountRange: HistoryAmountRange? {
-        didSet { if amountRange != oldValue { reload() } }
+        didSet {
+            guard amountRange != oldValue else { return }
+            // Clearing the custom range reloads by itself.
+            if amountRange != nil, customAmountRange != nil { customAmountRange = nil } else { reload() }
+        }
     }
+    /// A preset period. Choosing one replaces a custom period.
     var dateRange: HistoryDateRange? {
-        didSet { if dateRange != oldValue { reload() } }
+        didSet {
+            guard dateRange != oldValue else { return }
+            if dateRange != nil, customDateRange != nil { customDateRange = nil } else { reload() }
+        }
+    }
+    /// An amount range the user typed. Setting one replaces the preset band.
+    var customAmountRange: HistoryCustomAmountRange? {
+        didSet {
+            guard customAmountRange != oldValue else { return }
+            if customAmountRange != nil, amountRange != nil { amountRange = nil } else { reload() }
+        }
+    }
+    /// A period the user picked. Setting one replaces the preset period.
+    var customDateRange: HistoryCustomDateRange? {
+        didSet {
+            guard customDateRange != oldValue else { return }
+            if customDateRange != nil, dateRange != nil { dateRange = nil } else { reload() }
+        }
     }
     private(set) var days: [Day] = []
     /// More transactions match than are shown (the list is capped).
     private(set) var isTruncated = false
     /// The last few searches, newest first.
     private(set) var recentSearches: [String]
+    /// Payments waiting in the category review (at most `CategoryReviewQueue.limit`).
+    private(set) var reviewCount = 0
 
     static let limit = 500
     /// The most rows read when an amount or period chip is set (those are checked in memory).
@@ -40,30 +66,53 @@ final class HistoryViewModel {
     private let repository: TransactionRepository
     private let calendar: Calendar
     private let recentStore: RecentSearchStore
+    private let reviewSkips: ReviewSkipStore
     private let now: () -> Date
 
     init(repository: TransactionRepository, calendar: Calendar = .current,
-         recentStore: RecentSearchStore? = nil, now: @escaping () -> Date = Date.init) {
+         recentStore: RecentSearchStore? = nil, reviewSkips: ReviewSkipStore? = nil,
+         now: @escaping () -> Date = Date.init) {
         let recentStore = recentStore ?? .current()
         self.repository = repository
         self.calendar = calendar
         self.recentStore = recentStore
+        self.reviewSkips = reviewSkips ?? .current()
         self.now = now
         recentSearches = recentStore.load().terms
     }
 
-    /// The chips that are set.
+    /// The preset chips that are set.
     var filter: HistoryFilter {
         HistoryFilter(category: category, amount: amountRange, dates: dateRange)
     }
 
+    /// The custom ranges that are set.
+    var customFilter: HistoryCustomFilter {
+        HistoryCustomFilter(amount: customAmountRange, dates: customDateRange)
+    }
+
+    /// A chip is set, with a preset or a custom range.
+    var hasActiveFilters: Bool { filter.isActive || customFilter.isActive }
+
+    /// What the amount chip shows. Nil: any amount.
+    var amountFilterName: String? {
+        customAmountRange?.displayName ?? amountRange?.displayName
+    }
+
+    /// What the date chip shows. Nil: any date.
+    var dateFilterName: String? {
+        customDateRange?.displayName(calendar: calendar) ?? dateRange?.displayName
+    }
+
     func reload() {
         let transactions: [BankTransaction]
-        if amountRange == nil, dateRange == nil {
+        let custom = customFilter
+        if amountRange == nil, dateRange == nil, !custom.isActive {
             transactions = repository.history(matching: search, category: category, limit: Self.limit + 1)
         } else {
             let candidates = repository.history(matching: search, category: category, limit: Self.filteredFetchLimit)
-            transactions = Array(filter.apply(to: candidates, now: now(), calendar: calendar).prefix(Self.limit + 1))
+            let passed = custom.apply(to: filter.apply(to: candidates, now: now(), calendar: calendar), calendar: calendar)
+            transactions = Array(passed.prefix(Self.limit + 1))
         }
         isTruncated = transactions.count > Self.limit
         var grouped: [Day] = []
@@ -79,7 +128,7 @@ final class HistoryViewModel {
     }
 
     var isFiltering: Bool {
-        !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || filter.isActive
+        !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasActiveFilters
     }
 
     /// Turns every chip off (the search text stays).
@@ -87,6 +136,21 @@ final class HistoryViewModel {
         category = nil
         amountRange = nil
         dateRange = nil
+        customAmountRange = nil
+        customDateRange = nil
+    }
+
+    // MARK: Category review
+
+    /// Counts the payments waiting in the category review (when the screen appears, and after
+    /// a review).
+    func reloadReviewCount() {
+        reviewCount = ReviewQueueModel.waiting(in: repository, skips: reviewSkips, now: now(), calendar: calendar).count
+    }
+
+    /// A review of the payments waiting now.
+    func makeReviewQueue() -> ReviewQueueModel {
+        ReviewQueueModel(repository: repository, skips: reviewSkips, calendar: calendar, now: now)
     }
 
     /// Remembers the current search (when Search is pressed, or a result is opened).

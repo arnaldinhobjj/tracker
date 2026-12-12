@@ -108,6 +108,78 @@ final class DayLedgerUITests: XCTestCase {
     }
 
     @MainActor
+    func testCategoriesCanBeReviewedFromTheHistory() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
+
+        let allTransactions = app.buttons["allTransactions"]
+        scroll(app, until: allTransactions)
+        allTransactions.tap()
+        XCTAssertTrue(app.navigationBars["All transactions"].waitForExistence(timeout: 5))
+        // The mock payments are all recent and nobody has checked their categories.
+        let review = app.buttons["reviewQueue"]
+        XCTAssertTrue(review.waitForExistence(timeout: 5), app.debugDescription)
+        review.tap()
+
+        XCTAssertTrue(app.navigationBars["Review categories"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any)["reviewCard"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        let progress = app.staticTexts["reviewProgress"]
+        XCTAssertTrue(wait(for: progress, labelBeginsWith: "1 of"), app.debugDescription)
+        XCTAssertFalse(app.buttons["reviewUndo"].isEnabled, "Nothing to undo yet")
+
+        app.buttons["reviewConfirm"].tap()
+        XCTAssertTrue(wait(for: progress, labelBeginsWith: "2 of"), app.debugDescription)
+
+        // The categories are under the buttons, so they can start below the fold.
+        let bills = app.buttons["reviewCategory-bills"]
+        scroll(app, until: bills)
+        XCTAssertTrue(bills.waitForExistence(timeout: 5), app.debugDescription)
+        bills.tap()
+        XCTAssertTrue(wait(for: progress, labelBeginsWith: "3 of"), app.debugDescription)
+
+        app.buttons["reviewUndo"].tap()
+        XCTAssertTrue(wait(for: progress, labelBeginsWith: "2 of"), app.debugDescription)
+
+        app.buttons["reviewDone"].tap()
+        XCTAssertTrue(app.navigationBars["All transactions"].waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    @MainActor
+    func testTheHistoryCanBeFilteredByACustomAmount() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
+
+        let allTransactions = app.buttons["allTransactions"]
+        scroll(app, until: allTransactions)
+        allTransactions.tap()
+        XCTAssertTrue(app.navigationBars["All transactions"].waitForExistence(timeout: 5))
+
+        let amount = app.descendants(matching: .any)["amountFilter"].firstMatch
+        XCTAssertTrue(amount.waitForExistence(timeout: 5), app.debugDescription)
+        amount.tap()
+        let custom = app.buttons.matching(
+            NSPredicate(format: "identifier == 'customAmountFilter' OR label BEGINSWITH 'Custom range'")).firstMatch
+        XCTAssertTrue(custom.waitForExistence(timeout: 5), app.debugDescription)
+        custom.tap()
+
+        let minimum = app.textFields["customAmountMinimum"]
+        XCTAssertTrue(minimum.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(app.buttons["applyCustomAmount"].isEnabled, "Nothing typed yet")
+        minimum.tap()
+        minimum.typeText("20")
+        app.buttons["applyCustomAmount"].tap()
+
+        // A filter is on: the chip to turn it off appears, and the £24.99 gym payment still shows.
+        XCTAssertTrue(app.buttons["clearFilters"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'PureGym'")).firstMatch.waitForExistence(timeout: 5),
+                      app.debugDescription)
+    }
+
+    @MainActor
     func testAMerchantsSpendingOpensFromATransaction() {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestMockData"]
@@ -212,6 +284,12 @@ final class DayLedgerUITests: XCTestCase {
 
     /// Lists render lazily, so off-screen rows don't exist until scrolled to (small simulators).
     @MainActor
+    /// Waits until the element's label starts with `prefix`.
+    private func wait(for element: XCUIElement, labelBeginsWith prefix: String, timeout: TimeInterval = 5) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", prefix), object: element)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
     private func scroll(_ app: XCUIApplication, until element: XCUIElement, maxSwipes: Int = 8,
                         velocity: XCUIGestureVelocity = .default) {
         for _ in 0..<maxSwipes where !(element.exists && element.isHittable) {
