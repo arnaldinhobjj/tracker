@@ -236,6 +236,14 @@ private struct QuickActionSheetView: View {
     let environment: AppEnvironment
     @Environment(\.dismiss) private var dismiss
 
+    /// A payment was changed from Search. Today, Insights and the recap sit under this sheet and
+    /// don't reappear when it closes, so they are reloaded the way `RootView` reloads them after
+    /// the weekly review (also a sheet over them); the widget, calendar and cloud are updated too.
+    private func transactionChanged() {
+        WeeklyReviewLauncher.shared.noteSavedChanges()
+        environment.coordinator.schedule([.widget, .calendar, .cloud])
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -245,13 +253,13 @@ private struct QuickActionSheetView: View {
                 case .search:
                     HistoryView(model: HistoryViewModel(repository: environment.transactionRepository)) {
                         // A category changed from the search: the same as an edit on Today.
-                        environment.coordinator.schedule([.widget, .calendar, .cloud])
+                        transactionChanged()
                     }
                     // The history's rows link by value; on Today the stack's root declares this.
                     .navigationDestination(for: BankTransaction.self) { transaction in
                         TransactionDetailView(model: TransactionDetailModel(transaction: transaction,
                                                                             repository: environment.transactionRepository) {
-                            environment.coordinator.schedule([.widget, .calendar, .cloud])
+                            transactionChanged()
                         })
                     }
                 }
