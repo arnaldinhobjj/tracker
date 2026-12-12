@@ -12,12 +12,8 @@ struct TransactionRow: View {
     var body: some View {
         let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
         layout {
-            Image(systemName: transaction.category.symbolName)
-                .font(.body.weight(.medium))
-                .foregroundStyle(.tint)
-                .frame(width: iconSize, height: iconSize)
-                .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .accessibilityHidden(true)
+            // Decoration: the merchant and category are written beside it.
+            MerchantAvatarView(merchant: transaction.merchant, category: transaction.category, diameter: iconSize)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(transaction.merchant)

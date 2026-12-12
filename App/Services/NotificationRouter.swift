@@ -94,8 +94,9 @@ enum NotificationRoute {
     }
 }
 
-/// Opens the screen a tapped notification is about: the tab through `AppNavigation`, and, for a
-/// large payment, that payment's page (where its category is changed) on top.
+/// Opens the screen a tapped notification or widget row is about: the tab through `AppNavigation`,
+/// and, for a large payment or a transaction on the widget, that transaction's page (where its
+/// category is changed) on top.
 @MainActor
 final class NotificationRouter {
     static let shared = NotificationRouter()
@@ -108,6 +109,10 @@ final class NotificationRouter {
     private var onTransactionChanged: @MainActor () -> Void = {}
     /// A payment asked for before the app's data was ready.
     private(set) var pendingTransactionKey: String?
+    /// A transaction a link asked for (by its id) before the app's data was ready.
+    private(set) var pendingTransactionID: String?
+    /// The page this router put on screen, so the next one replaces it instead of piling on top.
+    private weak var presentedSheet: UIViewController?
     /// Shows a payment's page. Nil: present it over whatever is on screen.
     var presentTransaction: (@MainActor (BankTransaction) -> Void)?
 
@@ -124,6 +129,30 @@ final class NotificationRouter {
             pendingTransactionKey = nil
             if let transaction = transaction(forKey: key, now: now) { show(transaction) }
         }
+        if let id = pendingTransactionID {
+            pendingTransactionID = nil
+            if let transaction = repository.transaction(id: id) { show(transaction) }
+        }
+    }
+
+    /// Goes where a link into the app leads: the widget opens `dayledger://today`, and each of its
+    /// rows `dayledger://today?transaction=<id>`. Returns where that is (nil: not one of these
+    /// links, so nothing happened). A transaction DayLedger no longer has leads to Today.
+    @discardableResult
+    func handle(url: URL) -> TransactionLink.Target? {
+        guard let target = TransactionLink.target(for: url) else { return nil }
+        navigation.requestedTab = .today
+        if case .transaction(let id) = target {
+            // A newer tap replaces an older one that is still waiting.
+            pendingTransactionKey = nil
+            pendingTransactionID = nil
+            if let repository {
+                if let transaction = repository.transaction(id: id) { show(transaction) }
+            } else {
+                pendingTransactionID = id
+            }
+        }
+        return target
     }
 
     /// Goes where the notification leads. Returns where that is (nil: nowhere).
@@ -136,6 +165,7 @@ final class NotificationRouter {
         if case .transaction(let key) = destination {
             if repository == nil {
                 pendingTransactionKey = key
+                pendingTransactionID = nil
             } else if let transaction = transaction(forKey: key, now: now) {
                 show(transaction)
             }
@@ -163,6 +193,14 @@ final class NotificationRouter {
     /// the foreground, so it tries again for a few seconds.
     private func present(_ transaction: BankTransaction, attempt: Int) {
         guard let repository else { return }
+        // A transaction's page from an earlier tap: close it first.
+        if let earlier = presentedSheet, earlier.presentingViewController != nil {
+            presentedSheet = nil
+            earlier.dismiss(animated: false) { [weak self] in
+                self?.present(transaction, attempt: attempt)
+            }
+            return
+        }
         guard let top = Self.topViewController() else {
             guard attempt < 20 else { return }
             Task { @MainActor [weak self] in
@@ -174,7 +212,9 @@ final class NotificationRouter {
         let model = TransactionDetailModel(transaction: transaction, repository: repository) { [weak self] in
             self?.onTransactionChanged()
         }
-        top.present(UIHostingController(rootView: NotificationTransactionSheet(model: model)), animated: true)
+        let sheet = UIHostingController(rootView: NotificationTransactionSheet(model: model))
+        presentedSheet = sheet
+        top.present(sheet, animated: true)
     }
 
     /// The controller on top in the app's own window (not the lock cover's, which is above it).
@@ -193,7 +233,7 @@ final class NotificationRouter {
     }
 }
 
-/// A payment's page opened from a notification, with a way to close it.
+/// A transaction's page opened from a notification or the widget, with a way to close it.
 private struct NotificationTransactionSheet: View {
     let model: TransactionDetailModel
     @Environment(\.dismiss) private var dismiss
