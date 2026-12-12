@@ -13,9 +13,9 @@ Change it here first, then on both sides.
   introductory offer: 7-day free trial (one per Apple ID, managed by Apple).
 - **Local-first:** the app works without an account (Today, widgets, bank connections, Places,
   calendar diary). An account and DayLedger Pro unlock cloud sync and AI suggestions.
-- **Cloud data:** transactions and savings goals sync to the user's account; visits only when the
-  user turns on visit sync (account-wide setting, off by default); settings always. Transactions,
-  visits and savings goals are **end-to-end encrypted** on the device (see "Encryption"): the server stores ciphertext only.
+- **Cloud data:** transactions, savings goals and the user's own categories sync to the user's
+  account; visits only when the user turns on visit sync (account-wide setting, off by default);
+  settings always. Transactions, visits, savings goals and custom categories are **end-to-end encrypted** on the device (see "Encryption"): the server stores ciphertext only.
   Also protected by TLS, Supabase at-rest encryption and row-level security. **Bank, Google and
   AI tokens/keys never leave the device** (Keychain only) and have no table.
 - **Account balances:** the app reads each connected account's and card's balance from
@@ -112,6 +112,22 @@ Index: `(user_id, updated_at)`. RLS as for `transactions`: select own; insert an
 with an active entitlement; delete own always. A deleted goal is a row with `deleted_at` set
 whose payload is an empty goal (no name, zero amounts), so nothing of it stays in the account.
 
+### `custom_categories` — pk `(user_id, id)`
+
+The categories the user makes. Only ever encrypted, like `savings_goals`.
+
+| column | type |
+|---|---|
+| id | text (`custom-` and a lowercase UUID: the value payments, budgets and rules store as their category) |
+| key_id | text not null (32 lowercase hex characters) |
+| payload | text not null (sealed `CustomCategorySyncContent`, at most 4096 characters) |
+| updated_at | timestamptz (trigger) |
+| deleted_at | timestamptz null |
+
+Index: `(user_id, updated_at)`. RLS as for `transactions`. A deleted category is a row with
+`deleted_at` set whose payload is an empty category (no name), so nothing of it stays in the
+account.
+
 ### `sync_keys` — pk `user_id`
 | column | type | notes |
 |---|---|---|
@@ -120,7 +136,7 @@ whose payload is an empty goal (no name, zero amounts), so nothing of it stays i
 
 Insert-once (`ON CONFLICT DO NOTHING`; no update policy) so two devices can't register
 competing keys. Select/insert/delete own row; no entitlement needed. Deleting it (with the
-user's transactions, visits and savings goals) is how a user starts encryption over.
+user's transactions, visits, savings goals and custom categories) is how a user starts encryption over.
 
 ### `sync_key_recovery` — pk `user_id`
 | column | type | notes |
@@ -193,7 +209,7 @@ no policies, no client grants); written by the `usage` function.
 ### `public.has_active_entitlement() returns boolean`
 `security definer`, stable, `search_path = ''`. True when the caller's `subscriptions` row
 has status in (`trial`,`active`,`grace_period`) and `expires_at > now()`. Used by the insert/
-update RLS policies on `transactions`, `visits`, `savings_goals`, `user_settings`, and callable by the app via
+update RLS policies on `transactions`, `visits`, `savings_goals`, `custom_categories`, `user_settings`, and callable by the app via
 `POST /rest/v1/rpc/has_active_entitlement`.
 
 ## Edge Functions (`/functions/v1/...`)
@@ -348,9 +364,16 @@ Session (access token, refresh token, expiry, user id, email) is stored in the *
   repeat until fewer than 500. Cursor `(ts, id)` per user and table stored on device.
 - Local deletes push `deleted_at = now()` while entitled; without an entitlement (updates are
   refused) they hard-`DELETE` own rows instead. Pulled rows with `deleted_at` are removed locally.
-- Order: settings, then the key (see "Encryption"), then pull, then push. Savings goals are
+- Order: settings, then the key (see "Encryption"), then custom categories, then pull, then push. Savings goals are
   pulled and pushed after transactions and visits, so a backend that doesn't have the
   `savings_goals` table yet only fails the goals step.
+- Custom categories are pulled and pushed right after the key and before transactions, so a
+  payment pulled in a category made on another device keeps it (an unknown `custom-` value reads
+  as Other). They sync like goals: pull always; push and soft deletes while entitled; hard deletes
+  otherwise; a deletion is queued by id until it reaches the account. A backend without the
+  `custom_categories` table (404) fails only that step: everything else still syncs and the error
+  is reported at the end. Any other failure there stops the run before transactions are pulled. Deleting a category also moves its payments to Other on the device that
+  deleted it (synced like any edit), so other devices agree even before the deletion arrives.
 - Savings goals sync like transactions (pull always; push and soft deletes while entitled; hard
   deletes otherwise). They have no retention period. A goal deleted on a device is queued by id
   until its deletion reaches the account, and a pulled copy never brings it back meanwhile.
@@ -389,7 +412,7 @@ queue of ids to purge is kept per user until the delete succeeds.
   wrapped key only after the user confirms they kept it. A device waiting for the key can unwrap
   it with the recovery key and save it locally; the server never sees either key.
 - **Rows:** AES-256-GCM over the row's JSON content (`TransactionSyncContent` /
-  `VisitSyncContent` / `GoalSyncContent`, dates as milliseconds since 1970). Associated data
+  `VisitSyncContent` / `GoalSyncContent` / `CustomCategorySyncContent`, dates as milliseconds since 1970). Associated data
   `dayledger.sync.v1|<table>|<user id>|<row id>` binds each payload to its row and user. Stored as
   `v1.` + base64(nonce ‖ ciphertext ‖ tag). Tombstones are encrypted too. A transaction's content
   may carry `userCategory` (a category the user chose; `category` is then the same). It is absent
@@ -397,7 +420,8 @@ queue of ids to purge is kept per user until the delete succeeds.
   also carry `note` (the user's note) and `excludedFromSpending: true` (left out of spending
   totals; omitted when false). Both are absent in earlier content (no note, counted) and ignored
   by earlier versions. A goal's content is `name`, `targetMinor`, `savedMinor` (pence) and an
-  optional `targetDate`.
+  optional `targetDate`. A custom category's content is `name`, `symbolName` (an SF Symbol) and
+  `colorHex` (0xRRGGBB as a number).
 - **Upgrade from plaintext:** the first time a device syncs with a key (or when the account's key
   changes) it pulls from the start. Legacy plaintext rows are applied locally and marked dirty, so
   they are uploaded again encrypted, which nulls the plaintext columns. Legacy tombstones are
@@ -407,7 +431,7 @@ queue of ids to purge is kept per user until the delete succeeds.
 - **Older app versions** keep writing plaintext. When one updates an encrypted row, a trigger
   drops the stale ciphertext, so the row becomes a legacy row and newer devices re-encrypt it.
 - **Start over** (key lost everywhere): delete the user's `transactions`, `visits`,
-  `savings_goals` and `sync_keys` rows, then sync, which creates a new key and uploads this device's data.
+  `savings_goals`, `custom_categories` and `sync_keys` rows, then sync, which creates a new key and uploads this device's data.
 
 ## iOS configuration
 

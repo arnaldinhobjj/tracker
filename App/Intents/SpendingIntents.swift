@@ -2,6 +2,7 @@ import AppIntents
 import Foundation
 import Observation
 import SharedModels
+import WidgetKit
 
 /// "How much have I spent today?" Answered from the snapshot the app keeps for its widgets (in
 /// the App Group), so it works without opening the app and never touches the network.
@@ -10,7 +11,7 @@ struct SpentTodayIntent: AppIntent {
     static var description: IntentDescription { IntentDescription("Tells you how much you've spent today, from DayLedger's latest bank update.") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
-        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let snapshot = IntentSnapshot.load()
         let answer = SpendingAnswer(snapshot: snapshot, now: Date())
         return .result(value: Double(answer.totalMinor) / 100, dialog: "\(answer.text)")
     }
@@ -32,7 +33,7 @@ struct BudgetLeftIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
-        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let snapshot = IntentSnapshot.load()
         let answer = BudgetLeftAnswer(snapshot: snapshot, category: category?.spendCategory, now: Date())
         return .result(value: Double(answer.remainingMinor) / 100, dialog: "\(answer.text)")
     }
@@ -46,7 +47,7 @@ struct UpcomingPaymentsIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
-        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let snapshot = IntentSnapshot.load()
         let answer = UpcomingPaymentsAnswer(snapshot: snapshot, now: Date())
         return .result(value: Double(answer.totalMinor) / 100, dialog: "\(answer.text)")
     }
@@ -60,7 +61,7 @@ struct SpentThisMonthIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
-        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let snapshot = IntentSnapshot.load()
         let answer = MonthSpendingAnswer(snapshot: snapshot, now: Date())
         return .result(value: Double(answer.totalMinor) / 100, dialog: "\(answer.text)")
     }
@@ -74,7 +75,7 @@ struct BiggestPurchaseIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
-        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let snapshot = IntentSnapshot.load()
         let answer = BiggestPurchaseAnswer(snapshot: snapshot, now: Date())
         return .result(value: Double(answer.amountMinor) / 100, dialog: "\(answer.text)")
     }
@@ -88,7 +89,7 @@ struct SpentThisWeekIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
-        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let snapshot = IntentSnapshot.load()
         let answer = WeekSpendingAnswer(snapshot: snapshot, now: Date())
         return .result(value: Double(answer.totalMinor) / 100, dialog: "\(answer.text)")
     }
@@ -102,7 +103,7 @@ struct RegularPaymentsCostIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
-        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let snapshot = IntentSnapshot.load()
         let answer = RegularPaymentsAnswer(snapshot: snapshot, now: Date())
         return .result(value: Double(answer.monthlyMinor) / 100, dialog: "\(answer.text)")
     }
@@ -116,7 +117,7 @@ struct SpentYesterdayIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
-        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let snapshot = IntentSnapshot.load()
         let answer = YesterdaySpendingAnswer(snapshot: snapshot, now: Date())
         return .result(value: Double(answer.totalMinor) / 100, dialog: "\(answer.text)")
     }
@@ -137,38 +138,91 @@ struct SpentOnCategoryIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Double> {
-        let snapshot = WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+        let snapshot = IntentSnapshot.load()
         let answer = CategoryMonthAnswer(snapshot: snapshot, category: category.spendCategory, now: Date())
         return .result(value: Double(answer.totalMinor) / 100, dialog: "\(answer.text)")
     }
 }
 
-/// The categories a budget can be set for, for Siri and Shortcuts.
-enum BudgetCategoryOption: String, AppEnum {
-    case groceries, eatingOut, coffee, transport, shopping, bills, subscriptions, car, home, entertainment, health, travel, cash, other
-
+/// The categories a budget can be set for, for Siri and Shortcuts: the built-in spending
+/// categories and the user's own (`BudgetCalculator.budgetableCategories`). An entity rather than
+/// a fixed list, so categories the user makes, renames or deletes show up here too.
+struct BudgetCategoryOption: AppEntity, Identifiable, Hashable {
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "Budget category" }
+    static let defaultQuery = BudgetCategoryQuery()
 
-    static var caseDisplayRepresentations: [BudgetCategoryOption: DisplayRepresentation] {
-        [
-            .groceries: "Groceries",
-            .eatingOut: "Eating out",
-            .coffee: "Coffee",
-            .transport: "Transport",
-            .shopping: "Shopping",
-            .bills: "Bills",
-            .subscriptions: "Subscriptions",
-            .car: "Car",
-            .home: "Home",
-            .entertainment: "Entertainment",
-            .health: "Health & fitness",
-            .travel: "Travel",
-            .cash: "Cash",
-            .other: "Other",
-        ]
+    /// The category's raw value (as before, when this was a fixed list).
+    let id: String
+    let name: String
+    let symbolName: String
+
+    init(_ category: SpendCategory) {
+        id = category.rawValue
+        name = category.displayName
+        symbolName = category.symbolName
     }
 
-    var spendCategory: SpendCategory { SpendCategory(rawValue: rawValue) ?? .other }
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)", image: .init(systemName: symbolName))
+    }
+
+    var spendCategory: SpendCategory { SpendCategory(rawValue: id) ?? .other }
+
+    /// Every category that can be chosen now.
+    static var all: [BudgetCategoryOption] {
+        IntentSnapshot.loadCategories()
+        return BudgetCalculator.budgetableCategories.map(BudgetCategoryOption.init)
+    }
+}
+
+struct BudgetCategoryQuery: EntityStringQuery {
+    func entities(for identifiers: [BudgetCategoryOption.ID]) async throws -> [BudgetCategoryOption] {
+        let all = BudgetCategoryOption.all
+        return identifiers.compactMap { id in all.first { $0.id == id } }
+    }
+
+    func entities(matching string: String) async throws -> [BudgetCategoryOption] {
+        CategoryOptions.matching(string, in: BudgetCategoryOption.all, name: \.name)
+    }
+
+    func suggestedEntities() async throws -> [BudgetCategoryOption] {
+        BudgetCategoryOption.all
+    }
+}
+
+/// What the intents read: the user's categories first (so a budget or total in one of them isn't
+/// read as Other), then the snapshot the app keeps for its widgets.
+enum IntentSnapshot {
+    static func loadCategories() {
+        let groupID = AppConfiguration.fromBundle().appGroupID
+        CustomCategories.loadIfNeeded(from: groupID.isEmpty ? nil : UserDefaults(suiteName: groupID))
+    }
+
+    static func load() -> WidgetSnapshot? {
+        loadCategories()
+        return WidgetSnapshotStore(appGroupID: AppConfiguration.fromBundle().appGroupID)?.load()
+    }
+}
+
+/// Keeps Siri, Shortcuts and the category widget in step with the user's categories: when the
+/// list changes (here or from another device), Siri learns the new names and widgets redraw.
+@MainActor
+enum CategoryListChanges {
+    private static var observer: NSObjectProtocol?
+
+    static func start() {
+        guard observer == nil else { return }
+        observer = NotificationCenter.default.addObserver(forName: CustomCategories.didChangeNotification, object: nil,
+                                                          queue: .main) { _ in
+            MainActor.assumeIsolated {
+                DayLedgerShortcuts.updateAppShortcutParameters()
+                WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.categoryWidgetKind)
+                WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.widgetKind)
+            }
+        }
+        // Names may have changed since the phrases were last indexed.
+        DayLedgerShortcuts.updateAppShortcutParameters()
+    }
 }
 
 /// Opens DayLedger on the Insights tab.
