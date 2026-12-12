@@ -51,6 +51,8 @@ struct DataEraser {
 
         // 1. Revoke bank consent with TrueLayer and forget the connections.
         await environment.bankService.disconnectAll()
+        // Their expiry warnings go too, while the list of what is scheduled is still there.
+        BankExpiryReminderService.current?.cancelAll()
 
         // 2. Local database (transactions and everything else cached).
         do {
@@ -124,6 +126,7 @@ struct DataEraser {
         await environment.googleAuth.signOut()
         environment.calendarSync.forgetCalendar()
         await environment.bankService.disconnectAll()
+        BankExpiryReminderService.current?.cancelAll()
         try? environment.transactionRepository.deleteAll()
         try? environment.visitRepository.deleteAll()
         // Savings goals too: left here they would be uploaded into the new account.

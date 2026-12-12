@@ -212,6 +212,7 @@ final class AppEnvironment {
         // has to exist (with monitoring on) to receive it.
         locationLogging.resumeIfEnabled()
         UsageCounts.start(in: self)
+        BankExpiryReminderService.start(in: self)
         ComeBackNudgeService.start(in: self)
     }
 
