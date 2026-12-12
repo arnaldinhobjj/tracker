@@ -198,13 +198,14 @@ final class CloudSyncService {
             adopt(key, userID: userID)
 
             // The user's own categories before transactions: a payment pulled in a category this
-            // device doesn't know yet would be stored as Other. A backend without the categories
-            // table (migration not deployed) fails only this step; the rest still syncs and the
-            // error is reported at the end.
+            // device doesn't know yet would be stored as Other, so any other failure here stops
+            // the run before transactions are pulled. Only a backend without the categories table
+            // (migration not deployed, so no device can have sent categories yet) lets the rest
+            // sync; that error is reported at the end.
             var categoriesError: Error?
             do {
                 changed = try await syncCategories(userID: userID, rest: rest, key: key, canWrite: canWrite, now: now) || changed
-            } catch let error where !(error is CancellationError) && !Self.isSessionExpired(error) {
+            } catch let error where Self.isMissingTable(error) {
                 categoriesError = error
             }
 
@@ -625,8 +626,9 @@ final class CloudSyncService {
 
     // MARK: Custom categories
 
-    private static func isSessionExpired(_ error: Error) -> Bool {
-        (error as? AuthError) == .sessionExpired
+    /// PostgREST answers 404 for a table the database doesn't have.
+    private static func isMissingTable(_ error: Error) -> Bool {
+        (error as? NetworkError)?.statusCode == 404
     }
 
     /// Pulls the account's categories, then sends this device's deletions and changes. The list
