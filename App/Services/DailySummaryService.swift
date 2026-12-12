@@ -182,6 +182,7 @@ final class SystemNotificationScheduler: NotificationScheduling {
         content.title = title
         content.body = body
         content.sound = .default
+        content.categoryIdentifier = NotificationRoute.categoryIdentifier(forNotificationID: id) ?? ""
         let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         let request = UNNotificationRequest(identifier: id, content: content,
                                             trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false))
@@ -193,6 +194,7 @@ final class SystemNotificationScheduler: NotificationScheduling {
         content.title = title
         content.body = body
         content.sound = .default
+        content.categoryIdentifier = NotificationRoute.categoryIdentifier(forNotificationID: id) ?? ""
         center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil)) { _ in }
     }
 
@@ -202,15 +204,32 @@ final class SystemNotificationScheduler: NotificationScheduling {
 }
 
 /// iOS hides an app's notifications while it's in the foreground unless asked: show them as usual,
-/// so a budget alert sent during a refresh in the app isn't silently used up.
+/// so a budget alert sent during a refresh in the app isn't silently used up. Also registers the
+/// notifications' buttons and passes taps on to `NotificationRouter`.
 final class ForegroundNotificationPresenter: NSObject, UNUserNotificationCenterDelegate, Sendable {
     static let shared = ForegroundNotificationPresenter()
 
     static let foregroundOptions: UNNotificationPresentationOptions = [.banner, .list, .sound]
 
+    override init() {
+        super.init()
+        UNUserNotificationCenter.current().setNotificationCategories(NotificationRoute.categories)
+    }
+
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         Self.foregroundOptions
+    }
+
+    /// A notification, or one of its buttons, was tapped: open the screen it's about.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let id = response.notification.request.identifier
+        let action = response.actionIdentifier
+        Task { @MainActor in
+            NotificationRouter.shared.handle(notificationID: id, actionIdentifier: action)
+        }
+        completionHandler()
     }
 }
 

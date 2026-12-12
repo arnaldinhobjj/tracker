@@ -42,7 +42,7 @@ final class BudgetAlertService {
         for alert in BudgetAlertPlanner.due(statuses: statuses, alreadySent: sent, month: monthKey) {
             let key = BudgetAlertPlanner.key(alert.status.category, alert.level, month: monthKey)
             let (title, body) = Self.text(for: alert)
-            await scheduler.deliver(id: "app.dayledger.budget.\(key)", title: title, body: body)
+            await scheduler.deliver(id: NotificationRoute.budgetPrefix + key, title: title, body: body)
             sent.insert(key)
         }
         if sent != settings.budgetAlertsSent { settings.budgetAlertsSent = sent }

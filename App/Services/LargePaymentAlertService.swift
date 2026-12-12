@@ -53,7 +53,7 @@ final class LargePaymentAlertService {
         for payment in payments where !sent.contains(Self.key(payment)) {
             let key = Self.key(payment)
             let (title, body) = Self.text(for: payment)
-            await scheduler.deliver(id: "app.dayledger.large.\(key)", title: title, body: body)
+            await scheduler.deliver(id: NotificationRoute.largePaymentPrefix + key, title: title, body: body)
             sent.insert(key)
         }
         if sent != settings.largePaymentAlertsSent { settings.largePaymentAlertsSent = sent }
@@ -73,6 +73,13 @@ final class LargePaymentAlertService {
     /// is rare for large amounts and better than a duplicate.
     static func key(_ transaction: BankTransaction) -> String {
         "\(transaction.accountID)|\(MerchantCategoryRule.key(for: transaction.merchant))|\(transaction.amountMinor)"
+    }
+
+    /// The payment an alert was about: the newest with that key (the settled one, once it has
+    /// replaced the pending one the alert was sent for). Only money going out counts: a refund
+    /// from the same merchant for the same amount has the same key and is newer.
+    static func transaction(forKey key: String, in transactions: [BankTransaction]) -> BankTransaction? {
+        transactions.filter { $0.direction == .debit && Self.key($0) == key }.max { $0.timestamp < $1.timestamp }
     }
 
     static func text(for transaction: BankTransaction) -> (title: String, body: String) {

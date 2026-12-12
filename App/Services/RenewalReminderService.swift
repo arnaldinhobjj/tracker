@@ -72,7 +72,7 @@ final class RenewalReminderService {
     }
 
     nonisolated static func notificationID(_ payment: RecurringPayment) -> String { notificationID(id: payment.id) }
-    nonisolated static func notificationID(id: String) -> String { "app.dayledger.renewal.\(id)" }
+    nonisolated static func notificationID(id: String) -> String { NotificationRoute.renewalPrefix + id }
 }
 
 struct RenewalReminderPlan: Equatable {
