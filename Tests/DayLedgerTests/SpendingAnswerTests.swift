@@ -781,14 +781,19 @@ final class BudgetLeftAnswerTests: XCTestCase {
         defer { CustomCategories.replace(with: []) }
 
         let query = BudgetCategoryQuery()
-        XCTAssertTrue(try await query.suggestedEntities().contains { $0.id == "custom-pets" && $0.name == "Pets" })
-        XCTAssertEqual(try await query.entities(matching: "pet").map(\.id), ["custom-pets"])
-        XCTAssertEqual(try await query.entities(for: ["custom-pets", "coffee", "gone"]).map(\.spendCategory), [pets.category, .coffee])
+        let suggested = try await query.suggestedEntities()
+        XCTAssertTrue(suggested.contains { $0.id == "custom-pets" && $0.name == "Pets" })
+        let matching = try await query.entities(matching: "pet")
+        XCTAssertEqual(matching.map(\.id), ["custom-pets"])
+        let found = try await query.entities(for: ["custom-pets", "coffee", "gone"])
+        XCTAssertEqual(found.map(\.spendCategory), [pets.category, .coffee])
 
         CustomCategories.replace(with: [CustomCategory(id: "custom-pets", name: "Dog", symbolName: "pawprint", colorHex: 0x30A46C)])
-        XCTAssertEqual(try await query.entities(for: ["custom-pets"]).first?.name, "Dog", "Renames show up")
+        let renamed = try await query.entities(for: ["custom-pets"])
+        XCTAssertEqual(renamed.first?.name, "Dog", "Renames show up")
         CustomCategories.replace(with: [])
-        XCTAssertTrue(try await query.entities(for: ["custom-pets"]).isEmpty, "Deleted categories can't be chosen")
+        let deleted = try await query.entities(for: ["custom-pets"])
+        XCTAssertTrue(deleted.isEmpty, "Deleted categories can't be chosen")
     }
 
     func testABudgetInTheUsersOwnCategoryIsAnsweredByItsName() {
