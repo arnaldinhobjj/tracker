@@ -210,6 +210,46 @@ final class DayLedgerUITests: XCTestCase {
         }
     }
 
+    /// Launches as if a result in iPhone search (or an alert about one item) had been tapped.
+    @MainActor
+    private func launch(openingItem identifier: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData", "-UITestOpenItem", identifier]
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    func testAMerchantFoundInSearchOpensItsSpending() {
+        let app = launch(openingItem: "merchant:PureGym")
+        XCTAssertTrue(app.navigationBars["PureGym"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any)["merchantLast12Months"].firstMatch.waitForExistence(timeout: 5),
+                      app.debugDescription)
+
+        // Done closes the page and leaves the app where it was.
+        app.buttons["itemLinkDone"].tap()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    @MainActor
+    func testABudgetAlertOpensTheBudgetsPage() {
+        let app = launch(openingItem: "budget:coffee")
+        XCTAssertTrue(app.navigationBars["Budgets"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.buttons["editBudgetsAll"].waitForExistence(timeout: 5), app.debugDescription)
+
+        // It opened over Insights, the tab budgets are on.
+        app.buttons["itemLinkDone"].tap()
+        XCTAssertTrue(app.navigationBars["Insights"].waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    @MainActor
+    func testARenewalReminderOpensRegularPayments() {
+        let app = launch(openingItem: "payment:netflix|monthly")
+        XCTAssertTrue(app.navigationBars["Regular payments"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["itemLinkDone"].tap()
+        XCTAssertTrue(app.navigationBars["Insights"].waitForExistence(timeout: 5), app.debugDescription)
+    }
+
     /// Lists render lazily, so off-screen rows don't exist until scrolled to (small simulators).
     @MainActor
     private func scroll(_ app: XCUIApplication, until element: XCUIElement, maxSwipes: Int = 8,

@@ -8,6 +8,8 @@ struct RecurringPaymentsView: View {
     let model: InsightsViewModel
     let reminders: RenewalReminderService
     @State private var reminderRefused = false
+    /// The payment a renewal reminder or a search result was about, while it is highlighted.
+    @State private var focused: ItemLink?
 
     /// "3 monthly".
     private func cadenceCountText(_ cadence: RecurringPayment.Cadence, _ count: Int) -> String {
@@ -219,6 +221,8 @@ struct RecurringPaymentsView: View {
                         reminderButton(for: payment)
                         Button("Hide", systemImage: "eye.slash") { hide(payment) }
                     }
+                    .id(ItemLink.regularPayment(id: payment.id))
+                    .itemHighlight(focused == .regularPayment(id: payment.id))
                 }
             } header: {
                 Text("Next payment first")
@@ -245,6 +249,9 @@ struct RecurringPaymentsView: View {
             }
         }
         .navigationTitle("Regular payments")
+        // A renewal reminder, or a regular payment found in iPhone search, leads here: read which
+        // payment it was about, scroll to it and highlight it.
+        .itemFocus($focused) { if case .regularPayment = $0 { true } else { false } }
     }
 
     @ViewBuilder

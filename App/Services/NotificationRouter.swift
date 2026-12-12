@@ -94,9 +94,10 @@ enum NotificationRoute {
     }
 }
 
-/// Opens the screen a tapped notification or widget row is about: the tab through `AppNavigation`,
-/// and, for a large payment or a transaction on the widget, that transaction's page (where its
-/// category is changed) on top.
+/// Opens the screen a tapped notification, widget row or search result is about: the tab through
+/// `AppNavigation`, and, for a large payment or a transaction on the widget, that transaction's
+/// page (where its category is changed) on top. A budget alert, a renewal reminder and a search
+/// result lead to one exact item, which goes through `ItemLinkCenter`.
 @MainActor
 final class NotificationRouter {
     static let shared = NotificationRouter()
@@ -105,6 +106,7 @@ final class NotificationRouter {
     static let transactionSearchDays = 60
 
     private let navigation: AppNavigation
+    private let items: ItemLinkCenter
     private var repository: TransactionRepository?
     private var onTransactionChanged: @MainActor () -> Void = {}
     /// A payment asked for before the app's data was ready.
@@ -116,8 +118,9 @@ final class NotificationRouter {
     /// Shows a payment's page. Nil: present it over whatever is on screen.
     var presentTransaction: (@MainActor (BankTransaction) -> Void)?
 
-    init(navigation: AppNavigation? = nil) {
+    init(navigation: AppNavigation? = nil, items: ItemLinkCenter? = nil) {
         self.navigation = navigation ?? .shared
+        self.items = items ?? .shared
     }
 
     /// Gives the router the app's data. `onTransactionChanged` runs after a payment opened from a
@@ -142,6 +145,7 @@ final class NotificationRouter {
     func handle(url: URL) -> TransactionLink.Target? {
         guard let target = TransactionLink.target(for: url) else { return nil }
         navigation.requestedTab = .today
+        items.close()
         if case .transaction(let id) = target {
             // A newer tap replaces an older one that is still waiting.
             pendingTransactionKey = nil
@@ -168,6 +172,8 @@ final class NotificationRouter {
         guard let destination = NotificationRoute.destination(forNotificationID: notificationID,
                                                               actionIdentifier: actionIdentifier) else { return nil }
         navigation.requestedTab = destination.tab
+        // A page an earlier search result or alert opened would cover the new destination.
+        items.close()
         if case .transaction(let key) = destination {
             if repository == nil {
                 pendingTransactionKey = key
@@ -176,7 +182,32 @@ final class NotificationRouter {
                 show(transaction)
             }
         }
+        // The budget or regular payment itself, not only the tab it is on.
+        switch destination {
+        case .budgets(let category?): open(.budget(category))
+        case .regularPayments(let paymentID): open(.regularPayment(id: paymentID))
+        default: break
+        }
         return destination
+    }
+
+    /// Goes where a result in iPhone search leads: a merchant's or a category's spending, or a
+    /// regular payment on its page. `identifier` is the result's (`ItemLink.identifier`).
+    /// Returns where that is (nil: not one of DayLedger's results, so nothing happened).
+    @discardableResult
+    func handle(searchItemIdentifier identifier: String) -> ItemLink? {
+        guard let link = ItemLink(identifier: identifier) else { return nil }
+        open(link)
+        return link
+    }
+
+    /// Shows the item's page, on its tab, in place of a transaction an earlier tap opened.
+    private func open(_ link: ItemLink) {
+        if let tab = link.tab { navigation.requestedTab = tab }
+        pendingTransactionKey = nil
+        pendingTransactionID = nil
+        dismissPresentedTransaction()
+        items.open(link)
     }
 
     /// The payment a large-payment alert was about, if DayLedger still has it.

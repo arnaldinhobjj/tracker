@@ -8,6 +8,16 @@ struct BudgetsCard: View {
     let seeAll: () -> Void
     let edit: () -> Void
 
+    init(model: InsightsViewModel, seeAll: @escaping () -> Void, edit: @escaping () -> Void) {
+        self.model = model
+        self.seeAll = seeAll
+        self.edit = edit
+        // This card is always part of Insights, so this is where the tab's figures are handed to
+        // the page a budget alert or renewal reminder opens. That page then shows, and changes,
+        // the same budgets and regular payments as the cards here.
+        ItemLinkCenter.shared.register(insights: model)
+    }
+
     var body: some View {
         let summary = InsightsCards.budgets(model.budgets)
         InsightsCardContainer(card: .budgets, title: String(localized: "Budgets"), subtitle: subtitle(summary), seeAll: seeAll) {
