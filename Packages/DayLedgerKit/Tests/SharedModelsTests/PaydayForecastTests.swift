@@ -1,0 +1,172 @@
+@testable import SharedModels
+import XCTest
+
+final class PaydayForecastTests: XCTestCase {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar
+    }
+
+    private func date(_ month: Int, _ day: Int, _ hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
+    }
+
+    private func day(_ month: Int, _ day: Int) -> Date { calendar.startOfDay(for: date(month, day)) }
+
+    private func spend(_ merchant: String, _ pence: Int, _ at: Date, currency: String = "GBP",
+                       category: SpendCategory = .groceries, direction: TransactionDirection = .debit,
+                       bankCategory: String = "PURCHASE") -> BankTransaction {
+        BankTransaction(id: UUID().uuidString, accountID: "a", merchant: merchant, rawDescription: merchant, amountMinor: pence,
+                        currency: currency, direction: direction, bankCategory: bankCategory, category: category,
+                        timestamp: at, hasTime: true, isPending: false)
+    }
+
+    private func balances(_ totalMinor: Int, currency: String = "GBP") -> BalancesSummary {
+        let account = AccountBalance(accountID: "a", connectionID: "c", name: "Current account", providerName: "Bank",
+                                     kind: .account, currency: currency, currentMinor: totalMinor, updatedAt: date(6, 30, 9))
+        return BalancesSummary(balances: [account], totalMinor: totalMinor, currency: currency, otherCurrencyCount: 0,
+                               trend: [], changeMinor: nil, updatedAt: account.updatedAt)
+    }
+
+    /// £10 of groceries every day from `from` up to (not including) `to`.
+    private func everyDay(from: Date, to: Date, pence: Int = 1_000) -> [BankTransaction] {
+        var result: [BankTransaction] = []
+        var current = from
+        while current < to {
+            result.append(spend("Tesco", pence, calendar.date(byAdding: .hour, value: 12, to: current)!))
+            current = calendar.date(byAdding: .day, value: 1, to: current)!
+        }
+        return result
+    }
+
+    private let now = Calendar(identifier: .gregorian).date(from: DateComponents(
+        timeZone: TimeZone(identifier: "Europe/London"), year: 2026, month: 7, day: 1, hour: 10))!
+
+    // MARK: When it's shown
+
+    func testNoForecastWithoutBalancesPaydayOrHistory() {
+        let history = everyDay(from: day(4, 1), to: day(7, 1))
+        XCTAssertNil(PaydayForecast.make(balances: .empty, payments: [], nextPayday: day(7, 25), transactions: history,
+                                         firstDay: day(4, 1), now: now, calendar: calendar), "No balances")
+        XCTAssertNil(PaydayForecast.make(balances: balances(100_000), payments: [], nextPayday: nil, transactions: history,
+                                         firstDay: day(4, 1), now: now, calendar: calendar), "No payday")
+        XCTAssertNil(PaydayForecast.make(balances: balances(100_000), payments: [], nextPayday: day(7, 1), transactions: history,
+                                         firstDay: day(4, 1), now: now, calendar: calendar), "Payday is today")
+        XCTAssertNil(PaydayForecast.make(balances: balances(100_000), payments: [], nextPayday: day(7, 25), transactions: history,
+                                         firstDay: day(6, 20), now: now, calendar: calendar), "Under three weeks of history")
+        XCTAssertNil(PaydayForecast.make(balances: balances(100_000), payments: [], nextPayday: day(7, 25), transactions: history,
+                                         firstDay: nil, now: now, calendar: calendar), "No history at all")
+    }
+
+    // MARK: The figures
+
+    func testSteadySpendingGivesANarrowRange() throws {
+        let history = everyDay(from: day(4, 1), to: day(7, 1))
+        let forecast = try XCTUnwrap(PaydayForecast.make(balances: balances(100_000), payments: [], nextPayday: day(7, 11),
+                                                         transactions: history, firstDay: day(4, 1), now: now, calendar: calendar))
+        XCTAssertEqual(forecast.days, 10, "1 July up to 10 July")
+        XCTAssertEqual(forecast.historyDays, 90)
+        XCTAssertEqual(forecast.spendLikelyMinor, 10_000)
+        XCTAssertEqual(forecast.spendLowMinor, 10_000)
+        XCTAssertEqual(forecast.spendHighMinor, 10_000)
+        XCTAssertEqual(forecast.basis, .stretches(count: 81))
+        XCTAssertEqual(forecast.likelyMinor, 90_000)
+        XCTAssertEqual(forecast.outlook, .comfortable)
+    }
+
+    func testRegularPaymentsDueBeforePaydayAreTakenOffOnceAndNotCountedAsEverydaySpending() throws {
+        var history = everyDay(from: day(4, 1), to: day(7, 1))
+        // Netflix, paid on the 5th each month: in the history, and due again on 5 July.
+        history += [day(4, 5), day(5, 5), day(6, 5)].map { spend("Netflix", 1_099, calendar.date(byAdding: .hour, value: 6, to: $0)!) }
+        let netflix = RecurringPayment(merchant: "Netflix", category: .subscriptions, cadence: .monthly, amountMinor: 1_099,
+                                       occurrences: 3, lastPaid: date(6, 5), nextExpected: day(7, 5))
+        // The gym on the 20th, after payday: not counted.
+        let gym = RecurringPayment(merchant: "PureGym", category: .health, cadence: .monthly, amountMinor: 2_499,
+                                   occurrences: 3, lastPaid: date(6, 20), nextExpected: day(7, 20))
+        let forecast = try XCTUnwrap(PaydayForecast.make(balances: balances(100_000), payments: [netflix, gym], nextPayday: day(7, 11),
+                                                         transactions: history, firstDay: day(4, 1), now: now, calendar: calendar))
+        XCTAssertEqual(forecast.payments.map(\.merchant), ["Netflix"])
+        XCTAssertEqual(forecast.payments.first?.date, day(7, 5))
+        XCTAssertEqual(forecast.paymentsMinor, 1_099)
+        XCTAssertEqual(forecast.spendLikelyMinor, 10_000, "Netflix in the history isn't everyday spending")
+        XCTAssertEqual(forecast.likelyMinor, 100_000 - 1_099 - 10_000)
+    }
+
+    func testAWeeklyPaymentIsTakenOffEachTimeItIsDue() throws {
+        let history = everyDay(from: day(4, 1), to: day(7, 1))
+        let cleaner = RecurringPayment(merchant: "Cleaner", category: .bills, cadence: .weekly, amountMinor: 3_000,
+                                       occurrences: 8, lastPaid: date(6, 26), nextExpected: day(7, 3))
+        let forecast = try XCTUnwrap(PaydayForecast.make(balances: balances(100_000), payments: [cleaner], nextPayday: day(7, 25),
+                                                         transactions: history, firstDay: day(4, 1), now: now, calendar: calendar))
+        XCTAssertEqual(forecast.payments.map(\.date), [day(7, 3), day(7, 10), day(7, 17), day(7, 24)])
+        XCTAssertEqual(forecast.paymentsMinor, 12_000)
+    }
+
+    func testUnevenSpendingWidensTheRangeAroundTheMiddleStretch() throws {
+        // £10 a day, plus a £200 shop every other Saturday.
+        var history = everyDay(from: day(4, 1), to: day(7, 1))
+        var saturday = day(4, 4)
+        while saturday < day(7, 1) {
+            history.append(spend("IKEA", 20_000, calendar.date(byAdding: .hour, value: 14, to: saturday)!))
+            saturday = calendar.date(byAdding: .day, value: 14, to: saturday)!
+        }
+        let forecast = try XCTUnwrap(PaydayForecast.make(balances: balances(100_000), payments: [], nextPayday: day(7, 8),
+                                                         transactions: history, firstDay: day(4, 1), now: now, calendar: calendar))
+        XCTAssertEqual(forecast.days, 7)
+        XCTAssertEqual(forecast.spendLowMinor, 7_000, "A week without the big shop")
+        XCTAssertEqual(forecast.spendHighMinor, 27_000, "A week with it")
+        XCTAssertLessThan(forecast.lowMinor, forecast.likelyMinor + 1)
+        XCTAssertLessThan(forecast.likelyMinor, forecast.highMinor + 1)
+        XCTAssertEqual(forecast.highMinor, 100_000 - 7_000)
+        XCTAssertEqual(forecast.lowMinor, 100_000 - 27_000)
+    }
+
+    func testRefundsIncomeTransfersAndOtherCurrenciesAreLeftOutOfEverydaySpending() throws {
+        var history = everyDay(from: day(4, 1), to: day(7, 1))
+        history.append(spend("Northwind Salary", 250_000, date(6, 25), category: .income, direction: .credit, bankCategory: "CREDIT"))
+        history.append(spend("To savings", 50_000, date(6, 26), category: .transfer))
+        history.append(spend("Hotel Paris", 40_000, date(6, 10), currency: "EUR"))
+        let forecast = try XCTUnwrap(PaydayForecast.make(balances: balances(100_000), payments: [], nextPayday: day(7, 11),
+                                                         transactions: history, firstDay: day(4, 1), now: now, calendar: calendar))
+        XCTAssertEqual(forecast.spendHighMinor, 10_000)
+    }
+
+    func testTodaysSpendingIsLeftOutOfTheHistoryBecauseTheBalanceAlreadyHasIt() throws {
+        var history = everyDay(from: day(4, 1), to: day(7, 1))
+        history.append(spend("Big shop", 90_000, date(7, 1, 9)))
+        let forecast = try XCTUnwrap(PaydayForecast.make(balances: balances(100_000), payments: [], nextPayday: day(7, 11),
+                                                         transactions: history, firstDay: day(4, 1), now: now, calendar: calendar))
+        XCTAssertEqual(forecast.spendHighMinor, 10_000)
+    }
+
+    func testShortHistoryUsesTheAverageDay() throws {
+        // 30 days of history and a payday 25 days away: only 6 stretches, so the average day is used.
+        let history = everyDay(from: day(6, 1), to: day(7, 1))
+        let forecast = try XCTUnwrap(PaydayForecast.make(balances: balances(30_000), payments: [], nextPayday: day(7, 26),
+                                                         transactions: history, firstDay: day(6, 1), now: now, calendar: calendar))
+        XCTAssertEqual(forecast.basis, .dailyAverage)
+        XCTAssertEqual(forecast.historyDays, 30)
+        XCTAssertEqual(forecast.spendLikelyMinor, 25_000)
+        XCTAssertEqual(forecast.spendLowMinor, 25_000, "Every day was the same")
+        XCTAssertEqual(forecast.outlook, .comfortable)
+    }
+
+    func testOutlook() {
+        func forecast(start: Int, low: Int, likely: Int, high: Int) -> PaydayForecast {
+            PaydayForecast(payday: day(7, 25), days: 24, currency: "GBP", startMinor: start, balancesUpdatedAt: nil, payments: [],
+                           spendLowMinor: low, spendLikelyMinor: likely, spendHighMinor: high, historyDays: 90, basis: .dailyAverage)
+        }
+        XCTAssertEqual(forecast(start: 50_000, low: 20_000, likely: 30_000, high: 40_000).outlook, .comfortable)
+        XCTAssertEqual(forecast(start: 35_000, low: 20_000, likely: 30_000, high: 40_000).outlook, .tight)
+        XCTAssertEqual(forecast(start: 25_000, low: 20_000, likely: 30_000, high: 40_000).outlook, .short)
+    }
+
+    func testPercentile() {
+        XCTAssertEqual(PaydayForecast.percentile([], 0.5), 0)
+        XCTAssertEqual(PaydayForecast.percentile([7], 0.2), 7)
+        XCTAssertEqual(PaydayForecast.percentile([0, 10, 20, 30, 40], 0.5), 20)
+        XCTAssertEqual(PaydayForecast.percentile([0, 10, 20, 30, 40], 0.2), 8)
+        XCTAssertEqual(PaydayForecast.percentile([0, 10, 20, 30, 40], 0.8), 32)
+    }
+}
