@@ -29,7 +29,6 @@ struct GoalsListView: View {
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("addFirstGoal")
                 }
-                .accessibilityIdentifier("noGoals")
                 .listRowBackground(Color.clear)
             } else {
                 Section {
