@@ -456,6 +456,21 @@ final class DayLedgerUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Insights"].waitForExistence(timeout: 5), app.debugDescription)
     }
 
+    @MainActor
+    func testBillsCalendarOpensFromRegularPayments() {
+        // The UI-test bank has a single day of payments, so nothing repeats and the calendar shows
+        // its empty state. Which days payments land on is covered by BillsCalendarTests.
+        let app = launch(openingItem: "payment:netflix|monthly")
+        XCTAssertTrue(app.navigationBars["Regular payments"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["billsCalendar"].tap()
+        XCTAssertTrue(app.navigationBars["Bills calendar"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["No regular payments yet"].waitForExistence(timeout: 5),
+                      app.debugDescription)
+
+        app.navigationBars["Bills calendar"].buttons["Regular payments"].tap()
+        XCTAssertTrue(app.navigationBars["Regular payments"].waitForExistence(timeout: 5), app.debugDescription)
+    }
+
     /// Waits until the element stops moving (a list scrolling under its own momentum).
     @MainActor
     private func waitUntilStill(_ element: XCUIElement, timeout: TimeInterval = 3) {

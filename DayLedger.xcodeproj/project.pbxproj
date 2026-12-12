@@ -110,6 +110,7 @@
 		70086AFC934E550F79009A78 /* AppIconSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80C090425B1486F7162EC793 /* AppIconSection.swift */; };
 		710C5BDAD7234D2FF6023BDA /* SubscriptionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 930CB5B0944A4F667774EB90 /* SubscriptionManager.swift */; };
 		71BA8EDB47081E38BEC4DB06 /* PrivacyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2854B7A8CC2B48C31D6F414 /* PrivacyView.swift */; };
+		74A18AE99B1F11912A3AD150 /* BillsCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8128906CDD2D3367347A63C8 /* BillsCalendarView.swift */; };
 		75AA87CB75B0AA638934501E /* StoredVisit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1286669E58BDC7A212FD12DD /* StoredVisit.swift */; };
 		75E37F65D0967F049DEFFA71 /* StoredGoalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D3D864D7CC0EFF684119484 /* StoredGoalTests.swift */; };
 		7ABB5F93FF8B7C18F640783C /* SecureStore in Frameworks */ = {isa = PBXBuildFile; productRef = 89D5431213A3FD3DD392339B /* SecureStore */; };
@@ -366,6 +367,7 @@
 		8063C60204F800B9642D4521 /* OnboardingGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingGate.swift; sourceTree = "<group>"; };
 		80939A5988DA56F24AAD71CB /* MonthlyRecapText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthlyRecapText.swift; sourceTree = "<group>"; };
 		80C090425B1486F7162EC793 /* AppIconSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconSection.swift; sourceTree = "<group>"; };
+		8128906CDD2D3367347A63C8 /* BillsCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BillsCalendarView.swift; sourceTree = "<group>"; };
 		8299B802CC5C696C934B8B3B /* EmailAuthForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailAuthForm.swift; sourceTree = "<group>"; };
 		82A706B6B21DB2CBA4F0E538 /* WeeklyReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyReviewView.swift; sourceTree = "<group>"; };
 		83AD3F2DDD9278FCBFCA91CD /* TransactionSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionSyncService.swift; sourceTree = "<group>"; };
@@ -836,6 +838,7 @@
 		A3C7E74A7C0FA17C182277CC /* Insights */ = {
 			isa = PBXGroup;
 			children = (
+				8128906CDD2D3367347A63C8 /* BillsCalendarView.swift */,
 				104D3474E840DB7D7786632B /* BudgetEditorView.swift */,
 				80063F35CF4508AA41490593 /* InsightsView.swift */,
 				8C6CE117E2631B7C6C837791 /* InsightsViewModel.swift */,
@@ -1150,6 +1153,7 @@
 				97B249DC0895C748DB8C8AD9 /* BankConnectionViewModel.swift in Sources */,
 				9EEBFF52FF26091CD6C2ED90 /* BankConnectionsSection.swift in Sources */,
 				D551D35E86DF74F956CA52F5 /* BankExpiryReminderService.swift in Sources */,
+				74A18AE99B1F11912A3AD150 /* BillsCalendarView.swift in Sources */,
 				D26F0DA12A6649CDE38476A4 /* BudgetAlertService.swift in Sources */,
 				C0AA6A328635AC345EFE17E3 /* BudgetEditorView.swift in Sources */,
 				97C5DE6F69D7CFAC484069C8 /* BudgetsCard.swift in Sources */,
