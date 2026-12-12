@@ -69,6 +69,28 @@ final class WidgetStreakTests: XCTestCase {
         XCTAssertGreaterThan(whole?.currentDays ?? 0, 2)
     }
 
+    /// Quiet days at the start of the history window count, so the run doesn't shrink when the
+    /// window moves on a month.
+    func testCountingFromKeepsQuietDaysBeforeTheFirstTransactionGiven() {
+        // The window starts on 1 March; its only transaction is a safe one on 10 March.
+        let windowStart = calendar.date(from: DateComponents(year: 2024, month: 3, day: 1))!
+        let inWindow = [tx(300, date(3, 10))]
+        XCTAssertEqual(make(inWindow, now: date(4, 4))?.currentDays, 25, "Without it, counting starts on the 10th")
+        let counted = WidgetSnapshot.Streak.make(from: inWindow, budgets: budgets, now: date(4, 4),
+                                                 countingFrom: windowStart, calendar: calendar)
+        XCTAssertEqual(counted?.currentDays, 34, "1 March to 3 April")
+        XCTAssertEqual(counted?.bestDays, 34)
+        XCTAssertEqual(counted?.todayLeftMinor, make(inWindow, now: date(4, 4))?.todayLeftMinor)
+        // A start after the first transaction, or after now, changes nothing.
+        XCTAssertEqual(WidgetSnapshot.Streak.make(from: inWindow, budgets: budgets, now: date(4, 4),
+                                                  countingFrom: date(3, 20), calendar: calendar)?.currentDays, 25)
+        XCTAssertEqual(WidgetSnapshot.Streak.make(from: [tx(300, date(4, 20))], budgets: budgets, now: date(4, 4),
+                                                  countingFrom: date(4, 10), calendar: calendar), nil)
+        // No transactions at all is still no streak.
+        XCTAssertNil(WidgetSnapshot.Streak.make(from: [], budgets: budgets, now: date(4, 4),
+                                                countingFrom: windowStart, calendar: calendar))
+    }
+
     func testDisplayedOnTheSameDayIsUnchanged() {
         let streak = WidgetSnapshot.Streak(day: calendar.startOfDay(for: date(4, 4)), currentDays: 3, bestDays: 6,
                                            isTodaySafe: true, todayLeftMinor: 700)

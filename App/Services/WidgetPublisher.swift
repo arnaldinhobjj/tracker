@@ -50,9 +50,11 @@ final class WidgetPublisher {
     private func streak(now: Date) -> WidgetSnapshot.Streak? {
         let limits = budgets()
         guard !limits.isEmpty else { return nil }
+        guard let earliest = repository.earliestTransactionDate() else { return nil }
         let start = WidgetSnapshot.Streak.historyStart(now: now)
+        // Quiet days at the start of the window still count, back to the first transaction ever.
         return WidgetSnapshot.Streak.make(from: repository.transactions(from: start, to: now.addingTimeInterval(1)),
-                                          budgets: limits, now: now)
+                                          budgets: limits, now: now, countingFrom: max(start, earliest))
     }
 
     /// Yesterday and a typical day, for Siri's "spent yesterday" and the daily summary.

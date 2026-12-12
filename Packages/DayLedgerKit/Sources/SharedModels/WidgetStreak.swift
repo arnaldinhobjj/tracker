@@ -42,9 +42,23 @@ extension WidgetSnapshot {
         }
 
         /// The streak up to `now`. Nil without budgets, or without any transaction up to `now`.
+        ///
+        /// `countingFrom` is the first day the app knows about within the history it passed: the
+        /// start of that history, or the first transaction ever if that is later. Days from then
+        /// on count even before the first transaction given here, so a quiet start to the window
+        /// isn't lost (and the run doesn't shrink when the window moves on a month). Without it,
+        /// counting starts at the first transaction given.
         public static func make(from transactions: [BankTransaction], budgets: [SpendCategory: Int], now: Date,
-                                calendar: Calendar = .current) -> Streak? {
-            BudgetCalculator.underBudgetStreak(transactions, budgets: budgets, now: now, calendar: calendar)
+                                countingFrom: Date? = nil, calendar: Calendar = .current) -> Streak? {
+            var history = transactions
+            if let countingFrom, countingFrom <= now, let first = transactions.map(\.timestamp).min(), countingFrom < first {
+                // Nothing spent and left out of spending: it only marks where the days start.
+                history.append(BankTransaction(id: "streak-history-start", accountID: "", merchant: "", rawDescription: "",
+                                               amountMinor: 0, direction: .debit, bankCategory: "", category: .other,
+                                               timestamp: countingFrom, hasTime: false, isPending: false,
+                                               isExcludedFromSpending: true))
+            }
+            return BudgetCalculator.underBudgetStreak(history, budgets: budgets, now: now, calendar: calendar)
                 .map { Streak($0, day: calendar.startOfDay(for: now)) }
         }
 
