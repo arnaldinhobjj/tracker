@@ -89,6 +89,16 @@ struct TrueLayerDataClient {
         }
     }
 
+    /// The balance of one account or card. Nil when the bank doesn't report one (404/501).
+    func balance(accountID: String, kind: AccountKind) async throws -> TLBalance? {
+        let base = kind == .account ? "/data/v1/accounts" : "/data/v1/cards"
+        do {
+            return try await get(TLResults<TLBalance>.self, path: "\(base)/\(accountID)/balance").results.first
+        } catch BankError.network(let error) where [400, 404, 501].contains(error.statusCode ?? 0) {
+            return nil
+        }
+    }
+
     private func get<T: Decodable>(_ type: T.Type, path: String, query: [URLQueryItem] = []) async throws -> T {
         var components = URLComponents(url: environment.apiBaseURL, resolvingAgainstBaseURL: false)!
         components.path = path
