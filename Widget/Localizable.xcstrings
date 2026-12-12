@@ -45,29 +45,6 @@
           }
         }
       }
-    },
-    "days under budget (%lld)": {
-      "comment": "Streak widget: shown under the number of days, so the number itself is left out.",
-      "localizations": {
-        "en-GB": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "day under budget"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "days under budget"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "version": "1.0"

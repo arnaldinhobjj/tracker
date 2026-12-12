@@ -82,10 +82,6 @@ private struct StreakWording {
 
     var days: Int { streak.currentDays }
 
-    /// Under the big number: "day under budget" / "days under budget". The plural forms come
-    /// from the String Catalog ("days under budget (%lld)"), which leaves the number out.
-    var unit: String { String(localized: "days under budget (\(days))") }
-
     /// "5 days under budget". The plural forms come from the String Catalog
     /// ("%lld days under budget").
     var headline: String { String(localized: "\(days) days under budget") }
@@ -152,32 +148,32 @@ private struct StreakSmallView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Design.Spacing.xs) {
-            HStack(alignment: .top, spacing: Design.Spacing.sm) {
+            HStack(alignment: .center, spacing: Design.Spacing.sm) {
                 // The ring fills as the run gets closer to the best one.
                 ProgressRing("Progress towards your best streak", progress: wording.progress, tone: wording.tone,
-                             diameter: 52, lineWidth: 6) {
-                    Text("\(wording.days)")
-                        .font(.system(.title2, design: .rounded).weight(.bold).monospacedDigit())
-                        .minimumScaleFactor(0.5)
-                        .lineLimit(1)
-                }
-                HStack(spacing: Design.Spacing.xs) {
+                             diameter: 44, lineWidth: 6) {
                     Image(systemName: wording.flameSymbol)
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(Design.Palette.accent)
-                        .accessibilityHidden(true)
-                    Text("Streak")
-                        .foregroundStyle(Design.Palette.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
                 }
-                .font(.caption.weight(.semibold))
-            }
-
-            Text(wording.unit)
-                .font(.caption)
+                VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
+                    Text("Streak")
+                        .font(.caption.weight(.semibold))
+                    if wording.streak.bestDays > wording.days {
+                        Text("Best: \(wording.streak.bestDays)")
+                            .font(.caption2)
+                    }
+                }
                 .foregroundStyle(Design.Palette.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+            }
+
+            // One sentence, so every language can put the number where it belongs.
+            Text(wording.headline)
+                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
 
             Spacer(minLength: 0)
 
