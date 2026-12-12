@@ -17,6 +17,8 @@ struct DayLedgerApp: App {
         // Budget alerts and the daily summary also show while DayLedger is open.
         UNUserNotificationCenter.current().delegate = ForegroundNotificationPresenter.shared
         WeeklyReviewNotificationDelegate.install()
+        // Feature tips (TipKit). Hidden for the whole run under UI tests.
+        FeatureTips.configure()
     }
 
     var body: some Scene {
