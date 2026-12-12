@@ -20,6 +20,17 @@ struct TLCard: Decodable, Sendable {
     let cardType: String?
 }
 
+/// `GET /accounts/{id}/balance` and `GET /cards/{id}/balance`. For a card, `current` is what is
+/// owed on it.
+struct TLBalance: Decodable, Sendable {
+    let currency: String?
+    let available: Double?
+    let current: Double
+    let overdraft: Double?
+    let creditLimit: Double?
+    let updateTimestamp: String?
+}
+
 struct TLMe: Decodable, Sendable {
     struct Provider: Decodable, Sendable {
         let displayName: String?

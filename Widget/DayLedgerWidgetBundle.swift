@@ -7,6 +7,7 @@ struct DayLedgerWidgetBundle: WidgetBundle {
     var body: some Widget {
         SpendWidget()
         StreakWidget()
+        CategorySpendWidget()
         // Controls (Control Centre, the Lock Screen, the Action button) exist from iOS 18.
         if #available(iOS 18.0, *) {
             SpendControl()
@@ -20,8 +21,9 @@ struct SpendWidget: Widget {
             SpendWidgetView(entry: entry)
         }
         .configurationDisplayName("Today's spending")
-        .description("Your total spend today and the latest transactions.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline, .accessoryCircular])
+        .description("Your total spend today and the latest transactions. The large size adds your budgets and upcoming payments.")
+        // Same kind as before, so widgets people already placed keep working.
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline, .accessoryCircular])
     }
 }
 
@@ -29,6 +31,12 @@ struct SpendWidget: Widget {
     SpendWidget()
 } timeline: {
     SpendEntry(date: .now, snapshot: .placeholder)
+}
+
+#Preview(as: .systemLarge) {
+    SpendWidget()
+} timeline: {
+    SpendEntry(date: .now, snapshot: .largePlaceholder)
 }
 
 #Preview(as: .accessoryRectangular) {

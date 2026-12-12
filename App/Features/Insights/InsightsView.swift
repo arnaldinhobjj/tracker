@@ -2,7 +2,7 @@ import SharedModels
 import SwiftUI
 
 /// Insights tab: the month in five cards (this month, categories, habits, budgets and regular
-/// payments), and the savings goals card. Each card shows its key figures; "See all" opens a page with every figure of the group.
+/// payments), the savings goals card and the account balances card. Each card shows its key figures; "See all" opens a page with every figure of the group.
 struct InsightsView: View {
     @State var model: InsightsViewModel
     let assistant: SpendingAssistant
@@ -41,6 +41,12 @@ struct InsightsView: View {
 
                 Section {
                     GoalsCard(environment: environment, isListOpen: isShowingGoals) { isShowingGoals = true }
+                }
+
+                if let balances = AccountBalanceService.current, !balances.summary.isEmpty {
+                    Section {
+                        BalancesCard(service: balances)
+                    }
                 }
 
                 if !model.recurring.isEmpty {

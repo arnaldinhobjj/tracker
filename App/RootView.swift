@@ -15,6 +15,11 @@ struct RootView: View {
     @State private var selectedTab = Tab.today
     @State private var reviewPrompter: ReviewPrompter
     @State private var recap: MonthlyRecapModel
+    @State private var widgetGuide: WidgetGuide
+    @State private var showsWidgetGuide = false
+    /// The rating sheet was requested since launch: the widget guide waits for another launch.
+    /// Shared state, because the launch and becoming active can both be settling at once.
+    @State private var requestedReviewThisLaunch = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.requestReview) private var requestReview
@@ -39,6 +44,7 @@ struct RootView: View {
         _assistant = State(initialValue: AssistantViewModel(environment: environment))
         _reviewPrompter = State(initialValue: ReviewPrompter(defaults: environment.defaults))
         _recap = State(initialValue: MonthlyRecapModel(environment: environment))
+        _widgetGuide = State(initialValue: WidgetGuide(defaults: environment.defaults, mode: WidgetGuide.mode(environment: environment)))
     }
 
     var body: some View {
@@ -50,6 +56,13 @@ struct RootView: View {
             tabs
         }
         .monthlyRecapStory(recap)
+        // After a week of use, once, if no DayLedger widget is installed (see `WidgetGuidePolicy`).
+        .sheet(isPresented: $showsWidgetGuide) {
+            WidgetGuideView { dontShowAgain in
+                widgetGuide.recordDismissal(dontShowAgain: dontShowAgain)
+                showsWidgetGuide = false
+            }
+        }
         .task { recap.reload() }
         // A refresh that just finished may have brought in the rest of last month.
         .onChange(of: today.isRefreshing) { _, isRefreshing in
@@ -105,11 +118,11 @@ struct RootView: View {
                 Task { await today.onAppear() }
                 // A new month may have started while the app was away.
                 recap.reload()
-                Task { await askForReviewIfGoodMoment() }
+                Task { await askAfterSettling() }
             }
         }
         // The launch itself: the scene can already be active when this view first appears.
-        .task { await askForReviewIfGoodMoment() }
+        .task { await askAfterSettling() }
         .onChange(of: environment.cloudSync.lastSync) { _, _ in
             // Pulled changes from another device.
             today.reloadFromCache()
@@ -140,15 +153,35 @@ struct RootView: View {
         }
     }
 
+    /// The rating request first; the widget guide only on an open that didn't ask for a rating.
+    private func askAfterSettling() async {
+        await askForReviewIfGoodMoment()
+        if !requestedReviewThisLaunch { await offerWidgetGuideIfDue() }
+    }
+
+    /// Shows the widget guide when `WidgetGuide` says it's time and nothing else is on screen.
+    private func offerWidgetGuideIfDue() async {
+        guard !showsWidgetGuide else { return }
+        let isDue = await widgetGuide.shouldOffer(earliestKnownUse: reviewPrompter.state.firstOpen)
+        // Launch and becoming active can both get here; only the first shows it.
+        guard isDue, !showsWidgetGuide, !requestedReviewThisLaunch, scenePhase == .active, !recap.isShowingStory, !bankModel.isConnecting,
+              today.error == nil, bankModel.error == nil,
+              environment.accountSheet == nil, !environment.appLock.isLocked else { return }
+        widgetGuide.recordShown()
+        showsWidgetGuide = true
+    }
+
     /// Counts the open and, after a good moment (see `ReviewPromptPolicy`), shows the App Store
     /// rating sheet. Waits for the screen to settle so it never lands on a refresh or an error.
-    private func askForReviewIfGoodMoment() async {
+    /// Returns whether it asked.
+    @discardableResult
+    private func askForReviewIfGoodMoment() async -> Bool {
         // Mock data (UI tests, the developer account) is nothing to rate.
-        guard !environment.isUITesting, !environment.account.isDeveloperAccount else { return }
+        guard !environment.isUITesting, !environment.account.isDeveloperAccount else { return false }
         reviewPrompter.registerOpen()
         try? await Task.sleep(for: .seconds(3))
         guard scenePhase == .active, !today.isRefreshing, !bankModel.isConnecting,
-              environment.accountSheet == nil, !environment.appLock.isLocked else { return }
+              environment.accountSheet == nil, !environment.appLock.isLocked else { return false }
         let showsError = today.error != nil || bankModel.error != nil
             || environment.cloudSync.error != nil || environment.calendarSync.error != nil
         let context = ReviewPromptContext(
@@ -159,9 +192,10 @@ struct RootView: View {
                 transactions: { [repository = environment.transactionRepository] in repository.transactions(from: $0, to: $1) }
             )
         )
-        if reviewPrompter.takeMoment(context) != nil {
-            requestReview()
-        }
+        guard reviewPrompter.takeMoment(context) != nil else { return false }
+        requestedReviewThisLaunch = true
+        requestReview()
+        return true
     }
 
     private func dataErased() {

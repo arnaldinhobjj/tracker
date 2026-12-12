@@ -45,7 +45,7 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertFalse(a.hasSameContent(as: b))
     }
 
-    func testBudgetsAreKeptButDontCountAsAWidgetChange() throws {
+    func testBudgetsAreKeptAndCountAsAWidgetChange() throws {
         let statuses = [BudgetStatus(category: .groceries, limitMinor: 20_000, spentMinor: 5_000)]
         let budgets = try XCTUnwrap(WidgetSnapshot.Budgets(month: date(1, 0), statuses: statuses))
         XCTAssertNil(WidgetSnapshot.Budgets(month: date(1, 0), statuses: []))
@@ -54,9 +54,7 @@ final class WidgetSnapshotTests: XCTestCase {
         var b = a
         b.budgets = budgets
         XCTAssertFalse(a.hasSameContent(as: b), "Saved, so Siri sees the new budgets")
-        XCTAssertTrue(a.widgetLooksTheSame(as: b), "But the widget needn't reload")
-        b.totalSpentMinor = 1
-        XCTAssertFalse(a.widgetLooksTheSame(as: b))
+        XCTAssertFalse(a.widgetLooksTheSame(as: b), "The large widget shows budgets, so it reloads")
 
         let decoded = try JSONDecoder().decode(WidgetSnapshot.self, from: JSONEncoder().encode(b))
         XCTAssertEqual(decoded.budgets?.statuses, statuses)
@@ -66,26 +64,26 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(future.statuses, statuses)
     }
 
-    func testUpcomingPaymentsAreKeptButDontCountAsAWidgetChange() throws {
+    func testUpcomingPaymentsAreKeptAndCountAsAWidgetChange() throws {
         let a = WidgetSnapshot.make(from: [tx("1", 500, date(6, 9))], now: date(6, 12), calendar: calendar,
                                     hasBankConnection: true, needsReconnect: false)
         XCTAssertNil(a.upcoming)
         var b = a
         b.upcoming = [WidgetSnapshot.UpcomingPayment(merchant: "Netflix", amountMinor: 1_099, date: date(7, 0))]
         XCTAssertFalse(a.hasSameContent(as: b))
-        XCTAssertTrue(a.widgetLooksTheSame(as: b))
+        XCTAssertFalse(a.widgetLooksTheSame(as: b), "The large and category widgets show it")
         let decoded = try JSONDecoder().decode(WidgetSnapshot.self, from: JSONEncoder().encode(b))
         XCTAssertEqual(decoded.upcoming, b.upcoming)
     }
 
-    func testMonthTotalIsKeptButDoesntCountAsAWidgetChange() throws {
+    func testMonthTotalIsKeptAndCountsAsAWidgetChange() throws {
         let a = WidgetSnapshot.make(from: [tx("1", 500, date(6, 9))], now: date(6, 12), calendar: calendar,
                                     hasBankConnection: true, needsReconnect: false)
         XCTAssertNil(a.monthTotal)
         var b = a
         b.monthTotal = WidgetSnapshot.MonthTotal(month: date(1, 0), spentMinor: 12_345)
         XCTAssertFalse(a.hasSameContent(as: b))
-        XCTAssertTrue(a.widgetLooksTheSame(as: b))
+        XCTAssertFalse(a.widgetLooksTheSame(as: b), "The large and category widgets show it")
         XCTAssertEqual(try JSONDecoder().decode(WidgetSnapshot.self, from: JSONEncoder().encode(b)).monthTotal, b.monthTotal)
     }
 

@@ -60,11 +60,20 @@ final class DayLedgerUITests: XCTestCase {
             // moving list only stops it. Wait for the row to stand still before tapping.
             waitUntilStill(toggle)
 
-            // A form row's switch is the inner element; tapping the row's middle hits the label.
-            let control = toggle.switches.firstMatch
-            if control.exists { control.tap() } else { toggle.tap() }
-            let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "0"), object: toggle)
-            XCTAssertEqual(XCTWaiter().wait(for: [off], timeout: 5), .completed, "\(identifier) stayed on")
+            // The scroll stops as soon as the row is hittable, which can be right against the tab
+            // bar while the list is still settling: one more short swipe brings it clear of it.
+            if toggle.frame.maxY > app.tabBars.firstMatch.frame.minY - toggle.frame.height {
+                app.swipeUp(velocity: .slow)
+            }
+            // Tap the switch itself, at the row's trailing edge: a tap in the row's middle lands
+            // on the label, which doesn't flip a Form toggle. Tried twice in case the first tap
+            // came while the list was still moving.
+            let off = NSPredicate(format: "value == %@", "0")
+            for _ in 0..<2 where !off.evaluate(with: toggle) {
+                toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+                _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: off, object: toggle)], timeout: 3)
+            }
+            XCTAssertEqual(toggle.value as? String, "0", "\(identifier) stayed on")
         }
     }
 
@@ -156,6 +165,10 @@ final class DayLedgerUITests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)["streakBadge.\(days)"].firstMatch.waitForExistence(timeout: 5),
                           app.debugDescription)
         }
+        // The days before today stayed within the allowance, so there is a streak to share as an image.
+        let share = app.buttons["shareStreak"]
+        let shareReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND enabled == true"), object: share)
+        XCTAssertEqual(XCTWaiter().wait(for: [shareReady], timeout: 5), .completed, app.debugDescription)
     }
 
     @MainActor
@@ -260,6 +273,37 @@ final class DayLedgerUITests: XCTestCase {
         XCTAssertTrue(app.buttons["clearFilters"].waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'PureGym'")).firstMatch.waitForExistence(timeout: 5),
                       app.debugDescription)
+    }
+
+    /// Feature tips never appear under UI tests: Today, History and the review open without one,
+    /// so no tip covers a button a test taps.
+    @MainActor
+    func testFeatureTipsStayHiddenInUITests() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        // The Siri tip waits for Today to be opened a few times: open it more than enough.
+        app.launch()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
+        for _ in 0..<3 {
+            app.tabBars.buttons["Insights"].tap()
+            app.tabBars.buttons["Today"].tap()
+        }
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["siriPhraseTip"].exists, app.debugDescription)
+
+        let allTransactions = app.buttons["allTransactions"]
+        scroll(app, until: allTransactions)
+        allTransactions.tap()
+        XCTAssertTrue(app.navigationBars["All transactions"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["amountFilter"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["historyFiltersTip"].exists, app.debugDescription)
+
+        let review = app.buttons["reviewQueue"]
+        XCTAssertTrue(review.waitForExistence(timeout: 5), app.debugDescription)
+        // A tip's popover would take this tap instead of the button.
+        review.tap()
+        XCTAssertTrue(app.buttons["reviewConfirm"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(app.descendants(matching: .any)["swipeToReviewTip"].exists, app.debugDescription)
     }
 
     @MainActor
