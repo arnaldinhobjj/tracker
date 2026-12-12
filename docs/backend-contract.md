@@ -371,8 +371,8 @@ Session (access token, refresh token, expiry, user id, email) is stored in the *
   payment pulled in a category made on another device keeps it (an unknown `custom-` value reads
   as Other). They sync like goals: pull always; push and soft deletes while entitled; hard deletes
   otherwise; a deletion is queued by id until it reaches the account. A backend without the
-  `custom_categories` table fails only that step: everything else still syncs and the error is
-  reported at the end. Deleting a category also moves its payments to Other on the device that
+  `custom_categories` table (404) fails only that step: everything else still syncs and the error
+  is reported at the end. Any other failure there stops the run before transactions are pulled. Deleting a category also moves its payments to Other on the device that
   deleted it (synced like any edit), so other devices agree even before the deletion arrives.
 - Savings goals sync like transactions (pull always; push and soft deletes while entitled; hard
   deletes otherwise). They have no retention period. A goal deleted on a device is queued by id
