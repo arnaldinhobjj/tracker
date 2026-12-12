@@ -67,7 +67,8 @@ final class WeeklyReviewModel: Identifiable {
     }
 
     /// The categories a payment in "Other" can be moved to.
-    static let categories: [SpendCategory] = SpendCategory.allCases.filter { $0 != .other }
+    /// Worked out each time, as the user's own categories can be added and deleted.
+    static var categories: [SpendCategory] { SpendCategory.allCases.filter { $0 != .other } }
 
     /// Payments in the list that are still in "Other".
     var paymentsLeftInOther: Int {
