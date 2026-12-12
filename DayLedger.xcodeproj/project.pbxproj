@@ -117,6 +117,7 @@
 		80B0A9DC05B4182668B959BB /* CalendarSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FF38CD569C1321C0FA719E0 /* CalendarSettingsSection.swift */; };
 		80E36E555F2357C131850047 /* ReviewQueueView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C1B59AA3FA66794FF8C758E /* ReviewQueueView.swift */; };
 		8120FE050FEE2BCAC362B6DA /* SpotlightIndexer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBFE101DFAC5C4B18037B179 /* SpotlightIndexer.swift */; };
+		836DAB25B1554D4A2339F6CC /* SpendWidgetConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1056B2F42C95620547F537 /* SpendWidgetConfiguration.swift */; };
 		8374709A9232526C81A8DB5B /* OpenTodayIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13FDA772501FAA0A5C778B7E /* OpenTodayIntent.swift */; };
 		84E0B705BD0B49884BD30E89 /* LocationSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D8EF86825E39A1DB2B1DD1B /* LocationSettingsSection.swift */; };
 		862F403030550A33FD2879B0 /* ComeBackNudgeServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40E7F9ABB698633BFADB6ED8 /* ComeBackNudgeServiceTests.swift */; };
@@ -333,6 +334,7 @@
 		6A63D6D77866F929935E98DD /* CategoriesCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoriesCard.swift; sourceTree = "<group>"; };
 		6B53FE2AACD9B06C366CFF6E /* DayLedgerWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayLedgerWidgetBundle.swift; sourceTree = "<group>"; };
 		6C1B0E5E3B8DFE28694D205D /* NotificationSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsSection.swift; sourceTree = "<group>"; };
+		6D1056B2F42C95620547F537 /* SpendWidgetConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendWidgetConfiguration.swift; sourceTree = "<group>"; };
 		703557938D2C04AB9CB5B891 /* DeveloperLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeveloperLogin.swift; sourceTree = "<group>"; };
 		7162884E2817615EE49E1170 /* CalendarSyncServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSyncServiceTests.swift; sourceTree = "<group>"; };
 		729C82223F0FEA1490B97F2D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -525,6 +527,7 @@
 				D6ECD22C48F909FE57E0E74E /* PrivacyInfo.xcprivacy */,
 				FBDBD8B4B06114E6553AA726 /* SpendControl.swift */,
 				2BDACBB32BB907C9A82A1937 /* SpendProvider.swift */,
+				6D1056B2F42C95620547F537 /* SpendWidgetConfiguration.swift */,
 				FB03961D1EF994797468B03A /* SpendWidgetViews.swift */,
 				5C6FCC8E814B0F0544060D8E /* StreakWidget.swift */,
 				2438C7168C8445D99384B824 /* WidgetIntents.swift */,
@@ -1320,6 +1323,7 @@
 				45E5785EFD11FE3F3DD81E54 /* ProgressRing.swift in Sources */,
 				A701E7108A4FF73A6CE425D2 /* SpendControl.swift in Sources */,
 				4B7353D88879CAB2DDC8F02E /* SpendProvider.swift in Sources */,
+				836DAB25B1554D4A2339F6CC /* SpendWidgetConfiguration.swift in Sources */,
 				D54265C7D1D90196A5B41B63 /* SpendWidgetViews.swift in Sources */,
 				3AC7D6837D02334E4106156D /* StreakWidget.swift in Sources */,
 				C664AFF6807B40578A9762C2 /* WidgetIntents.swift in Sources */,
