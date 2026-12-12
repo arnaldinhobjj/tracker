@@ -43,6 +43,9 @@ targets:
       # Local StoreKit testing (Simulator / Xcode runs only); referenced by the scheme, not bundled.
       - path: App/Resources/DayLedger.storekit
         buildPhase: none
+      # The Control Centre control's intent. The system runs it inside the app to open it, so
+      # it has to be part of the app as well as the widget extension.
+      - path: Widget/OpenTodayIntent.swift
     dependencies:
       - package: DayLedgerKit
         product: SharedModels
@@ -113,6 +116,9 @@ targets:
           - PrivacyInfo.xcprivacy
       - path: Widget/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # The design kit's tokens and ring, shared with the app so the widgets match it.
+      - path: App/Design/DesignTokens.swift
+      - path: App/Design/ProgressRing.swift
     dependencies:
       - package: DayLedgerKit
         product: SharedModels

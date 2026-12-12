@@ -1,6 +1,29 @@
 {
   "sourceLanguage": "en-GB",
   "strings": {
+    "%lld days under budget": {
+      "comment": "Streak widget: the length of the run, such as \"5 days under budget\".",
+      "localizations": {
+        "en-GB": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day under budget"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days under budget"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld transactions": {
       "localizations": {
         "en-GB": {
@@ -16,6 +39,29 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld transactions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "days under budget (%lld)": {
+      "comment": "Streak widget: shown under the number of days, so the number itself is left out.",
+      "localizations": {
+        "en-GB": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "day under budget"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "days under budget"
                 }
               }
             }
