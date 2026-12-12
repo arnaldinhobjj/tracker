@@ -8,7 +8,8 @@ import SharedModels
 ///
 /// Sample data never mixes with real data. While it is on, the app runs on a separate
 /// `AppEnvironment` (as the developer account and UI tests do): storage in memory only, a made-up
-/// bank, no backend or cloud sync, no widget store, no real calendars and its own settings. The
+/// bank, no backend or cloud sync, no widget store, no real calendars, no notifications and its
+/// own settings. The
 /// user's real store, Keychain, account and widget are not opened, so nothing made up can sync,
 /// reach a widget or be left behind. Leaving drops that environment and goes back to the real one.
 @MainActor
@@ -63,7 +64,8 @@ enum SampleDataMode {
             defaults: UserDefaults(suiteName: settingsSuite) ?? UserDefaults(suiteName: "sampledata.\(UUID().uuidString)") ?? .standard,
             secureStore: InMemorySecureStore(),
             bankService: MockBankService.sampleData(now: now),
-            isUITesting: true
+            isUITesting: true,
+            notificationScheduler: SilentNotificationScheduler()
         )
         // Filled in from the first frame; the Today screen's own refresh then finds the same rows.
         try? environment.transactionRepository.apply(SampleData.transactions(asOf: now()), refreshedAccountIDs: [], now: now())
@@ -72,4 +74,16 @@ enum SampleDataMode {
         }
         return environment
     }
+}
+
+/// Sample data's notifications go nowhere. Alerts and reminders can be switched on while trying
+/// the app, but a made-up payment must never reach the lock screen, during the trial or after it
+/// (a reminder scheduled with the system would outlive the sample environment).
+@MainActor
+final class SilentNotificationScheduler: NotificationScheduling {
+    /// Yes without asking: the system's permission prompt is kept for the user's real data.
+    func requestAuthorization() async -> Bool { true }
+    func schedule(id: String, title: String, body: String, at date: Date) async {}
+    func deliver(id: String, title: String, body: String) async {}
+    func cancel(id: String) {}
 }

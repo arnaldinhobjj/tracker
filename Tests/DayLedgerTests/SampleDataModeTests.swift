@@ -55,6 +55,11 @@ final class SampleDataModeTests: XCTestCase {
         XCTAssertEqual(changes, 2, "Already off")
     }
 
+    func testSampleDataSendsNoNotifications() {
+        XCTAssertTrue(makeEnvironment().notificationScheduler is SilentNotificationScheduler,
+                      "A reminder for a made-up payment would outlive the sample data")
+    }
+
     func testEnvironmentIsFilledWithSampleDataOnly() async {
         let environment = makeEnvironment()
 
