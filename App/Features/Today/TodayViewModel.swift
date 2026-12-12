@@ -33,6 +33,8 @@ final class TodayViewModel {
     private(set) var budgetPerDayMinor: Int?
     /// Today against the daily allowance from the budgets, for the card at the top (nil without any budget).
     private(set) var dailyAllowance: DailyAllowance?
+    /// The under-budget streak and its badges, for the streak card (nil without any budget or transaction).
+    private(set) var streak: StreakMilestones?
     var error: UserFacingError?
 
     private let repository: TransactionRepository
@@ -132,6 +134,7 @@ final class TodayViewModel {
             budgetSummary = nil
             budgetPerDayMinor = nil
             dailyAllowance = nil
+            streak = nil
             return
         }
         let month = SpendingInsights.month(containing: current, calendar: calendar)
@@ -142,6 +145,16 @@ final class TodayViewModel {
         }
         dailyAllowance = BudgetCalculator.dailyAllowance(budgets: budgets, transactions: monthTransactions, month: month,
                                                          now: current, calendar: calendar)
+        streak = streakMilestones(budgets: budgets, now: current)
+    }
+
+    /// The same run the streak widget shows: from the same history, counted from the same day.
+    private func streakMilestones(budgets: [SpendCategory: Int], now current: Date) -> StreakMilestones? {
+        guard let earliest = repository.earliestTransactionDate() else { return nil }
+        let start = WidgetSnapshot.Streak.historyStart(now: current, calendar: calendar)
+        // Quiet days at the start of the window still count, back to the first transaction ever.
+        return StreakMilestones.make(from: repository.transactions(from: start, to: current.addingTimeInterval(1)),
+                                     budgets: budgets, now: current, countingFrom: max(start, earliest), calendar: calendar)
     }
 
     /// Needs a year or so of history to spot yearly payments.
