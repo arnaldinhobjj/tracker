@@ -82,11 +82,15 @@ private struct StreakWording {
 
     var days: Int { streak.currentDays }
 
-    /// Under the big number: "day under budget" / "days under budget".
-    var unit: String { days == 1 ? "day under budget" : "days under budget" }
+    /// "5 days under budget". The plural forms come from the String Catalog
+    /// ("%lld days under budget").
+    var headline: String { String(localized: "\(days) days under budget") }
 
-    /// "5 days under budget".
-    var headline: String { "\(days) \(unit)" }
+    /// How far this run is towards the best one, for the ring.
+    var progress: Double { streak.progressTowardsBest }
+
+    /// Good news while today is safe, bad news once it is over.
+    var tone: Design.Tone { streak.isTodaySafe ? .positive : .negative }
 
     /// "£18.40 left today", "Today is safe so far" or "Over today's allowance".
     var status: String {
@@ -106,14 +110,8 @@ private struct StreakWording {
 
 // MARK: - Views
 
-/// The design kit lives in the app target, which the widget can't import, so its values are
-/// repeated here: the 4-point spacing grid and the "good news" / "bad news" colours.
-private enum StreakStyle {
-    static let xs: CGFloat = 4
-    static let sm: CGFloat = 8
-    static let positive = Color.green
-    static let negative = Color.red
-}
+// Spacing, colours and the ring come from the design kit (App/Design), which project.yml
+// compiles into the widget as well as the app.
 
 struct StreakWidgetView: View {
     @Environment(\.widgetFamily) private var family
@@ -149,32 +147,40 @@ private struct StreakSmallView: View {
     let wording: StreakWording
 
     var body: some View {
-        VStack(alignment: .leading, spacing: StreakStyle.xs) {
-            HStack(spacing: StreakStyle.xs) {
-                Image(systemName: wording.flameSymbol)
-                    .foregroundStyle(.tint)
-                    .accessibilityHidden(true)
-                Text("Streak")
-                    .foregroundStyle(.secondary)
-            }
-            .font(.caption.weight(.semibold))
-
-            Text("\(wording.days)")
-                .font(.system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit())
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
-            Text(wording.unit)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: Design.Spacing.xs) {
+            HStack(alignment: .center, spacing: Design.Spacing.sm) {
+                // The ring fills as the run gets closer to the best one.
+                ProgressRing("Progress towards your best streak", progress: wording.progress, tone: wording.tone,
+                             diameter: 44, lineWidth: 6) {
+                    Image(systemName: wording.flameSymbol)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Design.Palette.accent)
+                }
+                VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
+                    Text("Streak")
+                        .font(.caption.weight(.semibold))
+                    if wording.streak.bestDays > wording.days {
+                        Text("Best: \(wording.streak.bestDays)")
+                            .font(.caption2)
+                    }
+                }
+                .foregroundStyle(Design.Palette.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+            }
+
+            // One sentence, so every language can put the number where it belongs.
+            Text(wording.headline)
+                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
 
             Spacer(minLength: 0)
 
             // The tick or warning sign says it as well as the colour does.
-            HStack(alignment: .firstTextBaseline, spacing: StreakStyle.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: Design.Spacing.xs) {
                 Image(systemName: wording.statusSymbol)
-                    .foregroundStyle(wording.streak.isTodaySafe ? StreakStyle.positive : StreakStyle.negative)
+                    .foregroundStyle(wording.tone.color)
                     .accessibilityHidden(true)
                 Text(wording.status)
                     .lineLimit(2)
@@ -207,6 +213,7 @@ private struct StreakRectangularView: View {
             if wording.streak.bestDays > wording.days {
                 Text("Best: \(wording.streak.bestDays)")
                     .font(.caption2)
+                    // The Lock Screen draws in its own tint, so the system style is kept here.
                     .foregroundStyle(.secondary)
             }
         }
@@ -263,9 +270,9 @@ private struct StreakMessageView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(message))
         default:
-            VStack(alignment: .leading, spacing: StreakStyle.xs) {
+            VStack(alignment: .leading, spacing: Design.Spacing.xs) {
                 Image(systemName: symbol)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Design.Palette.accent)
                     .accessibilityHidden(true)
                 Text(message)
                     .font(.caption)
