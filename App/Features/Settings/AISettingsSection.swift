@@ -20,8 +20,8 @@ struct AISettingsSection: View {
                 .accessibilityIdentifier("aiToggle")
                 .disabled(!isPro && !settings.aiAssistantEnabled)
             if !isPro {
-                Button("DayLedger AI needs DayLedger Pro") { environment.requestPro() }
-                    .disabled(environment.proAccess == .unavailable)
+                // A free user sees what an answer looks like, with a button to the paywall.
+                LockedAIAnswerPreview(environment: environment)
             }
 
             if settings.aiAssistantEnabled, let provider {

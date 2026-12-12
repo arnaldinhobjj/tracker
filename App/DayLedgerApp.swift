@@ -24,9 +24,18 @@ struct DayLedgerApp: App {
                 // A new environment (developer sign-in or sign-out) starts every screen afresh.
                 .id(ObjectIdentifier(root.environment))
                 .onOpenURL { url in
-                    // Only `dayledger://auth-callback` is handled here. Bank and Google sign-ins
-                    // come back through ASWebAuthenticationSession, not through this handler.
-                    _ = root.environment.account.handleOpenURL(url)
+                    // `dayledger://auth-callback` (a sign-in link) and the widget's links
+                    // (`dayledger://today`, and `?transaction=<id>` for one of its rows) are
+                    // handled here. Bank and Google sign-ins come back through
+                    // ASWebAuthenticationSession, not through this handler.
+                    if !root.environment.account.handleOpenURL(url) {
+                        NotificationRouter.shared.handle(url: url)
+                    }
+                }
+                // A transaction's page shows where the payment was made, from this environment's
+                // visits (also when a notification or the widget opens the page).
+                .onChange(of: ObjectIdentifier(root.environment), initial: true) { _, _ in
+                    TransactionVisitLookup.shared.visits = root.environment.visitRepository
                 }
         }
         .modelContainer(root.environment.modelContainer)
