@@ -186,7 +186,9 @@ final class SystemNotificationScheduler: NotificationScheduling {
 
     func permissionIsUndecided() async -> Bool {
         await withCheckedContinuation { continuation in
-            center.getNotificationSettings { settings in
+            // The system calls back off the main thread. Without `@Sendable` the closure would be
+            // taken as main-actor code and the app would stop there.
+            center.getNotificationSettings { @Sendable settings in
                 continuation.resume(returning: settings.authorizationStatus == .notDetermined)
             }
         }
