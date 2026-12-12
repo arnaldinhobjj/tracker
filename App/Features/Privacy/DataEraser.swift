@@ -56,6 +56,7 @@ struct DataEraser {
         do {
             try environment.transactionRepository.deleteAll()
             try environment.visitRepository.deleteAll()
+            try environment.cloudSync.goals.deleteAll()
         } catch {
             report.failures.append("Local database: \(error.localizedDescription)")
         }
@@ -108,7 +109,7 @@ struct DataEraser {
 
     /// Called after a sign-in. When a *different* account was signed in on this device before,
     /// everything the previous person left here is wiped (bank and Google connections, cached
-    /// transactions and visits, AI keys, widget, preferences) so none of it is shown to, or
+    /// transactions, visits and savings goals, AI keys, widget, preferences) so none of it is shown to, or
     /// uploaded into, the new account. Their cloud copy is untouched. The new session is kept.
     /// Returns true when data was wiped.
     @discardableResult
@@ -125,6 +126,8 @@ struct DataEraser {
         await environment.bankService.disconnectAll()
         try? environment.transactionRepository.deleteAll()
         try? environment.visitRepository.deleteAll()
+        // Savings goals too: left here they would be uploaded into the new account.
+        try? environment.cloudSync.goals.deleteAll()
 
         // Every Keychain item except the new account's session.
         let store = environment.secureStore

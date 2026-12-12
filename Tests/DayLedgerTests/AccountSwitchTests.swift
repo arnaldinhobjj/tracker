@@ -53,6 +53,9 @@ final class AccountSwitchTests: XCTestCase {
         let environment = makeEnvironment()
         await DataEraser(environment: environment).wipeIfDifferentAccount(newUserID: UUID())
         try seed(environment)
+        try environment.cloudSync.goals.save(SavingsGoal(id: "g1", name: "Holiday", targetMinor: 120_000))
+        try environment.cloudSync.goals.delete(id: "g1")
+        try environment.cloudSync.goals.save(SavingsGoal(id: "g2", name: "Car", targetMinor: 900_000))
         environment.defaults.set(true, forKey: "some.preference")
         let newUser = UUID()
 
@@ -60,6 +63,8 @@ final class AccountSwitchTests: XCTestCase {
 
         XCTAssertTrue(wiped)
         XCTAssertTrue(environment.transactionRepository.allStored().isEmpty)
+        XCTAssertTrue(environment.cloudSync.goals.goals().isEmpty, "The previous person's goals are not left for the new account")
+        XCTAssertTrue(environment.cloudSync.pendingGoalDeletions().isEmpty, "Nor are their queued goal deletions")
         XCTAssertNil(try environment.secureStore.string(for: SecureStoreKey.trueLayerTokens(connectionID: "mock")))
         XCTAssertNil(try environment.secureStore.string(for: SecureStoreKey.aiAPIKey(provider: "anthropic")))
         XCTAssertEqual(try environment.secureStore.string(for: SecureStoreKey.supabaseSession), "new-session")
