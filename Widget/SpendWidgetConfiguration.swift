@@ -7,33 +7,63 @@ import WidgetKit
 // (touch and hold, Edit Widget). A separate kind from the spending widget, so widgets people
 // already placed keep working unchanged.
 
-/// The categories the widget can follow: everything that counts as spending.
-/// Raw values match `SpendCategory`, so a choice maps straight across.
-enum WidgetCategoryOption: String, AppEnum {
-    case groceries, eatingOut, coffee, transport, shopping, bills, subscriptions, car, home, entertainment, health, travel, cash, other
-
+/// The categories the widget can follow: everything that counts as spending, the user's own
+/// categories included (`BudgetCalculator.budgetableCategories`). Ids are `SpendCategory` raw
+/// values, so a choice maps straight across; the built-in ones keep the ids they had as a fixed list.
+struct WidgetCategoryOption: AppEntity, Identifiable, Hashable {
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "Category" }
+    static let defaultQuery = WidgetCategoryQuery()
 
-    static var caseDisplayRepresentations: [WidgetCategoryOption: DisplayRepresentation] {
-        [
-            .groceries: DisplayRepresentation(title: "Groceries", image: .init(systemName: "cart")),
-            .eatingOut: DisplayRepresentation(title: "Eating out", image: .init(systemName: "fork.knife")),
-            .coffee: DisplayRepresentation(title: "Coffee", image: .init(systemName: "cup.and.saucer")),
-            .transport: DisplayRepresentation(title: "Transport", image: .init(systemName: "tram")),
-            .shopping: DisplayRepresentation(title: "Shopping", image: .init(systemName: "bag")),
-            .bills: DisplayRepresentation(title: "Bills", image: .init(systemName: "doc.text")),
-            .subscriptions: DisplayRepresentation(title: "Subscriptions", image: .init(systemName: "repeat")),
-            .car: DisplayRepresentation(title: "Car", image: .init(systemName: "car")),
-            .home: DisplayRepresentation(title: "Home", image: .init(systemName: "house")),
-            .entertainment: DisplayRepresentation(title: "Entertainment", image: .init(systemName: "ticket")),
-            .health: DisplayRepresentation(title: "Health & fitness", image: .init(systemName: "heart")),
-            .travel: DisplayRepresentation(title: "Travel", image: .init(systemName: "airplane")),
-            .cash: DisplayRepresentation(title: "Cash", image: .init(systemName: "banknote")),
-            .other: DisplayRepresentation(title: "Other", image: .init(systemName: "creditcard")),
-        ]
+    let id: String
+    let name: String
+    let symbolName: String
+
+    init(_ category: SpendCategory) {
+        id = category.rawValue
+        name = category.displayName
+        symbolName = category.symbolName
     }
 
-    var spendCategory: SpendCategory { SpendCategory(rawValue: rawValue) ?? .other }
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)", image: .init(systemName: symbolName))
+    }
+
+    /// A category deleted since the widget was set up reads as Other, like its payments.
+    var spendCategory: SpendCategory { SpendCategory(rawValue: id) ?? .other }
+
+    static var all: [WidgetCategoryOption] {
+        WidgetCategories.load()
+        return BudgetCalculator.budgetableCategories.map(WidgetCategoryOption.init)
+    }
+}
+
+struct WidgetCategoryQuery: EntityStringQuery {
+    func entities(for identifiers: [WidgetCategoryOption.ID]) async throws -> [WidgetCategoryOption] {
+        let all = WidgetCategoryOption.all
+        return identifiers.compactMap { id in all.first { $0.id == id } }
+    }
+
+    func entities(matching string: String) async throws -> [WidgetCategoryOption] {
+        CategoryOptions.matching(string, in: WidgetCategoryOption.all, name: \.name)
+    }
+
+    func suggestedEntities() async throws -> [WidgetCategoryOption] {
+        WidgetCategoryOption.all
+    }
+
+    /// A new widget follows Groceries until it is edited.
+    func defaultResult() async -> WidgetCategoryOption? {
+        WidgetCategoryOption(.groceries)
+    }
+}
+
+/// The user's categories, read from the App Group where the app keeps them, so a widget that
+/// follows one of them (or a budget in one) shows its name rather than Other.
+enum WidgetCategories {
+    static func load() {
+        let groupID = (Bundle.main.object(forInfoDictionaryKey: "DLAppGroupID") as? String) ?? ""
+        CustomCategories.loadIfNeeded(from: groupID.isEmpty ? nil : UserDefaults(suiteName: groupID))
+    }
 }
 
 /// The widget's one setting: which category it follows.
@@ -41,14 +71,17 @@ struct CategoryWidgetIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource { "Category spending" }
     static var description: IntentDescription { IntentDescription("Choose the category this widget shows.") }
 
-    @Parameter(title: "Category", default: .groceries)
-    var category: WidgetCategoryOption
+    @Parameter(title: "Category")
+    var category: WidgetCategoryOption?
 
     init() {}
 
     init(category: WidgetCategoryOption) {
         self.category = category
     }
+
+    /// The category to show: Groceries until one is chosen.
+    var spendCategory: SpendCategory { category?.spendCategory ?? .groceries }
 }
 
 struct CategoryEntry: TimelineEntry {
@@ -84,15 +117,17 @@ struct CategoryProvider: AppIntentTimelineProvider {
 
     func snapshot(for configuration: CategoryWidgetIntent, in context: Context) async -> CategoryEntry {
         let now = Date()
+        WidgetCategories.load()
         let snapshot = context.isPreview ? .largePlaceholder : store?.load()
-        return CategoryEntry(date: now, state: CategoryWidgetState(snapshot: snapshot, category: configuration.category.spendCategory, at: now))
+        return CategoryEntry(date: now, state: CategoryWidgetState(snapshot: snapshot, category: configuration.spendCategory, at: now))
     }
 
     func timeline(for configuration: CategoryWidgetIntent, in context: Context) async -> Timeline<CategoryEntry> {
         let now = Date()
         let calendar = Calendar.current
+        WidgetCategories.load()
         let snapshot = store?.load()
-        let category = configuration.category.spendCategory
+        let category = configuration.spendCategory
         let midnight = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now)!)
 
         // Two entries: now, and midnight, when today's figure (and on the 1st the month's) restarts.

@@ -770,8 +770,41 @@ final class BudgetLeftAnswerTests: XCTestCase {
     }
 
     func testEveryBudgetCategoryCanBeAskedAbout() {
-        XCTAssertEqual(BudgetCategoryOption.allCases.map(\.spendCategory), BudgetCalculator.budgetableCategories)
-        XCTAssertEqual(BudgetCategoryOption.allCases.count, BudgetCategoryOption.caseDisplayRepresentations.count)
+        XCTAssertEqual(BudgetCategoryOption.all.map(\.spendCategory), BudgetCalculator.budgetableCategories)
+        XCTAssertEqual(BudgetCategoryOption.all.first?.id, "groceries", "Same ids as the fixed list had")
+    }
+
+    func testTheUsersOwnCategoriesCanBeAskedAboutByName() async throws {
+        let pets = CustomCategory(id: "custom-pets", name: "Pets", symbolName: "pawprint", colorHex: 0x30A46C)
+        CustomCategories.load(from: UserDefaults(suiteName: "SpendingAnswerTests.\(UUID().uuidString)")!)
+        CustomCategories.replace(with: [pets])
+        defer { CustomCategories.replace(with: []) }
+
+        let query = BudgetCategoryQuery()
+        let suggested = try await query.suggestedEntities()
+        XCTAssertTrue(suggested.contains { $0.id == "custom-pets" && $0.name == "Pets" })
+        let matching = try await query.entities(matching: "pet")
+        XCTAssertEqual(matching.map(\.id), ["custom-pets"])
+        let found = try await query.entities(for: ["custom-pets", "coffee", "gone"])
+        XCTAssertEqual(found.map(\.spendCategory), [pets.category, .coffee])
+
+        CustomCategories.replace(with: [CustomCategory(id: "custom-pets", name: "Dog", symbolName: "pawprint", colorHex: 0x30A46C)])
+        let renamed = try await query.entities(for: ["custom-pets"])
+        XCTAssertEqual(renamed.first?.name, "Dog", "Renames show up")
+        CustomCategories.replace(with: [])
+        let deleted = try await query.entities(for: ["custom-pets"])
+        XCTAssertTrue(deleted.isEmpty, "Deleted categories can't be chosen")
+    }
+
+    func testABudgetInTheUsersOwnCategoryIsAnsweredByItsName() {
+        let pets = CustomCategory(id: "custom-pets", name: "Pets", symbolName: "pawprint", colorHex: 0x30A46C)
+        CustomCategories.load(from: UserDefaults(suiteName: "SpendingAnswerTests.\(UUID().uuidString)")!)
+        CustomCategories.replace(with: [pets])
+        defer { CustomCategories.replace(with: []) }
+        let now = date(3, 20)
+        let statuses = [BudgetStatus(category: pets.category, limitMinor: 5_000, spentMinor: 2_000)]
+        XCTAssertEqual(BudgetLeftAnswer(snapshot: snapshot(statuses), category: pets.category, now: now, calendar: calendar).text,
+                       "You have £30.00 left of your £50.00 Pets budget this month.")
     }
 }
 
