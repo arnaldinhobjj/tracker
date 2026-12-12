@@ -79,8 +79,9 @@ public enum BudgetCalculator {
         return remainingMinor / daysLeft
     }
 
-    /// Categories a budget can be set for: the ones that count as spending.
-    public static let budgetableCategories: [SpendCategory] = SpendCategory.allCases.filter { $0 != .transfer && $0 != .income }
+    /// Categories a budget can be set for: the ones that count as spending, the user's own included
+    /// (worked out each time, as those can be added and deleted).
+    public static var budgetableCategories: [SpendCategory] { SpendCategory.allCases.filter { $0 != .transfer && $0 != .income } }
 
     /// A status for every category with a budget (positive limit), most used first.
     public static func statuses(budgets: [SpendCategory: Int], spending: [CategorySpend]) -> [BudgetStatus] {
@@ -96,7 +97,9 @@ public enum BudgetCalculator {
     public static func decode(_ stored: [String: Int]) -> [SpendCategory: Int] {
         var budgets: [SpendCategory: Int] = [:]
         for (raw, amount) in stored {
-            guard amount > 0, let category = SpendCategory(rawValue: raw), budgetableCategories.contains(category) else { continue }
+            // A deleted category of the user's reads as Other; its budget goes rather than becoming Other's.
+            guard amount > 0, let category = SpendCategory(rawValue: raw), category.rawValue == raw,
+                  budgetableCategories.contains(category) else { continue }
             budgets[category] = amount
         }
         return budgets

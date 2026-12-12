@@ -1,72 +1,127 @@
 import Foundation
 
-/// DayLedger's own spending categories. Bank categories are mapped onto these.
+/// DayLedger's spending categories: the built-in ones, which bank categories are mapped onto, and
+/// the ones the user makes (`CustomCategories`).
 ///
-/// Stored and synced by raw value, so cases are only ever added (older versions read an unknown
-/// value as `.other`).
-public enum SpendCategory: String, Codable, CaseIterable, Sendable, Hashable {
-    case groceries
-    case eatingOut
-    case coffee
-    case transport
-    case shopping
-    case bills
+/// Stored and synced by raw value, so built-in categories are only ever added (older versions read
+/// an unknown value as `.other`). A category the user made has a raw value starting with
+/// `custom-`; once it is deleted (or on a device that doesn't know it) it reads as `.other`, which
+/// is how deleting a category moves its payments to Other.
+public struct SpendCategory: RawRepresentable, Codable, CaseIterable, Sendable, Hashable {
+    public let rawValue: String
+
+    /// A built-in category, or one of the user's that still exists. A user's category that was
+    /// deleted reads as `.other`; any other unknown value is nil.
+    public init?(rawValue: String) {
+        if Self.builtInRawValues.contains(rawValue) {
+            self.rawValue = rawValue
+        } else if CustomCategories.isCustomRawValue(rawValue) {
+            self.rawValue = CustomCategories.category(withID: rawValue) == nil ? Self.other.rawValue : rawValue
+        } else {
+            return nil
+        }
+    }
+
+    private init(builtIn rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    /// A user's category (made only by `CustomCategory`, so it isn't checked against the list).
+    init(customID: String) {
+        self.rawValue = customID
+    }
+
+    public static let groceries = SpendCategory(builtIn: "groceries")
+    public static let eatingOut = SpendCategory(builtIn: "eatingOut")
+    public static let coffee = SpendCategory(builtIn: "coffee")
+    public static let transport = SpendCategory(builtIn: "transport")
+    public static let shopping = SpendCategory(builtIn: "shopping")
+    public static let bills = SpendCategory(builtIn: "bills")
     /// Streaming, software and memberships billed every month or year.
-    case subscriptions
+    public static let subscriptions = SpendCategory(builtIn: "subscriptions")
     /// Fuel, charging, parking, servicing and other running costs of a car.
-    case car
+    public static let car = SpendCategory(builtIn: "car")
     /// Rent or mortgage, council tax, energy and water, and DIY and furnishing.
-    case home
-    case entertainment
-    case health
-    case travel
-    case cash
-    case transfer
-    case income
-    case other
+    public static let home = SpendCategory(builtIn: "home")
+    public static let entertainment = SpendCategory(builtIn: "entertainment")
+    public static let health = SpendCategory(builtIn: "health")
+    public static let travel = SpendCategory(builtIn: "travel")
+    public static let cash = SpendCategory(builtIn: "cash")
+    public static let transfer = SpendCategory(builtIn: "transfer")
+    public static let income = SpendCategory(builtIn: "income")
+    public static let other = SpendCategory(builtIn: "other")
+
+    /// DayLedger's own categories, in the order they are listed.
+    public static let builtIn: [SpendCategory] = [
+        .groceries, .eatingOut, .coffee, .transport, .shopping, .bills, .subscriptions, .car, .home,
+        .entertainment, .health, .travel, .cash, .transfer, .income, .other,
+    ]
+
+    private static let builtInRawValues = Set(builtIn.map(\.rawValue))
+
+    /// Every category that can be chosen now: the built-in ones, with the user's own after the
+    /// spending categories (before Cash, Transfer, Income and Other).
+    public static var allCases: [SpendCategory] {
+        let custom = CustomCategories.all.map(\.category)
+        guard !custom.isEmpty, let index = builtIn.firstIndex(of: .cash) else { return builtIn }
+        var all = builtIn
+        all.insert(contentsOf: custom, at: index)
+        return all
+    }
+
+    /// True for a category the user made.
+    public var isCustom: Bool { CustomCategories.isCustomRawValue(rawValue) }
+
+    /// The user's category behind this one, if it is one that still exists.
+    public var custom: CustomCategory? { isCustom ? CustomCategories.category(withID: rawValue) : nil }
 
     public var displayName: String {
-        switch self {
-        case .groceries: return "Groceries"
-        case .eatingOut: return "Eating out"
-        case .coffee: return "Coffee"
-        case .transport: return "Transport"
-        case .shopping: return "Shopping"
-        case .bills: return "Bills"
-        case .subscriptions: return "Subscriptions"
-        case .car: return "Car"
-        case .home: return "Home"
-        case .entertainment: return "Entertainment"
-        case .health: return "Health & fitness"
-        case .travel: return "Travel"
-        case .cash: return "Cash"
-        case .transfer: return "Transfer"
-        case .income: return "Income"
-        case .other: return "Other"
+        if isCustom { return custom?.name ?? Self.other.displayName }
+        switch rawValue {
+        case Self.groceries.rawValue: return "Groceries"
+        case Self.eatingOut.rawValue: return "Eating out"
+        case Self.coffee.rawValue: return "Coffee"
+        case Self.transport.rawValue: return "Transport"
+        case Self.shopping.rawValue: return "Shopping"
+        case Self.bills.rawValue: return "Bills"
+        case Self.subscriptions.rawValue: return "Subscriptions"
+        case Self.car.rawValue: return "Car"
+        case Self.home.rawValue: return "Home"
+        case Self.entertainment.rawValue: return "Entertainment"
+        case Self.health.rawValue: return "Health & fitness"
+        case Self.travel.rawValue: return "Travel"
+        case Self.cash.rawValue: return "Cash"
+        case Self.transfer.rawValue: return "Transfer"
+        case Self.income.rawValue: return "Income"
+        default: return "Other"
         }
     }
 
     /// SF Symbol name used in lists and widgets.
     public var symbolName: String {
-        switch self {
-        case .groceries: return "cart"
-        case .eatingOut: return "fork.knife"
-        case .coffee: return "cup.and.saucer"
-        case .transport: return "tram"
-        case .shopping: return "bag"
-        case .bills: return "doc.text"
-        case .subscriptions: return "repeat"
-        case .car: return "car"
-        case .home: return "house"
-        case .entertainment: return "ticket"
-        case .health: return "heart"
-        case .travel: return "airplane"
-        case .cash: return "banknote"
-        case .transfer: return "arrow.left.arrow.right"
-        case .income: return "arrow.down.circle"
-        case .other: return "creditcard"
+        if isCustom { return custom?.symbolName ?? Self.other.symbolName }
+        switch rawValue {
+        case Self.groceries.rawValue: return "cart"
+        case Self.eatingOut.rawValue: return "fork.knife"
+        case Self.coffee.rawValue: return "cup.and.saucer"
+        case Self.transport.rawValue: return "tram"
+        case Self.shopping.rawValue: return "bag"
+        case Self.bills.rawValue: return "doc.text"
+        case Self.subscriptions.rawValue: return "repeat"
+        case Self.car.rawValue: return "car"
+        case Self.home.rawValue: return "house"
+        case Self.entertainment.rawValue: return "ticket"
+        case Self.health.rawValue: return "heart"
+        case Self.travel.rawValue: return "airplane"
+        case Self.cash.rawValue: return "banknote"
+        case Self.transfer.rawValue: return "arrow.left.arrow.right"
+        case Self.income.rawValue: return "arrow.down.circle"
+        default: return "creditcard"
         }
     }
+
+    /// The colour the user picked (0xRRGGBB), for their own categories only.
+    public var colorHex: UInt32? { custom?.colorHex }
 
     /// Categories added after the first release. Older stored transactions in the category each
     /// replaced are sorted again once (see `TransactionCategoriser.newerCategory`).
@@ -75,12 +130,26 @@ public enum SpendCategory: String, Codable, CaseIterable, Sendable, Hashable {
     /// Categories where the purchase usually happens in person. Used to decide
     /// whether a transaction may be matched to a visit on time alone.
     public var isTypicallyInPerson: Bool {
-        switch self {
-        case .groceries, .eatingOut, .coffee, .shopping, .health, .cash:
-            return true
-        // Entertainment is often a subscription (Netflix, Spotify), so it needs a name match.
-        case .entertainment, .transport, .bills, .subscriptions, .car, .home, .travel, .transfer, .income, .other:
-            return false
+        // Entertainment is often a subscription (Netflix, Spotify), so it needs a name match. The
+        // user's own categories could be anything, so they need one too.
+        [.groceries, .eatingOut, .coffee, .shopping, .health, .cash].contains(self)
+    }
+
+    // MARK: Codable
+
+    /// Read like the enum this used to be: an unknown built-in value is an error; a deleted
+    /// category of the user's reads as `.other`.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = try container.decode(String.self)
+        guard let category = SpendCategory(rawValue: raw) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown category \(raw)")
         }
+        self = category
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
     }
 }

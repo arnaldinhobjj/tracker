@@ -52,4 +52,16 @@ final class MerchantCategoryRules {
     func remove(_ rule: MerchantCategoryRule) {
         settings.merchantCategoryRules.removeAll { $0.id == rule.id }
     }
+
+    /// How many merchants are always put in `category`.
+    func count(for category: SpendCategory) -> Int {
+        settings.merchantCategoryRules.filter { $0.category == category }.count
+    }
+
+    /// Removes the rules that put merchants in `category`: called before one of the user's own
+    /// categories is deleted, so new payments from those merchants get an automatic category
+    /// rather than Other.
+    func removeRules(for category: SpendCategory) {
+        settings.merchantCategoryRules.removeAll { $0.category == category }
+    }
 }
