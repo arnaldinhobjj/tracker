@@ -93,15 +93,18 @@ final class DayLedgerUITests: XCTestCase {
         row.tap()
 
         XCTAssertTrue(app.navigationBars["Transaction"].waitForExistence(timeout: 5), app.debugDescription)
-        // A navigation-link picker's row is a cell or a button depending on the iOS version.
+        // The categories are chips on the page; the current one carries this identifier.
         let category = app.descendants(matching: .any)["transactionCategory"].firstMatch
         XCTAssertTrue(category.waitForExistence(timeout: 5), app.debugDescription)
-        category.tap()
         // None of the mock transactions is a bill.
-        let bills = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Bills'")).firstMatch
+        let bills = app.buttons.matching(NSPredicate(format: "label == 'Bills'")).firstMatch
         XCTAssertTrue(bills.waitForExistence(timeout: 5), app.debugDescription)
+        scroll(app, until: bills)
         bills.tap()
-        XCTAssertTrue(app.buttons["Use the automatic category"].waitForExistence(timeout: 5))
+        // The button is the last row of the section, so it can start below the fold.
+        let automatic = app.buttons["Use the automatic category"]
+        scroll(app, until: automatic)
+        XCTAssertTrue(automatic.waitForExistence(timeout: 5), app.debugDescription)
     }
 
     @MainActor
