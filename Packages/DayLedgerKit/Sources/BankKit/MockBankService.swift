@@ -6,12 +6,32 @@ public final class MockBankService: BankService, @unchecked Sendable {
     private let lock = NSLock()
     private var connected: [BankConnection]
     private let now: @Sendable () -> Date
+    private let connection: BankConnection
+    /// What the bank returns for a given "now". Nil: the fixed mock day (`sampleTransactions`).
+    private let transactions: (@Sendable (Date) -> [BankTransaction])?
 
     public init(connected: Bool = true, now: @escaping @Sendable () -> Date = Date.init) {
         self.now = now
-        self.connected = connected
-            ? [BankConnection(id: "mock", providerName: "Mock Bank", providerID: "mock", connectedAt: now())]
-            : []
+        let connection = BankConnection(id: "mock", providerName: "Mock Bank", providerID: "mock", connectedAt: now())
+        self.connection = connection
+        transactions = nil
+        self.connected = connected ? [connection] : []
+    }
+
+    /// A connected bank called `providerName` that returns `transactions(now)`.
+    public init(providerName: String, connectionID: String, now: @escaping @Sendable () -> Date = Date.init,
+                transactions: @escaping @Sendable (Date) -> [BankTransaction]) {
+        self.now = now
+        let connection = BankConnection(id: connectionID, providerName: providerName, providerID: connectionID, connectedAt: now())
+        self.connection = connection
+        self.transactions = transactions
+        connected = [connection]
+    }
+
+    /// The made-up bank behind "Try with sample data": months of `SampleData` history. Only ever
+    /// used with in-memory storage, apart from the user's real data.
+    public static func sampleData(now: @escaping @Sendable () -> Date = Date.init) -> MockBankService {
+        MockBankService(providerName: "Sample Bank", connectionID: "sample", now: now) { SampleData.transactions(asOf: $0) }
     }
 
     public var isConfigured: Bool { true }
@@ -26,15 +46,17 @@ public final class MockBankService: BankService, @unchecked Sendable {
     }
 
     public func completeAuthorization(callbackURL: URL, request: BankAuthorizationRequest) async throws -> BankConnection {
-        let connection = BankConnection(id: "mock", providerName: "Mock Bank", providerID: "mock", connectedAt: now())
         lock.withLock { connected = [connection] }
         return connection
     }
 
     public func fetchTransactions(since: Date, until: Date) async -> BankFetchResult {
         guard !connections().isEmpty else { return BankFetchResult() }
-        let transactions = Self.sampleTransactions(for: now())
-        return BankFetchResult(transactions: transactions, refreshedAccountIDs: ["mock-current"])
+        guard let transactions else {
+            return BankFetchResult(transactions: Self.sampleTransactions(for: now()), refreshedAccountIDs: ["mock-current"])
+        }
+        let fetched = transactions(now())
+        return BankFetchResult(transactions: fetched, refreshedAccountIDs: Set(fetched.map(\.accountID)))
     }
 
     public func disconnect(connectionID: String) async {

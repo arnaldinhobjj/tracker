@@ -20,7 +20,7 @@ struct DayLedgerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            AppGateView(environment: root.environment)
+            FirstRunView(environment: root.environment)
                 // A new environment (developer sign-in or sign-out) starts every screen afresh.
                 .id(ObjectIdentifier(root.environment))
                 .onOpenURL { url in

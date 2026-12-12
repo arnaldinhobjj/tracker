@@ -42,6 +42,8 @@ final class AppEnvironment {
     let cloudSync: CloudSyncService
     /// Deletes history older than the user's retention period, here and in the account.
     let retention: RetentionService
+    /// Where the services below send their notifications.
+    let notificationScheduler: NotificationScheduling
     let dailySummary: DailySummaryService
     let weeklySummary: WeeklySummaryService
     static let newerCategoriesKey = "migrations.newerCategoriesSorted"
@@ -67,7 +69,8 @@ final class AppEnvironment {
         syncKeyStore: SecureStoring = InMemorySecureStore(),
         auth injectedAuth: AuthServicing? = nil,
         developerUser: AuthUser? = nil,
-        attester: RequestAttesting? = nil
+        attester: RequestAttesting? = nil,
+        notificationScheduler: NotificationScheduling? = nil
     ) {
         self.configuration = configuration
         self.modelContainer = modelContainer
@@ -142,7 +145,9 @@ final class AppEnvironment {
         cloudSync = CloudSyncService(rest: rest, keys: SyncKeyManager(store: syncKeyStore), transactions: transactionRepository,
                                      visits: visitRepository, settings: settings, defaults: defaults)
         retention = RetentionService(settings: settings, transactions: transactionRepository, visits: visitRepository)
-        let notifications = SystemNotificationScheduler()
+        // The system's, unless the caller keeps this environment's notifications to itself.
+        let notifications: NotificationScheduling = notificationScheduler ?? SystemNotificationScheduler()
+        self.notificationScheduler = notifications
         dailySummary = DailySummaryService(settings: settings, scheduler: notifications,
                                            snapshot: { [widgetPublisher] in widgetPublisher.snapshot() })
         budgetAlerts = BudgetAlertService(settings: settings, repository: transactionRepository, scheduler: notifications)
@@ -197,7 +202,9 @@ final class AppEnvironment {
         locationLogging.onVisitsChanged = { [coordinator] in
             await coordinator.request([.calendar, .cloud])
         }
+        NotificationRouter.shared.attach(repository: transactionRepository) { [coordinator] in coordinator.schedule([.widget, .calendar, .cloud]) }
         wireAccount()
+        SampleDataMode.onChange = { [weak account] in account?.onDeveloperSessionChanged?() }
         // Must happen at launch: when iOS relaunches the app for a visit, the location manager
         // has to exist (with monitoring on) to receive it.
         locationLogging.resumeIfEnabled()
@@ -325,6 +332,7 @@ final class AppEnvironment {
                 isUITesting: true
             )
         }
+        if SampleDataMode.isActive() { return SampleDataMode.makeEnvironment(configuration: configuration) }
 
         #if DEBUG
         // Debug-only developer login: mock bank, in-memory data, no backend (see DeveloperLogin).

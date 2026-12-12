@@ -1,0 +1,211 @@
+import SharedModels
+import SwiftUI
+import UIKit
+import UserNotifications
+
+/// Where a tapped notification, or one of its buttons, leads.
+enum NotificationDestination: Equatable, Sendable {
+    case today
+    case insights
+    /// Budgets, which are on Insights. The category the alert was about, when it's still known.
+    case budgets(SpendCategory?)
+    /// The payment a large-payment alert was about (`LargePaymentAlertService.key`).
+    case transaction(key: String)
+    /// Regular payments, which are on Insights. The payment the reminder was about.
+    case regularPayments(paymentID: String)
+
+    /// The tab the destination is on.
+    var tab: RootView.Tab {
+        switch self {
+        case .today, .transaction: return .today
+        case .insights, .budgets, .regularPayments: return .insights
+        }
+    }
+}
+
+/// Which notification leads where, and the buttons each kind carries. Worked out from the
+/// notification's identifier, so nothing extra is stored in the notification itself.
+enum NotificationRoute {
+    static let dailySummaryID = "app.dayledger.daily-summary"
+    static let weeklySummaryID = "app.dayledger.weekly-summary"
+    static let budgetPrefix = "app.dayledger.budget."
+    static let largePaymentPrefix = "app.dayledger.large."
+    static let renewalPrefix = "app.dayledger.renewal."
+
+    static let budgetCategoryID = "app.dayledger.category.budget"
+    static let largePaymentCategoryID = "app.dayledger.category.large-payment"
+    static let renewalCategoryID = "app.dayledger.category.renewal"
+    static let summaryCategoryID = "app.dayledger.category.summary"
+
+    static let viewBudgetAction = "app.dayledger.action.view-budget"
+    static let changeCategoryAction = "app.dayledger.action.change-category"
+    static let viewRegularPaymentsAction = "app.dayledger.action.view-regular-payments"
+    static let viewInsightsAction = "app.dayledger.action.view-insights"
+
+    /// Where tapping the notification with this identifier (or the button `actionIdentifier`)
+    /// leads. Nil when it was dismissed, or isn't one of DayLedger's.
+    static func destination(forNotificationID id: String,
+                            actionIdentifier: String = UNNotificationDefaultActionIdentifier) -> NotificationDestination? {
+        guard actionIdentifier != UNNotificationDismissActionIdentifier else { return nil }
+        if id == dailySummaryID {
+            return actionIdentifier == viewInsightsAction ? .insights : .today
+        }
+        if id == weeklySummaryID { return .insights }
+        if let key = suffix(of: id, after: budgetPrefix) { return .budgets(budgetCategory(fromKey: key)) }
+        if let key = suffix(of: id, after: largePaymentPrefix) { return .transaction(key: key) }
+        if let paymentID = suffix(of: id, after: renewalPrefix) { return .regularPayments(paymentID: paymentID) }
+        return nil
+    }
+
+    /// The set of buttons the notification with this identifier carries.
+    static func categoryIdentifier(forNotificationID id: String) -> String? {
+        if id == dailySummaryID || id == weeklySummaryID { return summaryCategoryID }
+        if id.hasPrefix(budgetPrefix) { return budgetCategoryID }
+        if id.hasPrefix(largePaymentPrefix) { return largePaymentCategoryID }
+        if id.hasPrefix(renewalPrefix) { return renewalCategoryID }
+        return nil
+    }
+
+    /// The category in a budget alert's record ("2024-07|eatingOut|over").
+    static func budgetCategory(fromKey key: String) -> SpendCategory? {
+        let parts = key.split(separator: "|", omittingEmptySubsequences: false)
+        guard parts.count == 3 else { return nil }
+        return SpendCategory(rawValue: String(parts[1]))
+    }
+
+    /// Each kind of notification's buttons. All of them open DayLedger.
+    static var categories: Set<UNNotificationCategory> {
+        func category(_ id: String, _ action: String, _ title: String) -> UNNotificationCategory {
+            UNNotificationCategory(identifier: id,
+                                   actions: [UNNotificationAction(identifier: action, title: title, options: [.foreground])],
+                                   intentIdentifiers: [])
+        }
+        return [
+            category(budgetCategoryID, viewBudgetAction, String(localized: "View budget")),
+            category(largePaymentCategoryID, changeCategoryAction, String(localized: "Change category")),
+            category(renewalCategoryID, viewRegularPaymentsAction, String(localized: "View regular payments")),
+            category(summaryCategoryID, viewInsightsAction, String(localized: "View insights")),
+        ]
+    }
+
+    private static func suffix(of id: String, after prefix: String) -> String? {
+        guard id.hasPrefix(prefix), id.count > prefix.count else { return nil }
+        return String(id.dropFirst(prefix.count))
+    }
+}
+
+/// Opens the screen a tapped notification is about: the tab through `AppNavigation`, and, for a
+/// large payment, that payment's page (where its category is changed) on top.
+@MainActor
+final class NotificationRouter {
+    static let shared = NotificationRouter()
+
+    /// How far back the payment an alert was about is looked for (an alert can be tapped days later).
+    static let transactionSearchDays = 60
+
+    private let navigation: AppNavigation
+    private var repository: TransactionRepository?
+    private var onTransactionChanged: @MainActor () -> Void = {}
+    /// A payment asked for before the app's data was ready.
+    private(set) var pendingTransactionKey: String?
+    /// Shows a payment's page. Nil: present it over whatever is on screen.
+    var presentTransaction: (@MainActor (BankTransaction) -> Void)?
+
+    init(navigation: AppNavigation? = nil) {
+        self.navigation = navigation ?? .shared
+    }
+
+    /// Gives the router the app's data. `onTransactionChanged` runs after a payment opened from a
+    /// notification is edited.
+    func attach(repository: TransactionRepository, now: Date = Date(), onTransactionChanged: @escaping @MainActor () -> Void) {
+        self.repository = repository
+        self.onTransactionChanged = onTransactionChanged
+        if let key = pendingTransactionKey {
+            pendingTransactionKey = nil
+            if let transaction = transaction(forKey: key, now: now) { show(transaction) }
+        }
+    }
+
+    /// Goes where the notification leads. Returns where that is (nil: nowhere).
+    @discardableResult
+    func handle(notificationID: String, actionIdentifier: String = UNNotificationDefaultActionIdentifier,
+                now: Date = Date()) -> NotificationDestination? {
+        guard let destination = NotificationRoute.destination(forNotificationID: notificationID,
+                                                              actionIdentifier: actionIdentifier) else { return nil }
+        navigation.requestedTab = destination.tab
+        if case .transaction(let key) = destination {
+            if repository == nil {
+                pendingTransactionKey = key
+            } else if let transaction = transaction(forKey: key, now: now) {
+                show(transaction)
+            }
+        }
+        return destination
+    }
+
+    /// The payment a large-payment alert was about, if DayLedger still has it.
+    func transaction(forKey key: String, now: Date = Date()) -> BankTransaction? {
+        guard let repository else { return nil }
+        let start = now.addingTimeInterval(-Double(Self.transactionSearchDays) * 86_400)
+        return LargePaymentAlertService.transaction(forKey: key,
+                                                    in: repository.transactions(from: start, to: now.addingTimeInterval(86_400)))
+    }
+
+    private func show(_ transaction: BankTransaction) {
+        if let presentTransaction {
+            presentTransaction(transaction)
+        } else {
+            present(transaction, attempt: 0)
+        }
+    }
+
+    /// Presents the payment's page as a sheet. Right after a tap the app may still be coming to
+    /// the foreground, so it tries again for a few seconds.
+    private func present(_ transaction: BankTransaction, attempt: Int) {
+        guard let repository else { return }
+        guard let top = Self.topViewController() else {
+            guard attempt < 20 else { return }
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(250))
+                self?.present(transaction, attempt: attempt + 1)
+            }
+            return
+        }
+        let model = TransactionDetailModel(transaction: transaction, repository: repository) { [weak self] in
+            self?.onTransactionChanged()
+        }
+        top.present(UIHostingController(rootView: NotificationTransactionSheet(model: model)), animated: true)
+    }
+
+    /// The controller on top in the app's own window (not the lock cover's, which is above it).
+    private static func topViewController() -> UIViewController? {
+        let windows = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .filter { $0.activationState == .foregroundActive }
+            .flatMap(\.windows)
+            .filter { !$0.isHidden && $0.rootViewController != nil }
+        guard let window = windows.min(by: { $0.windowLevel.rawValue < $1.windowLevel.rawValue }),
+              var top = window.rootViewController, top.viewIfLoaded?.window != nil else { return nil }
+        while let presented = top.presentedViewController, !presented.isBeingDismissed {
+            top = presented
+        }
+        return top
+    }
+}
+
+/// A payment's page opened from a notification, with a way to close it.
+private struct NotificationTransactionSheet: View {
+    let model: TransactionDetailModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            TransactionDetailView(model: model)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
+                }
+        }
+    }
+}

@@ -12,6 +12,8 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             List {
+                SampleDataBanner()
+
                 Section {
                     summary
                     if let budgets = model.budgetSummary {
@@ -47,6 +49,7 @@ struct TodayView: View {
                         } actions: {
                             Button("Connect a bank", action: connectBank)
                                 .buttonStyle(.borderedProminent)
+                            SampleDataTryButton()
                         }
                     }
                 } else {

@@ -29,6 +29,8 @@ final class BankConnectionViewModel {
 
     func connect(using session: WebAuthenticationSession) async {
         guard !isConnecting else { return }
+        // The sample bank has no login: connecting a real one starts by leaving sample data.
+        if SampleDataMode.leaveIfActive() { return }
         isConnecting = true
         defer { isConnecting = false }
         do {
@@ -51,6 +53,8 @@ final class BankConnectionViewModel {
     }
 
     func disconnect(_ connection: BankConnection) async {
+        // Disconnecting the sample bank removes the sample data with it.
+        if SampleDataMode.leaveIfActive() { return }
         await bank.disconnect(connectionID: connection.id)
         reload()
     }
