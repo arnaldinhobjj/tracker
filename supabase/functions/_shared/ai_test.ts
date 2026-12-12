@@ -241,7 +241,12 @@ Deno.test("a question sends the summary and the question, with its own prompt an
   assertStringIncludes(sent.system, "money assistant");
   assertStringIncludes(sent.messages[0].content, "My question: How much on eating out last month?");
   assertStringIncludes(sent.messages[0].content, '"amountGBP": 140');
-  assertEquals(sent.output_config.format.schema.required, ["answer"]);
+  assertEquals(sent.output_config.format.schema.required, ["answer", "chart"]);
+  assertEquals(
+    sent.output_config.format.schema.properties.chart.properties.kind.enum,
+    ["none", "breakdown", "trend"],
+  );
+  assertStringIncludes(sent.system, "you never give its numbers");
 });
 
 Deno.test("spending summaries keep only their known fields", () => {

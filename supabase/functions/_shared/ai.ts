@@ -354,7 +354,14 @@ export const QUESTION_PROMPT = `${SPENDING_CONTEXT}
 
 Answer the user's question from the summary in at most four sentences. If the summary can't \
 answer it (for example it asks about a specific shop, a single day, or anything other than their \
-spending), say briefly what you can't see and what you can tell them instead.`;
+spending), say briefly what you can't see and what you can tell them instead.
+
+\`chart\` picks a small chart the app draws next to your answer from the same summary (you never \
+give its numbers). Use "breakdown" when the answer is about how one month's spending splits \
+across categories, with \`month\` set to that month ("YYYY-MM"). Use "trend" when the answer is \
+about how spending changed over several months, with \`category\` set to the category's name \
+exactly as in the summary, or "" for total spending. Otherwise use "none". Leave \`month\` and \
+\`category\` as "" when they don't apply.`;
 
 export const REVIEW_PROMPT = `${SPENDING_CONTEXT}
 
@@ -379,8 +386,21 @@ don't recognise it, leave it out rather than guess. Use each merchant name exact
 
 const QUESTION_SCHEMA = {
   type: "object",
-  properties: { answer: { type: "string" } },
-  required: ["answer"],
+  properties: {
+    answer: { type: "string" },
+    // Only which chart to draw: the app takes its figures from its own summary.
+    chart: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: ["none", "breakdown", "trend"] },
+        month: { type: "string" },
+        category: { type: "string" },
+      },
+      required: ["kind", "month", "category"],
+      additionalProperties: false,
+    },
+  },
+  required: ["answer", "chart"],
   additionalProperties: false,
 };
 
