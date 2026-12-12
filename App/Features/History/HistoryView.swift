@@ -18,6 +18,9 @@ struct HistoryView: View {
     @State private var showsFiltersTip = false
     private let reviewTip = ReviewQueueTip()
     private let swipeTip = SwipeToReviewTip()
+    /// Whether the swipe tip is showing. An empty TipView still sits in the review's bottom inset
+    /// (with its identifier), so it is only added while TipKit says it should show.
+    @State private var showsSwipeTip = false
 
     var body: some View {
         List {
@@ -97,9 +100,16 @@ struct HistoryView: View {
             ReviewQueueView(model: queue)
                 // How the card stack works, the first time it opens.
                 .safeAreaInset(edge: .bottom) {
-                    TipView(swipeTip)
-                        .padding(.horizontal)
-                        .accessibilityIdentifier("swipeToReviewTip")
+                    if showsSwipeTip {
+                        TipView(swipeTip)
+                            .padding(.horizontal)
+                            .accessibilityIdentifier("swipeToReviewTip")
+                    }
+                }
+                .task {
+                    for await shows in swipeTip.shouldDisplayUpdates {
+                        showsSwipeTip = shows
+                    }
                 }
         }
         .task {
