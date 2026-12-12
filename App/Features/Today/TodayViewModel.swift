@@ -42,6 +42,10 @@ final class TodayViewModel {
     private let sync: TransactionSyncService
     private let calendar: Calendar
     private let now: () -> Date
+    private let metrics: MetricsReporter
+    /// What the last full reload was worked out from: `onAppear` skips the reload when nothing
+    /// has changed since (the launch calls it twice, and so does every return to the app).
+    @ObservationIgnored private var lastReload: ReloadKey?
 
     /// Don't hit the bank more often than this when the screen reappears.
     static let staleAfter: TimeInterval = 5 * 60
@@ -53,7 +57,7 @@ final class TodayViewModel {
     init(repository: TransactionRepository, bank: BankService, sync: TransactionSyncService,
          hiddenRegularPayments: @escaping () -> Set<String> = { [] },
          budgets: @escaping () -> [SpendCategory: Int] = { [:] },
-         calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+         calendar: Calendar = .current, now: @escaping () -> Date = Date.init, metrics: MetricsReporter = .shared) {
         self.hiddenRegularPayments = hiddenRegularPayments
         self.budgets = budgets
         self.repository = repository
@@ -61,11 +65,17 @@ final class TodayViewModel {
         self.sync = sync
         self.calendar = calendar
         self.now = now
+        self.metrics = metrics
+        // The screen's very first frame already shows today's cached payments and total, not an
+        // empty day or "Connect your bank" until the first reload. Only today's rows: cheap.
+        showCachedToday()
     }
 
-    /// Shows cached data immediately, then refreshes if it is stale.
+    /// Shows cached data immediately (before any sync), then refreshes if it is stale.
     func onAppear() async {
-        reloadFromCache()
+        reloadFromCacheIfChanged()
+        // Today is showing the cached transactions: that's the end of a launch.
+        metrics.endLaunch()
         let isStale = lastUpdated.map { now().timeIntervalSince($0) > Self.staleAfter } ?? true
         if hasConnection && isStale {
             await refresh()
@@ -88,13 +98,27 @@ final class TodayViewModel {
         reloadFromCache()
     }
 
-    func reloadFromCache() {
+    /// Today's payments, total and connection from the cache: the part of `reloadFromCache` the
+    /// top of the screen needs.
+    private func showCachedToday() {
         hasConnection = !bank.connections().isEmpty
         let today = SpendingCalculator.transactions(repository.transactions(on: now(), calendar: calendar), on: now(), calendar: calendar)
         transactions = today
         totalSpentMinor = SpendingCalculator.netSpendMinor(today)
         pendingSpentMinor = min(SpendingCalculator.pendingSpendMinor(today), max(0, totalSpentMinor))
         lastUpdated = sync.lastSuccessfulSync ?? repository.latestUpdate()
+    }
+
+    /// `reloadFromCache`, unless nothing it reads has changed since the last one (same data, the
+    /// same minute, budgets, hidden payments and categories, and the same bank connections).
+    func reloadFromCacheIfChanged() {
+        guard currentReloadKey() != lastReload else { return }
+        reloadFromCache()
+    }
+
+    func reloadFromCache() {
+        lastReload = currentReloadKey()
+        showCachedToday()
         upcoming = upcomingPayments()
         let current = now()
         let earliest = repository.earliestTransactionDate()
@@ -205,6 +229,30 @@ final class TodayViewModel {
     var topCategoryToday: CategorySpend? {
         guard purchaseCountToday >= 2 else { return nil }
         return SpendingInsights.byCategory(transactions).first
+    }
+
+    /// Everything `reloadFromCache` depends on, cheaply: a count and one row from the store.
+    private struct ReloadKey: Equatable {
+        var data: TransactionDataVersion
+        var minute: Date
+        var connections: Int
+        var lastSync: Date?
+        var budgets: [SpendCategory: Int]
+        var hidden: Set<String>
+        var customCategoryIDs: [String]
+    }
+
+    private func currentReloadKey() -> ReloadKey {
+        let current = now()
+        return ReloadKey(
+            data: TransactionDataVersion(count: repository.countOlder(than: .distantFuture), latestUpdate: repository.latestUpdate()),
+            minute: calendar.dateInterval(of: .minute, for: current)?.start ?? current,
+            connections: bank.connections().count,
+            lastSync: sync.lastSuccessfulSync,
+            budgets: budgets(),
+            hidden: hiddenRegularPayments(),
+            customCategoryIDs: CustomCategories.all.map(\.id)
+        )
     }
 
     /// "Today", "Tomorrow" or the weekday.
