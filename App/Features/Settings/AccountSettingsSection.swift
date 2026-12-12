@@ -27,6 +27,8 @@ struct AccountSettingsSection: View {
         } else if !environment.isUITesting {
             signedOut
         }
+        // Offer codes need no DayLedger account: the App Store redeems them.
+        InviteSettingsSection(environment: environment)
     }
 
     private var signedOut: some View {
