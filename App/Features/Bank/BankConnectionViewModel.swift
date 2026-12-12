@@ -11,20 +11,51 @@ final class BankConnectionViewModel {
     private(set) var connections: [BankConnection] = []
     private(set) var isConnecting = false
     var error: UserFacingError?
+    /// Whether the "a week before access expires" warning will arrive (its switch in the bank list).
+    private(set) var warnsBeforeExpiry = false
 
     private let bank: BankService
     private let sync: TransactionSyncService
+    private let expiryReminder: BankExpiryReminderService?
+    private let now: () -> Date
 
-    init(bank: BankService, sync: TransactionSyncService) {
+    init(bank: BankService, sync: TransactionSyncService, expiryReminder: BankExpiryReminderService? = .current,
+         now: @escaping () -> Date = Date.init) {
         self.bank = bank
         self.sync = sync
+        self.expiryReminder = expiryReminder
+        self.now = now
         reload()
     }
 
     var isConfigured: Bool { bank.isConfigured }
 
+    /// False where there is no reminder service to switch (previews).
+    var canWarnBeforeExpiry: Bool { expiryReminder != nil }
+
     func reload() {
         connections = bank.connections()
+        // A bank connected, reconnected or removed changes which warnings are wanted.
+        Task { await refreshExpiryWarning() }
+    }
+
+    /// Brings the scheduled warnings, and the switch, in step with the connected banks.
+    func refreshExpiryWarning() async {
+        guard let expiryReminder else { return }
+        await expiryReminder.update()
+        warnsBeforeExpiry = await expiryReminder.isOn()
+    }
+
+    /// The switch in the bank list. Turning it on asks for notification permission if needed.
+    func setWarnsBeforeExpiry(_ on: Bool) async {
+        guard let expiryReminder else { return }
+        warnsBeforeExpiry = on
+        warnsBeforeExpiry = await expiryReminder.setEnabled(on)
+    }
+
+    /// Days until access to `connection` is expected to run out; nil when there's no countdown to show.
+    func daysLeft(for connection: BankConnection) -> Int? {
+        BankAccessCountdown.daysLeft(for: connection, now: now())
     }
 
     func connect(using session: WebAuthenticationSession) async {
