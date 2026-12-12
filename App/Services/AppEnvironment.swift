@@ -146,12 +146,12 @@ final class AppEnvironment {
                                      visits: visitRepository, settings: settings, defaults: defaults)
         retention = RetentionService(settings: settings, transactions: transactionRepository, visits: visitRepository)
         // The system's, unless the caller keeps this environment's notifications to itself.
-        let notifications: NotificationScheduling = notificationScheduler ?? SystemNotificationScheduler()
+        let notifications = NotificationPolicy.scheduler(over: notificationScheduler ?? SystemNotificationScheduler(), defaults: defaults)
         self.notificationScheduler = notifications
         dailySummary = DailySummaryService(settings: settings, scheduler: notifications,
                                            snapshot: { [widgetPublisher] in widgetPublisher.snapshot() })
         budgetAlerts = BudgetAlertService(settings: settings, repository: transactionRepository, scheduler: notifications)
-        weeklySummary = WeeklySummaryService(settings: settings, repository: transactionRepository, scheduler: notifications)
+        weeklySummary = WeeklySummaryService(settings: settings, repository: transactionRepository, scheduler: notifications, preferences: NotificationPreferences(defaults: defaults))
         largePaymentAlerts = LargePaymentAlertService(settings: settings, repository: transactionRepository, scheduler: notifications)
         renewalReminders = RenewalReminderService(settings: settings, repository: transactionRepository, scheduler: notifications)
         // The lock cover lives in its own window above sheets and alerts.
