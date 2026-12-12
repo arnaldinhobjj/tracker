@@ -87,7 +87,6 @@ struct PrivacyView: View {
     private func erase() {
         isErasing = true
         Task {
-            let usageInstallID = UsageCounts.current?.installID
             let report = await eraser.eraseAll(deleteCalendars: deleteCalendars)
             isErasing = false
             if let reason = report.abortedReason {
@@ -95,9 +94,8 @@ struct PrivacyView: View {
                 resultMessage = reason
                 return
             }
-            // The erase switched usage counts off; also delete the counts already sent.
+            // The erase switched usage counts off (and asked for the counts already sent to be deleted).
             sharesUsageCounts = false
-            if let usageInstallID { await UsageCounts.current?.forget(installID: usageInstallID) }
             resultTitle = "Data deleted"
             resultMessage = report.failures.isEmpty
                 ? "All DayLedger data has been removed from this device."

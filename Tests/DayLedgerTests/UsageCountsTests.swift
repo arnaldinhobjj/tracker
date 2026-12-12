@@ -169,6 +169,51 @@ final class UsageCountsTests: XCTestCase {
         XCTAssertTrue(counts.pendingForgets.isEmpty)
     }
 
+    /// What "Delete all my data" and the other wipes do to the preferences.
+    private func wipePreferencesKeepingDeletionsOwed() {
+        let owed = UsageCounts.deletionsOwed(in: defaults)
+        for key in defaults.dictionaryRepresentation().keys { defaults.removeObject(forKey: key) }
+        UsageCounts.keepDeletionsOwed(owed, in: defaults)
+    }
+
+    func testWipingPreferencesWhileOnStillDeletesWhatWasSent() async throws {
+        let counts = makeCounts()
+        counts.note(.onboardingReached)
+        await counts.setEnabled(true)
+        let installID = try XCTUnwrap(counts.installID)
+
+        wipePreferencesKeepingDeletionsOwed()
+        XCTAssertFalse(counts.isEnabled)
+        XCTAssertNil(counts.installID)
+        XCTAssertEqual(counts.pendingForgets, [installID])
+
+        await counts.flush()
+        XCTAssertEqual(sender.forgotten, [installID])
+        XCTAssertTrue(counts.pendingForgets.isEmpty)
+    }
+
+    func testWipingPreferencesKeepsADeletionThatHasNotGotThrough() async throws {
+        let counts = makeCounts()
+        await counts.setEnabled(true)
+        let installID = try XCTUnwrap(counts.installID)
+        sender.setFailing(true)
+        await counts.setEnabled(false) // Opted out offline: the deletion is still owed.
+
+        wipePreferencesKeepingDeletionsOwed()
+        XCTAssertEqual(counts.pendingForgets, [installID])
+
+        sender.setFailing(false)
+        await counts.flush()
+        XCTAssertEqual(sender.forgotten, [installID])
+    }
+
+    func testWipingPreferencesWithCountsNeverOnLeavesNothingBehind() {
+        _ = makeCounts()
+        wipePreferencesKeepingDeletionsOwed()
+        XCTAssertTrue(UsageCounts.deletionsOwed(in: defaults).isEmpty)
+        XCTAssertNil(defaults.object(forKey: UsageCounts.Keys.pendingForgets))
+    }
+
     func testWithoutABackendNothingIsSentEvenWhenOn() async {
         let counts = UsageCounts(defaults: defaults, sender: nil, appVersion: "1.4")
         counts.note(.onboardingReached)

@@ -71,10 +71,13 @@ struct DataEraser {
         environment.widgetPublisher.clear()
 
         // 5. Preferences and sync bookkeeping.
+        //    Usage counts go off with them; what was already sent still has to be deleted.
         environment.transactionSync.reset()
+        let usageDeletions = UsageCounts.deletionsOwed(in: environment.defaults)
         for key in environment.defaults.dictionaryRepresentation().keys {
             environment.defaults.removeObject(forKey: key)
         }
+        UsageCounts.keepDeletionsOwed(usageDeletions, in: environment.defaults)
         environment.renewalReminders.cancelAll()
         environment.settings.resetToDefaults()
         // The summaries are now off: remove the ones already scheduled.
@@ -93,6 +96,8 @@ struct DataEraser {
             environment.subscriptions.reset()
             await account.signOut()
         }
+        // Ask for the usage counts to be deleted now; if that fails it is retried later.
+        await UsageCounts.current?.flush()
         return report
     }
 
@@ -129,15 +134,19 @@ struct DataEraser {
 
         environment.widgetPublisher.clear()
         environment.transactionSync.reset()
+        // The previous person's usage counts (if they had them on) are deleted, not inherited.
+        let usageDeletions = UsageCounts.deletionsOwed(in: defaults)
         for key in defaults.dictionaryRepresentation().keys {
             defaults.removeObject(forKey: key)
         }
+        UsageCounts.keepDeletionsOwed(usageDeletions, in: defaults)
         environment.renewalReminders.cancelAll()
         environment.settings.resetToDefaults()
         // The summaries are now off: remove the ones already scheduled.
         await environment.dailySummary.update()
         await environment.weeklySummary.update()
         await environment.renewalReminders.update()
+        await UsageCounts.current?.flush()
         return true
     }
 }

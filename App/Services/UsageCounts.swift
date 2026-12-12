@@ -140,13 +140,21 @@ final class UsageCounts {
         }.value
     }
 
-    /// Asks the server to delete what it holds for an install number that is no longer kept on
-    /// this device (after "Delete all my data").
-    func forget(installID: String) async {
-        await enqueue { [self] in
-            defaults.set(pendingForgets + [installID], forKey: Keys.pendingForgets)
-            await upload()
-        }.value
+    /// Install numbers the server still has to be asked to forget: the one in use (if the counts
+    /// are on) and every deletion that hasn't got through yet.
+    static func deletionsOwed(in defaults: UserDefaults) -> [String] {
+        var ids = defaults.stringArray(forKey: Keys.pendingForgets) ?? []
+        if let current = defaults.string(forKey: Keys.installID), !ids.contains(current) { ids.append(current) }
+        return ids
+    }
+
+    /// Wiping the app's preferences ("Delete all my data", deleting the account, a different
+    /// account signing in) switches the counts off and forgets the install number. What was
+    /// already sent must still be deleted, so the numbers owed are put back to be retried until
+    /// the server confirms. Call with `deletionsOwed(in:)` taken before the wipe.
+    static func keepDeletionsOwed(_ installIDs: [String], in defaults: UserDefaults) {
+        guard !installIDs.isEmpty else { return }
+        defaults.set(installIDs, forKey: Keys.pendingForgets)
     }
 
     // MARK: Steps
@@ -253,8 +261,16 @@ final class UsageCounts {
         current = counts
         counts.note(.onboardingReached)
         counts.watch(environment)
-        // Connecting a bank changes nothing observable, so look again whenever the app comes to
-        // the front; that's also when anything that couldn't be sent earlier is retried.
+        // Connecting a bank changes nothing observable. A new connection is synced straight away,
+        // so look again after every bank sync (keeping whatever else listens to it)...
+        let synced = environment.transactionSync.onSynced
+        environment.transactionSync.onSynced = { [weak counts, weak environment] in
+            synced?()
+            guard let counts, let environment, UsageCounts.current === counts else { return }
+            counts.observe(UsageCounts.signals(from: environment))
+        }
+        // ...and whenever the app comes to the front, which is also when anything that couldn't
+        // be sent earlier is retried.
         counts.activeObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { [weak counts, weak environment] _ in
