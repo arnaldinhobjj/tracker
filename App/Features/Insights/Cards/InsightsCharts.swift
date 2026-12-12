@@ -41,8 +41,9 @@ struct InsightsCharts {
                 }
             }
         }
-        .frame(height: 160)
+        .chartHeight(160)
         .padding(.vertical, 8)
+        .accessibilityChartDescriptor(trendAudioGraph)
         .accessibilityIdentifier("trendChart")
     }
 
@@ -66,8 +67,9 @@ struct InsightsCharts {
                 }
             }
         }
-        .frame(height: 160)
+        .chartHeight(160)
         .padding(.vertical, 8)
+        .accessibilityChartDescriptor(weekdayAudioGraph)
         .accessibilityIdentifier("weekdayChart")
     }
 
@@ -96,8 +98,47 @@ struct InsightsCharts {
                 }
             }
         }
-        .frame(height: 180)
+        .chartHeight(180)
         .padding(.vertical, 8)
+        .accessibilityChartDescriptor(dailyAudioGraph)
         .accessibilityIdentifier("dailyChart")
+    }
+
+    // MARK: Audio Graphs
+
+    /// The last six months, read by VoiceOver's Audio Graph, with the monthly average.
+    var trendAudioGraph: ChartAudioGraph {
+        ChartAudioGraph(
+            title: String(localized: "Spending over the last six months"),
+            categoryTitle: String(localized: "Month"),
+            valueTitle: String(localized: "Spent"),
+            points: model.trend.map {
+                .init(label: $0.month.formatted(.dateTime.month(.wide).year()), amountMinor: max(0, $0.amountMinor))
+            },
+            note: model.trendAverageMinor.map {
+                String(localized: "Monthly average: \(MoneyFormatting.string(minorUnits: $0)).")
+            })
+    }
+
+    /// The average for each day of the week, read by VoiceOver's Audio Graph.
+    var weekdayAudioGraph: ChartAudioGraph {
+        ChartAudioGraph(
+            title: String(localized: "Average spending by day of the week"),
+            categoryTitle: String(localized: "Day of the week"),
+            valueTitle: String(localized: "Average spent"),
+            points: model.weekdayAverages.map {
+                .init(label: Calendar.current.weekdaySymbols[($0.weekday - 1) % 7], amountMinor: $0.averageMinor)
+            })
+    }
+
+    /// Each day of the month, read by VoiceOver's Audio Graph.
+    var dailyAudioGraph: ChartAudioGraph {
+        ChartAudioGraph(
+            title: String(localized: "Spending by day this month"),
+            categoryTitle: String(localized: "Day"),
+            valueTitle: String(localized: "Spent"),
+            points: model.daily.map {
+                .init(label: $0.day.formatted(.dateTime.weekday(.wide).day().month(.wide)), amountMinor: max(0, $0.amountMinor))
+            })
     }
 }
