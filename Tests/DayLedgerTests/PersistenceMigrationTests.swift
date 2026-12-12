@@ -111,6 +111,49 @@ final class PersistenceMigrationTests: XCTestCase {
         XCTAssertTrue(transactions.cloudDirty().isEmpty, "Nothing to re-upload")
     }
 
+    func testAStoreWrittenByVersion4KeepsEverythingAndGainsEmptySavingsGoals() throws {
+        let url = try makeStoreURL()
+        do {
+            let v4 = Schema(versionedSchema: SchemaV4.self)
+            let container = try ModelContainer(for: v4, configurations: ModelConfiguration(schema: v4, url: url))
+            let context = ModelContext(container)
+            let transaction = SchemaV4.StoredTransaction(
+                id: "t1", accountID: "a", merchant: "Amazon", rawDescription: "AMAZON", amountMinor: 2_000, currency: "GBP",
+                directionRaw: "debit", bankCategory: "PURCHASE", categoryRaw: "shopping", timestamp: Date(), hasTime: true,
+                isPending: false, updatedAt: Date(timeIntervalSince1970: 1_000), cloudSyncedAt: Date(timeIntervalSince1970: 2_000),
+                needsCloudPush: false)
+            transaction.userCategoryRaw = "shopping"
+            transaction.note = "Birthday present"
+            transaction.isExcludedFromSpending = true
+            context.insert(transaction)
+            context.insert(SchemaV4.StoredVisit(id: "v1", arrival: Date(), departure: nil, latitude: 51.5, longitude: -0.1,
+                                                isNamedPlace: true, isResolved: true, updatedAt: nil, cloudSyncedAt: nil))
+            let deleted = BankTransaction(id: "t0", accountID: "a", merchant: "Pret", rawDescription: "PRET", amountMinor: 500,
+                                          direction: .debit, bankCategory: "PURCHASE", category: .coffee, timestamp: Date(),
+                                          hasTime: true, isPending: true)
+            context.insert(SchemaV4.StoredPendingDeletion(id: "t0", transactionData: try JSONEncoder().encode(deleted), deletedAt: Date()))
+            try context.save()
+        }
+
+        let (container, result) = PersistenceController.open(at: url)
+
+        XCTAssertEqual(result, .opened)
+        let transactions = TransactionRepository(container: container)
+        let migrated = try XCTUnwrap(transactions.transaction(id: "t1"))
+        XCTAssertEqual(migrated.userCategory, .shopping)
+        XCTAssertEqual(migrated.note, "Birthday present")
+        XCTAssertTrue(migrated.isExcludedFromSpending)
+        XCTAssertTrue(transactions.cloudDirty().isEmpty, "Nothing to re-upload")
+        XCTAssertEqual(transactions.pendingDeletions().map(\.transaction.id), ["t0"])
+        XCTAssertEqual(VisitRepository(container: container).allVisits().count, 1)
+
+        let context = ModelContext(container)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<StoredGoal>()).isEmpty, "The new entity exists and is empty")
+        context.insert(StoredGoal(SavingsGoal(id: "g1", name: "Holiday", targetMinor: 120_000, savedMinor: 30_000)))
+        try context.save()
+        XCTAssertEqual(try ModelContext(container).fetch(FetchDescriptor<StoredGoal>()).map(\.name), ["Holiday"], "And can be written to")
+    }
+
     func testAnUnreadableStoreIsMovedAsideAndReplaced() throws {
         let url = try makeStoreURL()
         let garbage = Data("not a database".utf8)

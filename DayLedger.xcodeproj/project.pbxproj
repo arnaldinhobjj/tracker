@@ -10,6 +10,7 @@
 		02F18B0B4E1D4608995C73EE /* RecoveryKeyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B289C5718F1AB24044921BC /* RecoveryKeyViews.swift */; };
 		03CF7091961A96BCDBE5F815 /* StubHTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B0FCE771623AE4206C0145 /* StubHTTPClient.swift */; };
 		06A00B53E17D0271EDF4D008 /* AccountSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AAF147BD459AD2BB79811B0 /* AccountSwitchTests.swift */; };
+		071A0A14B89675BDD02818E7 /* StoredGoal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 620754488A46D2D36D8ADDCC /* StoredGoal.swift */; };
 		07E0C71996891322D40F457A /* NotificationSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C1B0E5E3B8DFE28694D205D /* NotificationSettingsSection.swift */; };
 		0A514FFF69A8179978C58F63 /* DayLedgerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0FCB2CBDC5922D976F9EEA /* DayLedgerUITests.swift */; };
 		0DBD15BA012D2217EBD8CE9C /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36D34223FEF15C3E8632C1F4 /* PersistenceController.swift */; };
@@ -61,6 +62,7 @@
 		710C5BDAD7234D2FF6023BDA /* SubscriptionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 930CB5B0944A4F667774EB90 /* SubscriptionManager.swift */; };
 		71BA8EDB47081E38BEC4DB06 /* PrivacyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2854B7A8CC2B48C31D6F414 /* PrivacyView.swift */; };
 		75AA87CB75B0AA638934501E /* StoredVisit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1286669E58BDC7A212FD12DD /* StoredVisit.swift */; };
+		75E37F65D0967F049DEFFA71 /* StoredGoalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D3D864D7CC0EFF684119484 /* StoredGoalTests.swift */; };
 		7ABB5F93FF8B7C18F640783C /* SecureStore in Frameworks */ = {isa = PBXBuildFile; productRef = 89D5431213A3FD3DD392339B /* SecureStore */; };
 		7E348EEE2F72DF5F38915276 /* SharedModels in Frameworks */ = {isa = PBXBuildFile; productRef = B2B2323B314102EEC41B9AA0 /* SharedModels */; };
 		80B0A9DC05B4182668B959BB /* CalendarSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FF38CD569C1321C0FA719E0 /* CalendarSettingsSection.swift */; };
@@ -194,6 +196,7 @@
 		5BA55690F531A77FEB5E0B13 /* StoredPendingDeletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredPendingDeletion.swift; sourceTree = "<group>"; };
 		5DA2AD2553E42AB85C404D52 /* DataRetention.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataRetention.swift; sourceTree = "<group>"; };
 		5E6BDD94DD3E0BC3307F5AAE /* WidgetPublisher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetPublisher.swift; sourceTree = "<group>"; };
+		620754488A46D2D36D8ADDCC /* StoredGoal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredGoal.swift; sourceTree = "<group>"; };
 		6330D47875BF8A2CFCC6B060 /* DesignCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignCard.swift; sourceTree = "<group>"; };
 		65050CE68F55FFEF16061D76 /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
 		67381585BE28958806D9452D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -227,6 +230,7 @@
 		930CB5B0944A4F667774EB90 /* SubscriptionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionManager.swift; sourceTree = "<group>"; };
 		94D214DCBBD8A4BCA2F544E2 /* LargePaymentAlertService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LargePaymentAlertService.swift; sourceTree = "<group>"; };
 		98D3A1CCFB72449476CF5F9A /* RetentionSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetentionSettingsSection.swift; sourceTree = "<group>"; };
+		9D3D864D7CC0EFF684119484 /* StoredGoalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredGoalTests.swift; sourceTree = "<group>"; };
 		9D829647CB38F8CE12F53DD0 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		A0ACF15397409BE1B934C887 /* SchemaVersions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaVersions.swift; sourceTree = "<group>"; };
 		A23BAA82B1C4B4969BD936E1 /* RecurringPaymentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringPaymentsView.swift; sourceTree = "<group>"; };
@@ -362,6 +366,7 @@
 				CFDC8C5E949A9E294DE775AC /* PersistenceMigrationTests.swift */,
 				7DBD1E9AA5F96E2981397F7F /* SpendingAnswerTests.swift */,
 				4B10FB7A3E1A03004B4E451A /* SpendingAssistantTests.swift */,
+				9D3D864D7CC0EFF684119484 /* StoredGoalTests.swift */,
 				10B0FCE771623AE4206C0145 /* StubHTTPClient.swift */,
 				2B3D9772DC9C77D44BAF8128 /* SyncCoordinatorTests.swift */,
 				854A3006B3127EB42E6C1864 /* TodayViewModelTests.swift */,
@@ -555,6 +560,7 @@
 			children = (
 				36D34223FEF15C3E8632C1F4 /* PersistenceController.swift */,
 				A0ACF15397409BE1B934C887 /* SchemaVersions.swift */,
+				620754488A46D2D36D8ADDCC /* StoredGoal.swift */,
 				5BA55690F531A77FEB5E0B13 /* StoredPendingDeletion.swift */,
 				7CA0A06C429480E14C93736A /* StoredTransaction.swift */,
 				1286669E58BDC7A212FD12DD /* StoredVisit.swift */,
@@ -849,6 +855,7 @@
 				C16B255C14F78C98A7F2B9EA /* SpendingHistoryView.swift in Sources */,
 				9D2F466D79FD1DEA8F6EF72A /* SpendingIntents.swift in Sources */,
 				9F3F6F76C56B601819E067C8 /* StatTile.swift in Sources */,
+				071A0A14B89675BDD02818E7 /* StoredGoal.swift in Sources */,
 				626977E7695A8C5E81986069 /* StoredPendingDeletion.swift in Sources */,
 				C5173D20404200791D70A453 /* StoredTransaction.swift in Sources */,
 				75AA87CB75B0AA638934501E /* StoredVisit.swift in Sources */,
@@ -880,6 +887,7 @@
 				F66B235E48C20D846AFEE991 /* PersistenceMigrationTests.swift in Sources */,
 				3F0BEEBCC6B3B7666FE80066 /* SpendingAnswerTests.swift in Sources */,
 				67F1DF072551DE190AD48604 /* SpendingAssistantTests.swift in Sources */,
+				75E37F65D0967F049DEFFA71 /* StoredGoalTests.swift in Sources */,
 				03CF7091961A96BCDBE5F815 /* StubHTTPClient.swift in Sources */,
 				D9480AAC079F75BDD3AB42FE /* SyncCoordinatorTests.swift in Sources */,
 				35C224C87A1D75C73064C1B4 /* TodayViewModelTests.swift in Sources */,
