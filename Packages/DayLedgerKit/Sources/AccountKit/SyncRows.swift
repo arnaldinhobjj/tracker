@@ -313,6 +313,105 @@ public struct VisitSyncRow: SyncRow, Equatable {
     }
 }
 
+/// What a savings goal row holds once decrypted. Amounts are in minor units (pence).
+public struct GoalSyncContent: Codable, Equatable, Sendable {
+    public var name: String
+    public var targetMinor: Int
+    public var savedMinor: Int
+    /// The day the goal should be reached by; nil without a deadline.
+    public var targetDate: Date?
+
+    public init(name: String, targetMinor: Int, savedMinor: Int, targetDate: Date?) {
+        self.name = name
+        self.targetMinor = targetMinor
+        self.savedMinor = savedMinor
+        self.targetDate = targetDate
+    }
+}
+
+/// `public.savings_goals`. Goals never existed unencrypted, so the row has no plaintext columns:
+/// `user_id`, `id`, `key_id`, `payload` (the sealed content) and `deleted_at`.
+public struct GoalSyncRow: SyncRow, Equatable {
+    public static let table = "savings_goals"
+
+    public var userID: UUID
+    public var id: String
+    /// The readable content. Nil for a pulled row that hasn't been opened yet.
+    public var content: GoalSyncContent?
+    /// The encrypted content as stored on the server.
+    public var sealed: SealedPayload?
+    /// Set by the server trigger; never sent.
+    public var updatedAt: String?
+    public var deletedAt: Date?
+
+    public init(userID: UUID, id: String, content: GoalSyncContent?, sealed: SealedPayload? = nil,
+                updatedAt: String? = nil, deletedAt: Date? = nil) {
+        self.userID = userID
+        self.id = id
+        self.content = content
+        self.sealed = sealed
+        self.updatedAt = updatedAt
+        self.deletedAt = deletedAt
+    }
+
+    public var cursorID: String? { id }
+
+    /// A copy with `content` encrypted into `sealed`, ready to upload.
+    public func sealing(with key: SyncKey) throws -> GoalSyncRow {
+        guard let content else { throw SyncCryptoError.nothingToSeal }
+        var copy = self
+        copy.sealed = try SyncCipher.seal(content, table: Self.table, userID: userID, rowID: id, key: key)
+        return copy
+    }
+
+    /// A copy with `sealed` decrypted into `content`.
+    public func opening(with key: SyncKey) throws -> GoalSyncRow {
+        guard let sealed else { return self }
+        var copy = self
+        copy.content = try SyncCipher.open(GoalSyncContent.self, from: sealed, table: Self.table, userID: userID, rowID: id, key: key)
+        return copy
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case userID = "user_id"
+        case id
+        case keyID = "key_id"
+        case payload
+        case updatedAt = "updated_at"
+        case deletedAt = "deleted_at"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        userID = try c.decode(UUID.self, forKey: .userID)
+        id = try c.decode(String.self, forKey: .id)
+        updatedAt = try c.decodeIfPresent(String.self, forKey: .updatedAt)
+        deletedAt = try c.decodeISODateIfPresent(forKey: .deletedAt)
+        if let payload = try c.decodeIfPresent(String.self, forKey: .payload) {
+            sealed = SealedPayload(keyID: try c.decodeIfPresent(String.self, forKey: .keyID) ?? "", ciphertext: payload)
+        } else {
+            sealed = nil
+        }
+        content = nil
+    }
+
+    /// Only sealed rows can be encoded: uploading plaintext is impossible by construction. Every
+    /// column is always written, because PostgREST bulk upserts need identical keys in every
+    /// object. `updated_at` is never sent; the server trigger owns it.
+    public func encode(to encoder: Encoder) throws {
+        guard let sealed else {
+            throw EncodingError.invalidValue(self, .init(codingPath: encoder.codingPath,
+                                                         debugDescription: "Refusing to upload an unencrypted savings goal row."))
+        }
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(userID.uuidString.lowercased(), forKey: .userID)
+        try c.encode(id, forKey: .id)
+        try c.encode(sealed.keyID, forKey: .keyID)
+        try c.encode(sealed.ciphertext, forKey: .payload)
+        try c.encode(deletedAt.map(ISO8601.string(from:)), forKey: .deletedAt)
+    }
+}
+
 /// `public.sync_keys`: which key the account's rows are encrypted with (its id only; the key
 /// itself never leaves the user's devices and iCloud Keychain).
 public struct SyncKeyRecord: Codable, Equatable, Sendable {
