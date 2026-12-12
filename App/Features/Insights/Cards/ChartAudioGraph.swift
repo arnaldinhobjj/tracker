@@ -26,21 +26,41 @@ struct ChartAudioGraph: AXChartDescriptorRepresentable {
     var note: String?
 
     func makeChartDescriptor() -> AXChartDescriptor {
+        AXChartDescriptor(title: title, summary: summary, xAxis: xAxis, yAxis: yAxis,
+                          additionalAxes: [], series: [series])
+    }
+
+    /// SwiftUI makes the descriptor once per chart; later data (a balance refresh, another month)
+    /// arrives here, so VoiceOver never describes figures the chart no longer shows.
+    func updateChartDescriptor(_ descriptor: AXChartDescriptor) {
+        descriptor.title = title
+        descriptor.summary = summary
+        descriptor.xAxis = xAxis
+        descriptor.yAxis = yAxis
+        descriptor.series = [series]
+    }
+
+    private var xAxis: AXCategoricalDataAxisDescriptor {
+        AXCategoricalDataAxisDescriptor(title: categoryTitle, categoryOrder: Self.uniqueLabels(points))
+    }
+
+    private var yAxis: AXNumericDataAxisDescriptor {
         let currency = currencyCode
         let values = points.map { Double($0.amountMinor) / 100 }
         let low = min(0, values.min() ?? 0)
         let high = max(values.max() ?? 0, low + 1)
-        let xAxis = AXCategoricalDataAxisDescriptor(title: categoryTitle, categoryOrder: Self.uniqueLabels(points))
-        let yAxis = AXNumericDataAxisDescriptor(title: valueTitle, range: low...high, gridlinePositions: []) { @Sendable value in
+        return AXNumericDataAxisDescriptor(title: valueTitle, range: low...high, gridlinePositions: []) { @Sendable value in
             // Nonisolated: the system can ask for a value description off the main thread.
             MoneyFormatting.string(minorUnits: Int((value * 100).rounded()), currencyCode: currency)
         }
-        let series = AXDataSeriesDescriptor(name: valueTitle, isContinuous: isContinuous, dataPoints: zip(Self.uniqueLabels(points), points).map {
+    }
+
+    private var series: AXDataSeriesDescriptor {
+        let currency = currencyCode
+        return AXDataSeriesDescriptor(name: valueTitle, isContinuous: isContinuous, dataPoints: zip(Self.uniqueLabels(points), points).map {
             AXDataPoint(x: $0.0, y: Double($0.1.amountMinor) / 100,
                         label: MoneyFormatting.string(minorUnits: $0.1.amountMinor, currencyCode: currency))
         })
-        return AXChartDescriptor(title: title, summary: summary, xAxis: xAxis, yAxis: yAxis,
-                                 additionalAxes: [], series: [series])
     }
 
     /// "Highest: March 2026, £520.00. Lowest: May 2026, £310.00." plus the note.

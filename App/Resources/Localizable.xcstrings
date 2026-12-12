@@ -3023,12 +3023,12 @@
         }
       }
     },
-    "Spending by day this month": {
+    "Spending by day in %@": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spending by day this month"
+            "value": "Spending by day in %@"
           }
         }
       }

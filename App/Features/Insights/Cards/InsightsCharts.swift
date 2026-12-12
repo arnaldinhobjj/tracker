@@ -131,10 +131,10 @@ struct InsightsCharts {
             })
     }
 
-    /// Each day of the month, read by VoiceOver's Audio Graph.
+    /// Each day of the month shown (this one or an earlier one), read by VoiceOver's Audio Graph.
     var dailyAudioGraph: ChartAudioGraph {
         ChartAudioGraph(
-            title: String(localized: "Spending by day this month"),
+            title: String(localized: "Spending by day in \(model.month.start.formatted(.dateTime.month(.wide).year()))"),
             categoryTitle: String(localized: "Day"),
             valueTitle: String(localized: "Spent"),
             points: model.daily.map {
