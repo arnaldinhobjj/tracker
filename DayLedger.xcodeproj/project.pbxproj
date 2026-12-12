@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		02F18B0B4E1D4608995C73EE /* RecoveryKeyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B289C5718F1AB24044921BC /* RecoveryKeyViews.swift */; };
 		03CF7091961A96BCDBE5F815 /* StubHTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B0FCE771623AE4206C0145 /* StubHTTPClient.swift */; };
+		0559F55C54A52923FBFEBFF7 /* TrialReminderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AE9ED67372956A2AFC215B0 /* TrialReminderService.swift */; };
 		06A00B53E17D0271EDF4D008 /* AccountSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AAF147BD459AD2BB79811B0 /* AccountSwitchTests.swift */; };
 		071A0A14B89675BDD02818E7 /* StoredGoal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 620754488A46D2D36D8ADDCC /* StoredGoal.swift */; };
 		07E0C71996891322D40F457A /* NotificationSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C1B0E5E3B8DFE28694D205D /* NotificationSettingsSection.swift */; };
@@ -35,6 +36,7 @@
 		312365316B6899267F6797AD /* DayLedgerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D34510AB02D32675ED46C35 /* DayLedgerApp.swift */; };
 		35C224C87A1D75C73064C1B4 /* TodayViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 854A3006B3127EB42E6C1864 /* TodayViewModelTests.swift */; };
 		3A3C027D838FC60236AA4368 /* ReviewPrompter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9BCEC63F162622A2F66A84 /* ReviewPrompter.swift */; };
+		3A9C8C01958FD6319CA236E7 /* TrialReminderServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66C605CD81C3454F2862CC9 /* TrialReminderServiceTests.swift */; };
 		3C1835464920C3FD3032DBC5 /* NotificationRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97080EF42CB932FD1A11E9CB /* NotificationRouterTests.swift */; };
 		3C3F130993C0078CECC596DD /* EmailAuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86C7995ACC16D1BB83902CBE /* EmailAuthView.swift */; };
 		3CFE45CAAD8500F23E90C575 /* DataEraser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0283212509807C66A7F9719E /* DataEraser.swift */; };
@@ -255,6 +257,7 @@
 		94D214DCBBD8A4BCA2F544E2 /* LargePaymentAlertService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LargePaymentAlertService.swift; sourceTree = "<group>"; };
 		97080EF42CB932FD1A11E9CB /* NotificationRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRouterTests.swift; sourceTree = "<group>"; };
 		98D3A1CCFB72449476CF5F9A /* RetentionSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetentionSettingsSection.swift; sourceTree = "<group>"; };
+		9AE9ED67372956A2AFC215B0 /* TrialReminderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminderService.swift; sourceTree = "<group>"; };
 		9D3D864D7CC0EFF684119484 /* StoredGoalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredGoalTests.swift; sourceTree = "<group>"; };
 		9D829647CB38F8CE12F53DD0 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		A0ACF15397409BE1B934C887 /* SchemaVersions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaVersions.swift; sourceTree = "<group>"; };
@@ -284,6 +287,7 @@
 		D51A94793F69A482A5EB5C34 /* Log.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Log.swift; sourceTree = "<group>"; };
 		D5DBD829366FB5896E903F00 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		D6416A5CE1F6A035D5988EC7 /* CloudSyncServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncServiceTests.swift; sourceTree = "<group>"; };
+		D66C605CD81C3454F2862CC9 /* TrialReminderServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminderServiceTests.swift; sourceTree = "<group>"; };
 		D6B97C0EC62F197F3F55ECDD /* CategoryRulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryRulesView.swift; sourceTree = "<group>"; };
 		D6ECD22C48F909FE57E0E74E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		DA60C229278219DAFB48A3FB /* DayLedger.storekit */ = {isa = PBXFileReference; path = DayLedger.storekit; sourceTree = "<group>"; };
@@ -400,6 +404,7 @@
 				10B0FCE771623AE4206C0145 /* StubHTTPClient.swift */,
 				2B3D9772DC9C77D44BAF8128 /* SyncCoordinatorTests.swift */,
 				854A3006B3127EB42E6C1864 /* TodayViewModelTests.swift */,
+				D66C605CD81C3454F2862CC9 /* TrialReminderServiceTests.swift */,
 				34D08D678F25A9B8B65B4BBF /* UsageCountsTests.swift */,
 			);
 			path = DayLedgerTests;
@@ -539,6 +544,7 @@
 				930CB5B0944A4F667774EB90 /* SubscriptionManager.swift */,
 				A8C219160CC83242F2ACD80C /* SyncCoordinator.swift */,
 				83AD3F2DDD9278FCBFCA91CD /* TransactionSyncService.swift */,
+				9AE9ED67372956A2AFC215B0 /* TrialReminderService.swift */,
 				878FC2ACACCFFBAE1CA36162 /* UsageCounts.swift */,
 				BE1BEDC569F2E4EFBAAABAE3 /* WeeklySummaryService.swift */,
 				5E6BDD94DD3E0BC3307F5AAE /* WidgetPublisher.swift */,
@@ -927,6 +933,7 @@
 				648146DCB8630079434A1C9C /* TransactionRepository.swift in Sources */,
 				D1A157987B70DA7038ABFF50 /* TransactionRow.swift in Sources */,
 				20D686E7CB4F55FA804E31C3 /* TransactionSyncService.swift in Sources */,
+				0559F55C54A52923FBFEBFF7 /* TrialReminderService.swift in Sources */,
 				3E4FB465A61D39C733A0781A /* UsageCounts.swift in Sources */,
 				A091C35FF70F13D017B4CC82 /* UserFacingError.swift in Sources */,
 				5EAF591DC479EC9B5C3308F6 /* VisitRepository.swift in Sources */,
@@ -956,6 +963,7 @@
 				03CF7091961A96BCDBE5F815 /* StubHTTPClient.swift in Sources */,
 				D9480AAC079F75BDD3AB42FE /* SyncCoordinatorTests.swift in Sources */,
 				35C224C87A1D75C73064C1B4 /* TodayViewModelTests.swift in Sources */,
+				3A9C8C01958FD6319CA236E7 /* TrialReminderServiceTests.swift in Sources */,
 				D9F12ED35BC6BFB1C822D494 /* UsageCountsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
