@@ -155,6 +155,7 @@ final class AppEnvironment {
         weeklySummary = WeeklySummaryService(settings: settings, repository: transactionRepository, scheduler: notifications)
         largePaymentAlerts = LargePaymentAlertService(settings: settings, repository: transactionRepository, scheduler: notifications)
         renewalReminders = RenewalReminderService(settings: settings, repository: transactionRepository, scheduler: notifications)
+        subscriptions.trialReminder = TrialReminderService(defaults: defaults, scheduler: notifications)
         // The lock cover lives in its own window above sheets and alerts.
         let lock = AppLock(settings: settings, authenticator: SystemDeviceAuthenticator())
         let lockWindow = AppLockWindow()

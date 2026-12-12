@@ -40,6 +40,14 @@ struct RootView: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            // On every tab while the app is showing sample data (nothing otherwise).
+            SampleDataBanner()
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $selectedTab) {
             TodayView(model: today, repository: environment.transactionRepository, connectBank: connectBank) {
                 insights.reload()
