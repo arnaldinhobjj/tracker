@@ -8,7 +8,7 @@ public final class TrueLayerBankService: BankService, @unchecked Sendable {
     private let configuration: TrueLayerConfiguration
     private let exchanger: TrueLayerTokenExchanging
     private let secureStore: SecureStoring
-    private let connectionStore: BankConnectionStore
+    let connectionStore: BankConnectionStore
     private let http: HTTPClient
     private let now: @Sendable () -> Date
     private let lock = NSLock()
@@ -135,7 +135,7 @@ public final class TrueLayerBankService: BankService, @unchecked Sendable {
         connectionStore.removeAll()
     }
 
-    private func dataClient(for connectionID: String) -> TrueLayerDataClient {
+    func dataClient(for connectionID: String) -> TrueLayerDataClient {
         let provider = lock.withLock {
             let provider = providers[connectionID] ?? TrueLayerTokenProvider(connectionID: connectionID, store: secureStore, exchanger: exchanger)
             providers[connectionID] = provider
@@ -144,7 +144,7 @@ public final class TrueLayerBankService: BankService, @unchecked Sendable {
         return TrueLayerDataClient(environment: configuration.environment, http: http, tokens: provider)
     }
 
-    private static func named(_ error: BankError, _ connection: BankConnection) -> BankError {
+    static func named(_ error: BankError, _ connection: BankConnection) -> BankError {
         if case .reconnectRequired = error { return .reconnectRequired(connectionName: connection.providerName) }
         return error
     }

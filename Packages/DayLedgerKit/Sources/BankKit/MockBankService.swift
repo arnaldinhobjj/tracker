@@ -9,29 +9,35 @@ public final class MockBankService: BankService, @unchecked Sendable {
     private let connection: BankConnection
     /// What the bank returns for a given "now". Nil: the fixed mock day (`sampleTransactions`).
     private let transactions: (@Sendable (Date) -> [BankTransaction])?
+    /// What the bank reports as balances for a given "now". Nil: the mock current account's.
+    private let balances: (@Sendable (BankConnection, Date) -> [AccountBalance])?
 
     public init(connected: Bool = true, now: @escaping @Sendable () -> Date = Date.init) {
         self.now = now
         let connection = BankConnection(id: "mock", providerName: "Mock Bank", providerID: "mock", connectedAt: now())
         self.connection = connection
         transactions = nil
+        balances = nil
         self.connected = connected ? [connection] : []
     }
 
     /// A connected bank called `providerName` that returns `transactions(now)`.
     public init(providerName: String, connectionID: String, now: @escaping @Sendable () -> Date = Date.init,
+                balances: (@Sendable (BankConnection, Date) -> [AccountBalance])? = nil,
                 transactions: @escaping @Sendable (Date) -> [BankTransaction]) {
         self.now = now
         let connection = BankConnection(id: connectionID, providerName: providerName, providerID: connectionID, connectedAt: now())
         self.connection = connection
         self.transactions = transactions
+        self.balances = balances ?? { _, _ in [] }
         connected = [connection]
     }
 
     /// The made-up bank behind "Try with sample data": months of `SampleData` history. Only ever
     /// used with in-memory storage, apart from the user's real data.
     public static func sampleData(now: @escaping @Sendable () -> Date = Date.init) -> MockBankService {
-        MockBankService(providerName: "Sample Bank", connectionID: "sample", now: now) { SampleData.transactions(asOf: $0) }
+        MockBankService(providerName: "Sample Bank", connectionID: "sample", now: now,
+                        balances: { MockBankService.sampleBalances(connection: $0, at: $1) }) { SampleData.transactions(asOf: $0) }
     }
 
     public var isConfigured: Bool { true }
@@ -59,12 +65,40 @@ public final class MockBankService: BankService, @unchecked Sendable {
         return BankFetchResult(transactions: fetched, refreshedAccountIDs: Set(fetched.map(\.accountID)))
     }
 
+    public func fetchBalances() async -> BankBalancesResult {
+        guard !connections().isEmpty else { return BankBalancesResult() }
+        let at = now()
+        let fetched = balances.map { $0(connection, at) } ?? Self.mockBalances(connection: connection, at: at)
+        return BankBalancesResult(balances: fetched, refreshedConnectionIDs: [connection.id])
+    }
+
     public func disconnect(connectionID: String) async {
         lock.withLock { connected.removeAll { $0.id == connectionID } }
     }
 
     public func disconnectAll() async {
         lock.withLock { connected.removeAll() }
+    }
+
+    /// The mock bank's current account: £1,234.56.
+    public static func mockBalances(connection: BankConnection, at date: Date) -> [AccountBalance] {
+        [AccountBalance(accountID: "mock-current", connectionID: connection.id, name: "Current account",
+                        providerName: connection.providerName, kind: .account, currentMinor: 123_456,
+                        availableMinor: 123_456, updatedAt: date)]
+    }
+
+    /// Sample data's made-up accounts: a current account, savings and a credit card.
+    public static func sampleBalances(connection: BankConnection, at date: Date) -> [AccountBalance] {
+        [
+            AccountBalance(accountID: "sample-current", connectionID: connection.id, name: "Current account",
+                           providerName: connection.providerName, kind: .account, currentMinor: 184_217,
+                           availableMinor: 184_217, updatedAt: date),
+            AccountBalance(accountID: "sample-savings", connectionID: connection.id, name: "Easy access saver",
+                           providerName: connection.providerName, kind: .account, currentMinor: 425_000, updatedAt: date),
+            AccountBalance(accountID: "sample-card", connectionID: connection.id, name: "Credit card",
+                           providerName: connection.providerName, kind: .card, currentMinor: 31_240,
+                           creditLimitMinor: 300_000, updatedAt: date),
+        ]
     }
 
     /// A realistic day of spending, relative to `day`.
