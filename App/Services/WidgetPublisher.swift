@@ -17,7 +17,10 @@ final class WidgetPublisher {
     init(store: WidgetSnapshotStore?, repository: TransactionRepository, bank: BankService,
          budgets: @escaping () -> [SpendCategory: Int] = { [:] },
          hiddenRegularPayments: @escaping () -> Set<String> = { [] },
-         reload: @escaping () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.widgetKind) }) {
+         reload: @escaping () -> Void = {
+             WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.widgetKind)
+             WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.streakWidgetKind)
+         }) {
         self.store = store
         self.repository = repository
         self.bank = bank
@@ -38,8 +41,20 @@ final class WidgetPublisher {
             budgets: budgetSnapshot(now: now),
             upcoming: upcomingPayments(recurring, now: now),
             monthTotal: monthTotal(now: now, recurring: recurring),
-            recentDays: recentDays(now: now)
+            recentDays: recentDays(now: now),
+            streak: streak(now: now)
         )
+    }
+
+    /// The under-budget streak, for the streak widget. Nil without budgets.
+    private func streak(now: Date) -> WidgetSnapshot.Streak? {
+        let limits = budgets()
+        guard !limits.isEmpty else { return nil }
+        guard let earliest = repository.earliestTransactionDate() else { return nil }
+        let start = WidgetSnapshot.Streak.historyStart(now: now)
+        // Quiet days at the start of the window still count, back to the first transaction ever.
+        return WidgetSnapshot.Streak.make(from: repository.transactions(from: start, to: now.addingTimeInterval(1)),
+                                          budgets: limits, now: now, countingFrom: max(start, earliest))
     }
 
     /// Yesterday and a typical day, for Siri's "spent yesterday" and the daily summary.
@@ -119,7 +134,7 @@ final class WidgetPublisher {
         }
         do {
             try store.save(snapshot)
-            // Only the budgets changed: Siri reads the file, the widget needn't reload.
+            // Only what Siri reads changed: the widgets needn't reload.
             if let previous, previous.widgetLooksTheSame(as: snapshot) { return false }
             reload()
             return true

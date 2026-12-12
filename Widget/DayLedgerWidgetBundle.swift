@@ -6,6 +6,7 @@ import WidgetKit
 struct DayLedgerWidgetBundle: WidgetBundle {
     var body: some Widget {
         SpendWidget()
+        StreakWidget()
     }
 }
 
