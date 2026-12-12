@@ -31,6 +31,8 @@ final class TodayViewModel {
     private(set) var budgetSummary: BudgetSummary?
     /// What's left across all budgets per day for the rest of the month (nil with nothing left).
     private(set) var budgetPerDayMinor: Int?
+    /// Today against the daily allowance from the budgets, for the card at the top (nil without any budget).
+    private(set) var dailyAllowance: DailyAllowance?
     var error: UserFacingError?
 
     private let repository: TransactionRepository
@@ -120,20 +122,26 @@ final class TodayViewModel {
         } else {
             weekSoFarMinor = nil
         }
-        budgetSummary = monthBudgetSummary()
-        budgetPerDayMinor = budgetSummary.flatMap {
-            BudgetCalculator.dailyAllowanceMinor(remainingMinor: $0.remainingMinor,
-                                                 month: SpendingInsights.month(containing: current, calendar: calendar),
-                                                 now: current, calendar: calendar)
-        }
+        reloadBudgets(now: current)
     }
 
-    private func monthBudgetSummary() -> BudgetSummary? {
+    /// The month's budgets together, and today's share of what they leave.
+    private func reloadBudgets(now current: Date) {
         let budgets = budgets().filter { $0.value > 0 }
-        guard !budgets.isEmpty else { return nil }
-        let month = SpendingInsights.month(containing: now(), calendar: calendar)
-        let spending = SpendingInsights.byCategory(repository.transactions(from: month.start, to: month.end))
-        return BudgetSummary(BudgetCalculator.statuses(budgets: budgets, spending: spending))
+        guard !budgets.isEmpty else {
+            budgetSummary = nil
+            budgetPerDayMinor = nil
+            dailyAllowance = nil
+            return
+        }
+        let month = SpendingInsights.month(containing: current, calendar: calendar)
+        let monthTransactions = repository.transactions(from: month.start, to: month.end)
+        budgetSummary = BudgetSummary(BudgetCalculator.statuses(budgets: budgets, spending: SpendingInsights.byCategory(monthTransactions)))
+        budgetPerDayMinor = budgetSummary.flatMap {
+            BudgetCalculator.dailyAllowanceMinor(remainingMinor: $0.remainingMinor, month: month, now: current, calendar: calendar)
+        }
+        dailyAllowance = BudgetCalculator.dailyAllowance(budgets: budgets, transactions: monthTransactions, month: month,
+                                                         now: current, calendar: calendar)
     }
 
     /// Needs a year or so of history to spot yearly payments.
