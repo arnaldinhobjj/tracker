@@ -13,6 +13,9 @@ final class WatchSender: NSObject, WCSessionDelegate, @unchecked Sendable {
     static let shared = WatchSender()
 
     private let lock = OSAllocatedUnfairLock<State>(initialState: State())
+    /// Every flush runs here, one at a time and in order, so an older glance read by one flush can
+    /// never be sent after a newer one (for example a clear racing the activation callback).
+    private let queue = DispatchQueue(label: "app.dayledger.watch-sender")
 
     private struct State {
         var activated = false
@@ -32,14 +35,16 @@ final class WatchSender: NSObject, WCSessionDelegate, @unchecked Sendable {
             return state.activated
         }
         if ready {
-            flush(session)
+            queue.async { [self] in flush(WCSession.default) }
         } else if session.delegate == nil || session.delegate === self {
             session.delegate = self
             session.activate()
         }
     }
 
+    /// Only on `queue`.
     private func flush(_ session: WCSession) {
+        dispatchPrecondition(condition: .onQueue(queue))
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         guard let latest = lock.withLock({ $0.latest }) else { return }
         // Skip a context the watch already has: each update wakes it.
@@ -58,12 +63,12 @@ final class WatchSender: NSObject, WCSessionDelegate, @unchecked Sendable {
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         guard activationState == .activated else { return }
         lock.withLock { $0.activated = true }
-        flush(session)
+        queue.async { [self] in flush(WCSession.default) }
     }
 
     /// The watch app was installed (or the user paired another watch): send it what it missed.
     func sessionWatchStateDidChange(_ session: WCSession) {
-        flush(session)
+        queue.async { [self] in flush(WCSession.default) }
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {

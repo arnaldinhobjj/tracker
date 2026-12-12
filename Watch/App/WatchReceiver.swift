@@ -20,18 +20,22 @@ final class WatchReceiver: NSObject, WCSessionDelegate, @unchecked Sendable {
     }
 
     /// Runs `done` once the iPhone's pending data has been read (straight away if there is none).
+    ///
+    /// The check and the registration happen under the same lock as `finishWaiting`'s check and
+    /// drain, so a delivery finishing in between can't leave `done` waiting for ever.
     func whenDelivered(_ done: @escaping @Sendable () -> Void) {
         let session = WCSession.default
-        if session.activationState == .activated, !session.hasContentPending {
-            done()
-        } else {
-            waiting.withLock { $0.append(done) }
+        let runNow = waiting.withLockUnchecked { list -> Bool in
+            if session.activationState == .activated, !session.hasContentPending { return true }
+            list.append(done)
+            return false
         }
+        if runNow { done() }
     }
 
     private func finishWaiting(_ session: WCSession) {
-        guard !session.hasContentPending else { return }
-        let done = waiting.withLock { list -> [@Sendable () -> Void] in
+        let done = waiting.withLockUnchecked { list -> [@Sendable () -> Void] in
+            guard !session.hasContentPending else { return [] }
             defer { list.removeAll() }
             return list
         }
