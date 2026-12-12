@@ -73,6 +73,58 @@ Deno.test("non-subscription purchases are rejected", async () => {
   await expectHttpError(resolveSubscription(jws, USER, deps()), 400, "not_a_subscription");
 });
 
+Deno.test("the yearly plan is accepted as DayLedger Pro, with the same one-week trial", async () => {
+  const trial = await signJws(tx({ productId: "app.dayledger.pro.yearly" }), chain);
+  const state = await resolveSubscription(trial, USER, deps());
+  assertEquals([state.status, state.isTrial], ["trial", true]);
+  assertEquals(state.productId, "app.dayledger.pro.yearly");
+
+  const paid = await signJws(
+    tx({
+      productId: "app.dayledger.pro.yearly",
+      offerType: undefined,
+      expiresDate: NOW.getTime() + 365 * DAY,
+    }),
+    chain,
+  );
+  const active = await resolveSubscription(paid, USER, deps());
+  assertEquals([active.status, active.isTrial], ["active", false]);
+  assertEquals(active.expiresAt, new Date(NOW.getTime() + 365 * DAY));
+});
+
+Deno.test("a product that is not a DayLedger Pro plan is rejected", async () => {
+  const jws = await signJws(tx({ productId: "app.dayledger.pro.lifetime" }), chain);
+  await expectHttpError(resolveSubscription(jws, USER, deps()), 400, "unknown_product");
+});
+
+Deno.test("switching from monthly to yearly stores the yearly product from the API", async () => {
+  const yearly = tx({
+    transactionId: "2000000010",
+    productId: "app.dayledger.pro.yearly",
+    offerType: undefined,
+    expiresDate: NOW.getTime() + 365 * DAY,
+  });
+  const response: SubscriptionStatusesResponse = {
+    environment: "Sandbox",
+    bundleId: BUNDLE,
+    data: [{
+      subscriptionGroupIdentifier: "21000000",
+      lastTransactions: [{
+        originalTransactionId: "2000000001",
+        status: 1,
+        signedTransactionInfo: await signJws(yearly, chain),
+      }],
+    }],
+  };
+  const state = await resolveSubscription(
+    await signJws(tx(), chain),
+    USER,
+    deps({ fetchStatuses: () => Promise.resolve(response) }),
+  );
+  assertEquals(state.productId, "app.dayledger.pro.yearly");
+  assertEquals(state.status, "active");
+});
+
 Deno.test("the App Store Server API status wins over the device's transaction", async () => {
   const renewed = tx({
     transactionId: "2000000009",
