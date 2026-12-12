@@ -53,11 +53,15 @@ final class CustomCategoryTests: XCTestCase {
 
         // Delete it, as the editor does.
         XCTAssertEqual(rules.count(for: pets.category), 1)
-        rules.removeRules(for: pets.category)
-        CustomCategories.replace(with: CustomCategories.deleting(pets.id, from: CustomCategories.all))
+        rules.repository = repository
+        rules.deleteCustomCategory(pets)
 
+        XCTAssertEqual(CustomCategories.all, [])
         XCTAssertEqual(repository.transaction(id: "1")?.category, .other)
         XCTAssertEqual(repository.transaction(id: "1")?.userCategory, .other, "Still the user's choice, so a bank refresh keeps it")
+        // Stored as Other, so filtering History to Other finds them.
+        XCTAssertEqual(Set(repository.history(category: .other).map(\.id)), ["1", "3"])
+        XCTAssertTrue(repository.history(category: pets.category).isEmpty)
         XCTAssertEqual(repository.transaction(id: "2")?.category, .shopping)
         XCTAssertEqual(rules.all, [])
         let afterDelete = AppSettings(defaults: defaults)

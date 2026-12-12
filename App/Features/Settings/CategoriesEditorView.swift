@@ -95,8 +95,8 @@ struct CategoriesEditorView: View {
     }
 
     private func delete(_ category: CustomCategory) {
-        rules.removeRules(for: category.category)
-        save(CustomCategories.deleting(category.id, from: categories))
+        rules.deleteCustomCategory(category)
+        categories = CustomCategories.all
         deleting = nil
     }
 }

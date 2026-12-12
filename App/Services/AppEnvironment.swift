@@ -93,6 +93,7 @@ final class AppEnvironment {
             hiddenRegularPayments: { settings.hiddenRegularPayments }
         )
         transactionRepository.rules = MerchantCategoryRules(settings: settings)
+        transactionRepository.rules?.repository = transactionRepository // Deleting a category moves its payments.
         // Once, after updating to the version with Subscriptions, Car and Home.
         if !defaults.bool(forKey: Self.newerCategoriesKey) {
             do {
