@@ -10,8 +10,6 @@ import StoreKit
 @MainActor
 @Observable
 final class SubscriptionManager {
-    static let productID = "app.dayledger.pro.monthly"
-
     enum Mode {
         /// StoreKit + the backend.
         case live
@@ -21,7 +19,10 @@ final class SubscriptionManager {
         case disabled
     }
 
-    private(set) var product: Product?
+    /// The plans the App Store returned, keyed by plan. Empty until `loadProduct()` succeeds.
+    private(set) var products: [ProPlan: Product] = [:]
+    /// The plan the paywall has selected, and the one `purchase()` buys.
+    private(set) var selectedPlan: ProPlan = .yearly
     private(set) var isEligibleForIntroOffer = true
     private(set) var isLoadingProduct = false
     private(set) var productLoadFailed = false
@@ -51,7 +52,7 @@ final class SubscriptionManager {
         self.defaults = defaults
         switch mode {
         case .alwaysEntitled:
-            entitlement = Entitlement(active: true, status: .active, expiresAt: nil, isTrial: false, productId: Self.productID)
+            entitlement = Entitlement(active: true, status: .active, expiresAt: nil, isTrial: false, productId: ProPlan.monthly.productID)
             hasCheckedEntitlement = true
         case .live:
             // Apple: listen from launch so renewals, Ask to Buy and purchases from other devices
@@ -147,14 +148,36 @@ final class SubscriptionManager {
 
     // MARK: Products
 
+    /// The product for the selected plan (or the only one the App Store returned).
+    var product: Product? {
+        products[selectedPlan] ?? ProPlan.preferred(among: availablePlans).flatMap { products[$0] }
+    }
+
+    /// The plans that can be bought, monthly first.
+    var availablePlans: [ProPlan] {
+        ProPlan.allCases.filter { products[$0] != nil }
+    }
+
+    func select(_ plan: ProPlan) {
+        guard products[plan] != nil, !isPurchasing else { return }
+        selectedPlan = plan
+    }
+
+    /// Loads the monthly and yearly plans. The paywall works with whichever the App Store returns.
     func loadProduct() async {
-        guard mode == .live, product == nil, !isLoadingProduct else { return }
+        guard mode == .live, products.isEmpty, !isLoadingProduct else { return }
         isLoadingProduct = true
         productLoadFailed = false
         defer { isLoadingProduct = false }
         do {
-            product = try await Product.products(for: [Self.productID]).first
-            productLoadFailed = product == nil
+            var loaded: [ProPlan: Product] = [:]
+            for product in try await Product.products(for: ProPlan.allProductIDs) {
+                if let plan = ProPlan(productID: product.id) { loaded[plan] = product }
+            }
+            products = loaded
+            productLoadFailed = loaded.isEmpty
+            if let preferred = ProPlan.preferred(among: availablePlans) { selectedPlan = preferred }
+            // One trial per subscription group, so either plan answers for both.
             if let subscription = product?.subscription {
                 isEligibleForIntroOffer = await subscription.isEligibleForIntroOffer
             }
@@ -163,10 +186,23 @@ final class SubscriptionManager {
         }
     }
 
-    /// The free trial length, e.g. "7-day", when the user can still have it.
+    /// The free trial length, e.g. "7-day", when the user can still have it on the selected plan.
     var introOfferDescription: String? {
         guard isEligibleForIntroOffer, let offer = product?.subscription?.introductoryOffer, offer.paymentMode == .freeTrial else { return nil }
         return Self.describe(offer.period)
+    }
+
+    /// How much the yearly plan saves over twelve monthly payments, e.g. 33 (%). Nil unless both
+    /// plans loaded and the yearly one is cheaper.
+    var yearlySavingPercent: Int? {
+        guard let monthly = products[.monthly], let yearly = products[.yearly] else { return nil }
+        return ProPlan.yearlySavingPercent(monthlyPrice: monthly.price, yearlyPrice: yearly.price)
+    }
+
+    /// The yearly price per month in the store's currency, e.g. "£3.33".
+    var yearlyPricePerMonth: String? {
+        guard let yearly = products[.yearly] else { return nil }
+        return ProPlan.monthlyEquivalent(yearlyPrice: yearly.price).formatted(yearly.priceFormatStyle)
     }
 
     static func describe(_ period: Product.SubscriptionPeriod) -> String {
@@ -219,7 +255,7 @@ final class SubscriptionManager {
         }
         var found = false
         for await result in Transaction.currentEntitlements {
-            guard case .verified(let transaction) = result, transaction.productID == Self.productID else { continue }
+            guard case .verified(let transaction) = result, ProPlan(productID: transaction.productID) != nil else { continue }
             found = true
             if let rest {
                 await process(transaction, jws: result.jwsRepresentation, userID: userID, rest: rest)
@@ -249,7 +285,7 @@ final class SubscriptionManager {
     /// backend can't be reached, so StoreKit hands it over again later.
     private func handle(_ result: VerificationResult<Transaction>) async {
         guard case .verified(let transaction) = result else { return }
-        guard transaction.productID == Self.productID else {
+        guard ProPlan(productID: transaction.productID) != nil else {
             await transaction.finish()
             return
         }
@@ -299,7 +335,7 @@ final class SubscriptionManager {
     private func currentStoreKitTransaction(for userID: UUID) async -> (transaction: Transaction, jws: String)? {
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result,
-                  transaction.productID == Self.productID,
+                  ProPlan(productID: transaction.productID) != nil,
                   transaction.revocationDate == nil,
                   transaction.appAccountToken == nil || transaction.appAccountToken == userID else { continue }
             if let expiry = transaction.expirationDate, expiry <= Date() { continue }

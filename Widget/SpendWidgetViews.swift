@@ -1,3 +1,4 @@
+import AppIntents
 import SharedModels
 import SwiftUI
 import WidgetKit
@@ -20,7 +21,7 @@ struct SpendWidgetView: View {
                 NotConnectedView(family: family)
             }
         }
-        .widgetURL(URL(string: "dayledger://today"))
+        .widgetURL(WidgetLink.today)
         .containerBackground(for: .widget) { Color(.systemBackground) }
     }
 }
@@ -75,6 +76,14 @@ private struct MediumView: View {
                 Text("\(snapshot.transactionCount) transactions")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                // Runs in the widget, without opening the app: re-reads the app's latest snapshot.
+                Button(intent: RefreshSpendWidgetIntent()) {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.tint)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -85,22 +94,27 @@ private struct MediumView: View {
                         .foregroundStyle(.secondary)
                 }
                 ForEach(snapshot.latest) { item in
-                    HStack(spacing: 6) {
-                        Image(systemName: item.symbolName)
-                            .font(.caption)
-                            .foregroundStyle(.tint)
-                            .frame(width: 16)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(item.merchant).font(.caption).lineLimit(1)
-                            if let time = item.time {
-                                Text(time, style: .time).font(.caption2).foregroundStyle(.secondary)
+                    // Each row opens the app with its own link; the rest of the widget opens Today.
+                    Link(destination: WidgetLink.transaction(id: item.id)) {
+                        HStack(spacing: 6) {
+                            Image(systemName: item.symbolName)
+                                .font(.caption)
+                                .foregroundStyle(.tint)
+                                .frame(width: 16)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(item.merchant).font(.caption).lineLimit(1)
+                                if let time = item.time {
+                                    Text(time, style: .time).font(.caption2).foregroundStyle(.secondary)
+                                }
                             }
+                            Spacer(minLength: 2)
+                            Text(item.formattedAmount)
+                                .font(.caption.monospacedDigit())
+                                .privacySensitive()
                         }
-                        Spacer(minLength: 2)
-                        Text(item.formattedAmount)
-                            .font(.caption.monospacedDigit())
-                            .privacySensitive()
+                        .foregroundStyle(.primary)
+                        .contentShape(Rectangle())
                     }
                 }
             }

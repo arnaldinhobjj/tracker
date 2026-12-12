@@ -1,3 +1,4 @@
+import AccountKit
 import StoreKit
 import SwiftUI
 
@@ -87,6 +88,10 @@ struct PaywallView: View {
     private var purchaseArea: some View {
         VStack(spacing: 12) {
             if let product = subscriptions.product {
+                if subscriptions.availablePlans.count > 1 {
+                    planPicker
+                }
+
                 Button {
                     Task { await subscriptions.purchase() }
                 } label: {
@@ -141,6 +146,43 @@ struct PaywallView: View {
         }
     }
 
+    /// Yearly first (the better value), then monthly. Tapping a row selects that plan.
+    private var planPicker: some View {
+        VStack(spacing: 10) {
+            ForEach(subscriptions.availablePlans.reversed(), id: \.self) { plan in
+                if let product = subscriptions.products[plan] {
+                    PlanOption(title: planTitle(plan),
+                               detail: planDetail(plan, product: product),
+                               badge: plan == .yearly ? subscriptions.yearlySavingPercent.map { "Save \($0)%" } : nil,
+                               isSelected: subscriptions.selectedPlan == plan) {
+                        subscriptions.select(plan)
+                    }
+                    .disabled(subscriptions.isPurchasing || subscriptions.isRestoring)
+                    .accessibilityIdentifier(plan == .yearly ? "planYearly" : "planMonthly")
+                }
+            }
+        }
+    }
+
+    private func planTitle(_ plan: ProPlan) -> String {
+        switch plan {
+        case .monthly: return String(localized: "Monthly")
+        case .yearly: return String(localized: "Yearly")
+        }
+    }
+
+    private func planDetail(_ plan: ProPlan, product: Product) -> String {
+        switch plan {
+        case .monthly:
+            return "\(product.displayPrice)/month"
+        case .yearly:
+            if let perMonth = subscriptions.yearlyPricePerMonth {
+                return "\(product.displayPrice)/year, which is \(perMonth)/month"
+            }
+            return "\(product.displayPrice)/year"
+        }
+    }
+
     private var footer: some View {
         VStack(spacing: 12) {
             HStack(spacing: 20) {
@@ -172,11 +214,61 @@ struct PaywallView: View {
     }
 
     private func priceLine(for product: Product) -> String {
-        let perMonth = "\(product.displayPrice)/month"
+        let price = ProPlan(productID: product.id) == .yearly ? "\(product.displayPrice)/year" : "\(product.displayPrice)/month"
         if subscriptions.introOfferDescription != nil {
-            return "Then \(perMonth) after the free trial"
+            return "Then \(price) after the free trial"
         }
-        return perMonth
+        return price
+    }
+}
+
+/// One selectable plan on the paywall.
+private struct PlanOption: View {
+    let title: String
+    let detail: String
+    /// E.g. "Save 33%". Nil for no badge.
+    let badge: String?
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        Text(title)
+                            .font(.subheadline.weight(.semibold))
+                        if let badge {
+                            Text(badge)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(Color.accentColor, in: Capsule())
+                        }
+                    }
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(isSelected ? Color.accentColor : Color(.separator), lineWidth: isSelected ? 2 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }
 
