@@ -48,6 +48,22 @@ enum Design {
         static let hairline: CGFloat = 0.5
     }
 
+    /// How things move. Pass every animation through `animation(_:reduceMotion:)`, so that with
+    /// Reduce Motion on, a change happens at once instead.
+    enum Motion {
+        /// A progress ring filling or emptying.
+        static let ring = Animation.easeInOut(duration: 0.6)
+        /// A number rolling to its new value.
+        static let number = Animation.snappy(duration: 0.35)
+        /// Content swapping in place, such as a row's category.
+        static let content = Animation.easeInOut(duration: 0.25)
+
+        /// `animation`, or none with Reduce Motion on.
+        static func animation(_ animation: Animation, reduceMotion: Bool) -> Animation? {
+            reduceMotion ? nil : animation
+        }
+    }
+
     /// Semantic colours. Every one adapts to Light and Dark Mode, and to Increase Contrast.
     enum Palette {
         /// Behind a whole screen of cards.

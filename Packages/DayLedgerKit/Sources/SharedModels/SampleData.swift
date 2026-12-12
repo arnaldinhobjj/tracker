@@ -26,6 +26,26 @@ public enum SampleData {
         .transport: 9_000,
     ]
 
+    /// Starts the id of every sample savings goal.
+    public static let goalIDPrefix = "sample-goal-"
+
+    public static func isSample(_ goal: SavingsGoal) -> Bool {
+        goal.id.hasPrefix(goalIDPrefix)
+    }
+
+    /// Three savings goals, so the goals screens have something to show: one with a target date
+    /// (an amount a month), one without (an amount to go) and one already reached. The target
+    /// date is counted from `now`, so the monthly amount stays sensible whenever this is asked for.
+    public static func goals(asOf now: Date, calendar: Calendar = .current) -> [SavingsGoal] {
+        let today = calendar.startOfDay(for: now)
+        return [
+            SavingsGoal(id: goalIDPrefix + "holiday", name: "Summer holiday", targetMinor: 150_000, savedMinor: 62_000,
+                        targetDate: calendar.date(byAdding: .month, value: 7, to: today)),
+            SavingsGoal(id: goalIDPrefix + "rainy-day", name: "Rainy day fund", targetMinor: 100_000, savedMinor: 45_000),
+            SavingsGoal(id: goalIDPrefix + "concert", name: "Concert tickets", targetMinor: 18_000, savedMinor: 18_000),
+        ]
+    }
+
     /// A few months of ordinary spending up to `now`: salary, rent, bills and subscriptions every
     /// month, a weekly shop, commuting, coffee and lunches on weekdays, and a filled-in today.
     /// Nothing is dated after `now`. Newest first.
