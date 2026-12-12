@@ -17,6 +17,10 @@ struct CloudSyncSettingsSection: View {
 
     var body: some View {
         Section {
+            if environment.proAccess == .subscriptionRequired {
+                // Without Pro nothing is uploaded: show what sync gives, with a button to the paywall.
+                LockedSyncPreview(environment: environment)
+            }
             switch cloudSync.encryptionStatus {
             case .waitingForKey:
                 VStack(alignment: .leading, spacing: 6) {
@@ -90,9 +94,6 @@ struct CloudSyncSettingsSection: View {
         text += settings.visitSyncEnabled
             ? "Visits (places and times) are synced too, encrypted, on all your devices."
             : "Visits stay on your devices unless you turn on visit sync."
-        if environment.proAccess != .available {
-            text += " Uploading needs DayLedger Pro."
-        }
         return text
     }
 
