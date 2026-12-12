@@ -1,20 +1,22 @@
 import SharedModels
 import SwiftUI
 
-/// All transactions, grouped by day, searchable and filterable by category. Tapping one opens it
-/// to change its category (the destination is declared by the navigation stack's root, Today).
+/// All transactions, grouped by day, searchable and filterable with chips (category, amount and
+/// period). Tapping one opens it to change its category (the destination is declared by the
+/// navigation stack's root, Today).
 struct HistoryView: View {
     @State var model: HistoryViewModel
 
     var body: some View {
         List {
+            HistoryFilterBar(model: model)
             if model.days.isEmpty {
                 ContentUnavailableView {
                     Label(model.isFiltering ? "No matching transactions" : "No transactions yet",
                           systemImage: model.isFiltering ? "magnifyingglass" : "list.bullet.rectangle")
                 } description: {
                     if model.isFiltering {
-                        Text("Try another search or category.")
+                        Text("Try another search or fewer filters.")
                     }
                 }
             }
@@ -44,26 +46,17 @@ struct HistoryView: View {
         }
         .navigationTitle("All transactions")
         .searchable(text: $model.search, prompt: Text("Merchant, category or amount (>50)"))
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Picker("Category", selection: $model.category) {
-                        Text("All categories").tag(SpendCategory?.none)
-                        ForEach(SpendCategory.allCases, id: \.self) { category in
-                            Label(category.displayName, systemImage: category.symbolName).tag(Optional(category))
-                        }
-                    }
-                } label: {
-                    Image(systemName: model.category == nil
-                          ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-                        .accessibilityLabel(Text("Filter by category"))
-                        .accessibilityValue(Text(model.category?.displayName ?? String(localized: "All categories")))
-                }
-                .accessibilityIdentifier("categoryFilter")
+        .searchSuggestions {
+            // Offered while the field is empty; typing goes straight to results.
+            if model.search.isEmpty {
+                RecentSearchSuggestions(model: model)
             }
         }
+        .onSubmit(of: .search) { model.rememberSearch() }
         // Also after coming back from a transaction whose category changed.
         .onAppear { model.reload() }
+        // Opening a result counts as having searched for it.
+        .onDisappear { model.rememberSearch() }
     }
 }
 
