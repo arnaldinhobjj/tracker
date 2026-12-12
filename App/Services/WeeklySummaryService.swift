@@ -1,5 +1,7 @@
 import Foundation
+import Observation
 import SharedModels
+import UserNotifications
 
 /// When the weekly summary is next shown, and what it says.
 struct WeeklySummaryPlan: Equatable {
@@ -207,5 +209,68 @@ final class WeeklySummaryService {
         guard plan != scheduled else { return }
         scheduled = plan
         await scheduler.schedule(id: Self.notificationID, title: String(localized: "Your week"), body: plan.body, at: plan.fireDate)
+    }
+}
+
+/// Asks for the weekly review (`WeeklyReviewPresenter` shows it) when the weekly summary
+/// notification is tapped. The request waits here until the app's screens are there to show it,
+/// so a tap that launches the app isn't lost.
+@MainActor
+@Observable
+final class WeeklyReviewLauncher {
+    static let shared = WeeklyReviewLauncher()
+    /// Launch argument that opens the review straight away, for UI tests.
+    static let uiTestArgument = "-UITestWeeklyReview"
+
+    /// True from the tap until the review is on screen.
+    var isRequested: Bool
+
+    init(arguments: [String] = ProcessInfo.processInfo.arguments) {
+        isRequested = arguments.contains(Self.uiTestArgument)
+    }
+
+    /// Whether this tap opens the review: the weekly summary itself, not its "View insights"
+    /// button (which goes to Insights only) and not a dismissal.
+    nonisolated static func opensReview(notificationID: String, actionIdentifier: String) -> Bool {
+        notificationID == NotificationRoute.weeklySummaryID && actionIdentifier == UNNotificationDefaultActionIdentifier
+    }
+
+    /// Asks for the review if the tap calls for it. Returns whether it did.
+    @discardableResult
+    func handle(notificationID: String, actionIdentifier: String = UNNotificationDefaultActionIdentifier) -> Bool {
+        guard Self.opensReview(notificationID: notificationID, actionIdentifier: actionIdentifier) else { return false }
+        isRequested = true
+        return true
+    }
+}
+
+/// The app's notification delegate once the weekly review is installed: everything goes on to
+/// `ForegroundNotificationPresenter` as before (which opens the notification's screen), and a tap
+/// on the weekly summary also asks for the review.
+final class WeeklyReviewNotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
+    static let shared = WeeklyReviewNotificationDelegate()
+
+    /// Puts this delegate in front of `ForegroundNotificationPresenter`. Must run before the app
+    /// finishes launching, or the tap that launched it is missed.
+    static func install() {
+        // Creating the presenter registers the notifications' buttons.
+        _ = ForegroundNotificationPresenter.shared
+        UNUserNotificationCenter.current().delegate = shared
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        ForegroundNotificationPresenter.foregroundOptions
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let id = response.notification.request.identifier
+        let action = response.actionIdentifier
+        Task { @MainActor in
+            WeeklyReviewLauncher.shared.handle(notificationID: id, actionIdentifier: action)
+        }
+        ForegroundNotificationPresenter.shared.userNotificationCenter(center, didReceive: response,
+                                                                      withCompletionHandler: completionHandler)
     }
 }
