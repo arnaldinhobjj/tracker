@@ -5,6 +5,7 @@ import type {
   JWSTransaction,
   SubscriptionStatusesResponse,
 } from "./apple_types.ts";
+import { isProProduct } from "./entitlement.ts";
 import type { AppleConfig } from "./env.ts";
 import { HttpError } from "./http.ts";
 import { JwsVerificationError, type JwsVerifier } from "./jws.ts";
@@ -50,6 +51,9 @@ export function checkTransactionBelongsTo(
   }
   if (transaction.type !== undefined && transaction.type !== AUTO_RENEWABLE_TYPE) {
     throw new HttpError(400, "not_a_subscription", "This purchase is not a subscription.");
+  }
+  if (!isProProduct(transaction.productId)) {
+    throw new HttpError(400, "unknown_product", "This purchase is not a DayLedger Pro plan.");
   }
   if (transaction.appAccountToken?.toLowerCase() !== userId.toLowerCase()) {
     throw new HttpError(
