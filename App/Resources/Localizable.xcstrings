@@ -53,6 +53,346 @@
         }
       }
     },
+    "A daily and a weekly look at your spending, at the times you pick.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A daily and a weekly look at your spending, at the times you pick."
+          }
+        }
+      }
+    },
+    "A summary is set for a time inside your quiet hours. It will still come at that time.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A summary is set for a time inside your quiet hours. It will still come at that time."
+          }
+        }
+      }
+    },
+    "Alerts a week": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alerts a week"
+          }
+        }
+      }
+    },
+    "Alerts worth knowing about": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alerts worth knowing about"
+          }
+        }
+      }
+    },
+    "Budget alerts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget alerts"
+          }
+        }
+      }
+    },
+    "Come-back reminders": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come-back reminders"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "Daily summary": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily summary"
+          }
+        }
+      }
+    },
+    "Day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        }
+      }
+    },
+    "During quiet hours, budget alerts, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "During quiet hours, budget alerts, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose."
+          }
+        }
+      }
+    },
+    "From": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From"
+          }
+        }
+      }
+    },
+    "It's been a week since you opened DayLedger. Have a look at where your money went.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's been a week since you opened DayLedger. Have a look at where your money went."
+          }
+        }
+      }
+    },
+    "It's been three weeks since you opened DayLedger. This is the last reminder; we won't send another.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's been three weeks since you opened DayLedger. This is the last reminder; we won't send another."
+          }
+        }
+      }
+    },
+    "Large payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large payments"
+          }
+        }
+      }
+    },
+    "Made on this iPhone": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made on this iPhone"
+          }
+        }
+      }
+    },
+    "Next, iOS will ask whether DayLedger may send you notifications. Here's what you'd get.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next, iOS will ask whether DayLedger may send you notifications. Here's what you'd get."
+          }
+        }
+      }
+    },
+    "No limit": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No limit"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        }
+      }
+    },
+    "Notifications": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        }
+      }
+    },
+    "Notifications are off for DayLedger. Turn them on in the Settings app → DayLedger → Notifications.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are off for DayLedger. Turn them on in the Settings app → DayLedger → Notifications."
+          }
+        }
+      }
+    },
+    "Notifications are worked out from the data on your iPhone. Nothing is sent anywhere.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are worked out from the data on your iPhone. Nothing is sent anywhere."
+          }
+        }
+      }
+    },
+    "Notifications that earn their place": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications that earn their place"
+          }
+        }
+      }
+    },
+    "Over": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over"
+          }
+        }
+      }
+    },
+    "Quiet hours": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quiet hours"
+          }
+        }
+      }
+    },
+    "Quiet hours and limits": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quiet hours and limits"
+          }
+        }
+      }
+    },
+    "Quiet when you need it": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quiet when you need it"
+          }
+        }
+      }
+    },
+    "Set quiet hours and a weekly limit on alerts in Settings.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set quiet hours and a weekly limit on alerts in Settings."
+          }
+        }
+      }
+    },
+    "Still here if you need it": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still here if you need it"
+          }
+        }
+      }
+    },
+    "Summaries when you want them": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summaries when you want them"
+          }
+        }
+      }
+    },
+    "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription."
+          }
+        }
+      }
+    },
+    "Time": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        }
+      }
+    },
+    "Trial ending reminder": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trial ending reminder"
+          }
+        }
+      }
+    },
+    "Until": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until"
+          }
+        }
+      }
+    },
+    "Up to %lld": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %lld"
+          }
+        }
+      }
+    },
     "Updated %lld events": {
       "localizations": {
         "en-GB": {
@@ -71,6 +411,36 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Weekly summary": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly summary"
+          }
+        }
+      }
+    },
+    "When a budget is nearly used up, or a large payment goes out.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a budget is nearly used up, or a large payment goes out."
+          }
+        }
+      }
+    },
+    "Your spending is ready when you are": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your spending is ready when you are"
           }
         }
       }
