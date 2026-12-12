@@ -16,11 +16,13 @@ struct DayLedgerApp: App {
         MetricsReporter.shared.start()
         // Budget alerts and the daily summary also show while DayLedger is open.
         UNUserNotificationCenter.current().delegate = ForegroundNotificationPresenter.shared
+        WeeklyReviewNotificationDelegate.install()
     }
 
     var body: some Scene {
         WindowGroup {
             FirstRunView(environment: root.environment)
+                .weeklyReview(environment: root.environment)
                 // A new environment (developer sign-in or sign-out) starts every screen afresh.
                 .id(ObjectIdentifier(root.environment))
                 .onOpenURL { url in

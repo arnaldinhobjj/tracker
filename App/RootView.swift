@@ -116,6 +116,12 @@ struct RootView: View {
             insights.reload()
             recap.reload()
         }
+        .onChange(of: WeeklyReviewLauncher.shared.savedChanges) { _, _ in
+            // A category changed in the weekly review, which covers these screens as a sheet.
+            today.reloadFromCache()
+            insights.reload()
+            recap.reload()
+        }
         .onChange(of: bankModel.connections) { _, _ in
             today.reloadFromCache()
             insights.reload()
