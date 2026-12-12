@@ -39,6 +39,25 @@ final class DayLedgerUITests: XCTestCase {
     }
 
     @MainActor
+    func testBankListCountsDownToWhenAccessExpires() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        app.launch()
+
+        app.tabBars.buttons["Settings"].tap()
+        // The mock bank was connected at launch, so it has the full 90 days.
+        let countdown = app.staticTexts["bankAccessCountdown"]
+        scroll(app, until: countdown)
+        XCTAssertTrue(countdown.waitForExistence(timeout: 5))
+        XCTAssertEqual(countdown.label, "Access expires in 90 days")
+
+        // The warning's own switch sits under the banks.
+        let warning = app.switches["bankExpiryWarningToggle"]
+        scroll(app, until: warning)
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testInsightsShowsTheMonthAndBudgetsCanBeSet() {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestMockData"]

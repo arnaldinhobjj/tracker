@@ -1,0 +1,191 @@
+import BankKit
+import Foundation
+
+/// A notification a week before a bank's access runs out (banks ask for it to be confirmed again
+/// every 90 days), so there's time to reconnect before payments stop coming in. One per connected
+/// bank, removed when the bank is reconnected or disconnected, or the warning is switched off.
+/// Worked out on this iPhone; nothing is sent anywhere.
+@MainActor
+final class BankExpiryReminderService {
+    nonisolated static let notificationPrefix = "app.dayledger.bank-expiry."
+    nonisolated static let daysBefore = 7
+    nonisolated static let hour = 10
+
+    /// The running app's instance (set by `start(in:)`), for the bank list in Settings.
+    static var current: BankExpiryReminderService?
+
+    let settings: BankExpiryReminderSettings
+    private let bank: BankService
+    private let scheduler: NotificationScheduling
+    private let calendar: Calendar
+    private let now: () -> Date
+
+    init(bank: BankService, defaults: UserDefaults, scheduler: NotificationScheduling, calendar: Calendar = .current,
+         now: @escaping () -> Date = Date.init) {
+        settings = BankExpiryReminderSettings(defaults: defaults)
+        self.bank = bank
+        self.scheduler = scheduler
+        self.calendar = calendar
+        self.now = now
+    }
+
+    /// Creates the running app's instance. It looks at the connected banks again after every bank
+    /// sync (keeping whatever else listens to it), and whenever the bank list changes.
+    static func start(in environment: AppEnvironment) {
+        let service = BankExpiryReminderService(bank: environment.bankService, defaults: environment.defaults,
+                                                scheduler: environment.notificationScheduler)
+        current = service
+        let synced = environment.transactionSync.onSynced
+        environment.transactionSync.onSynced = { [service] in
+            synced?()
+            Task { await service.update() }
+        }
+    }
+
+    nonisolated static func notificationID(connectionID: String) -> String { notificationPrefix + connectionID }
+
+    /// Whether warnings will arrive: switched on, and the system's permission prompt answered.
+    /// (On by default, but nothing is scheduled until notifications have been allowed.)
+    func isOn() async -> Bool {
+        guard settings.isEnabled else { return false }
+        return !(await scheduler.permissionIsUndecided())
+    }
+
+    /// Turns the warning on (asking for permission first) or off. Returns whether it's on.
+    @discardableResult
+    func setEnabled(_ enabled: Bool) async -> Bool {
+        guard enabled else {
+            settings.isEnabled = false
+            cancelAll()
+            return false
+        }
+        guard await scheduler.requestAuthorization() else {
+            settings.isEnabled = false
+            cancelAll()
+            return false
+        }
+        settings.isEnabled = true
+        await update()
+        return settings.isEnabled
+    }
+
+    /// Schedules a warning for each connected bank whose access is still to run out, and removes
+    /// the warnings of banks that have gone or been reconnected. Never brings up the system's
+    /// permission prompt: that only happens when the switch is turned on by hand.
+    func update() async {
+        let wanted = wantedPlans()
+        var scheduled = settings.scheduled
+        let unwanted = scheduled.filter { wanted[$0.key] == nil }
+        for (id, fireDate) in unwanted {
+            // One whose time has passed has been shown: forget it, there is nothing left to remove.
+            if fireDate > now() { scheduler.cancel(id: id) }
+            scheduled[id] = nil
+        }
+        if !unwanted.isEmpty { settings.scheduled = scheduled }
+        guard wanted.contains(where: { scheduled[$0.key] != $0.value.fireDate }) else { return }
+        guard !(await scheduler.permissionIsUndecided()), await scheduler.requestAuthorization() else { return }
+        for (id, plan) in wanted where settings.scheduled[id] != plan.fireDate {
+            await scheduler.schedule(id: id, title: plan.title, body: plan.body, at: plan.fireDate)
+            settings.scheduled[id] = plan.fireDate
+        }
+        // Switched off, or a bank disconnected, while the scheduler was busy.
+        let stillWanted = wantedPlans()
+        for id in settings.scheduled.keys where stillWanted[id] == nil {
+            scheduler.cancel(id: id)
+            settings.scheduled[id] = nil
+        }
+    }
+
+    /// Removes every warning (switched off).
+    func cancelAll() {
+        let scheduled = settings.scheduled
+        guard !scheduled.isEmpty else { return }
+        for id in scheduled.keys { scheduler.cancel(id: id) }
+        settings.scheduled = [:]
+    }
+
+    private func wantedPlans() -> [String: BankExpiryReminderPlan] {
+        guard settings.isEnabled else { return [:] }
+        var wanted: [String: BankExpiryReminderPlan] = [:]
+        for connection in bank.connections() {
+            if let plan = BankExpiryReminderPlan.make(for: connection, now: now(), calendar: calendar) {
+                wanted[Self.notificationID(connectionID: connection.id)] = plan
+            }
+        }
+        return wanted
+    }
+}
+
+/// The warning's own switch, and what is scheduled now. On unless the user turns it off. Kept in
+/// the app's defaults under its own keys, on this device only.
+@MainActor
+final class BankExpiryReminderSettings {
+    nonisolated static let enabledKey = "bankExpiryReminder.enabled"
+    nonisolated static let scheduledKey = "bankExpiryReminder.scheduled"
+
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+    }
+
+    var isEnabled: Bool {
+        get { defaults.object(forKey: Self.enabledKey) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Self.enabledKey) }
+    }
+
+    /// Notification ID to when it is shown, so a warning can be removed after a relaunch.
+    var scheduled: [String: Date] {
+        get {
+            let stored = defaults.dictionary(forKey: Self.scheduledKey) as? [String: Double] ?? [:]
+            return stored.mapValues { Date(timeIntervalSince1970: $0) }
+        }
+        set { defaults.set(newValue.mapValues(\.timeIntervalSince1970), forKey: Self.scheduledKey) }
+    }
+}
+
+struct BankExpiryReminderPlan: Equatable {
+    let fireDate: Date
+    let title: String
+    let body: String
+
+    /// 10:00 a week before access to `connection` runs out, if that's still to come and the bank
+    /// isn't already waiting to be reconnected.
+    static func make(for connection: BankConnection, now: Date, calendar: Calendar = .current) -> BankExpiryReminderPlan? {
+        guard !connection.needsReconnect else { return nil }
+        let expires = connection.accessExpiresAt(calendar: calendar)
+        guard let weekBefore = calendar.date(byAdding: .day, value: -BankExpiryReminderService.daysBefore, to: calendar.startOfDay(for: expires)),
+              let fire = calendar.date(bySettingHour: BankExpiryReminderService.hour, minute: 0, second: 0, of: weekBefore),
+              fire > now else { return nil }
+        let day = expires.formatted(Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).weekday(.wide).day().month(.wide))
+        return BankExpiryReminderPlan(
+            fireDate: fire,
+            title: String(localized: "\(connection.providerName) access ends in a week"),
+            body: String(localized: "DayLedger's access to \(connection.providerName) runs out on \(day). Reconnect it in Settings to keep your payments coming in.")
+        )
+    }
+}
+
+/// The countdown under each bank in Settings.
+enum BankAccessCountdown {
+    /// From this many days left, the countdown is highlighted and "Reconnect" is offered.
+    static let soonDays = BankExpiryReminderService.daysBefore
+
+    /// Days left for `connection`, or nil when there is nothing to count down: it already needs
+    /// reconnecting, or the 90 days have passed (the bank says when access has really gone).
+    static func daysLeft(for connection: BankConnection, now: Date, calendar: Calendar = .current) -> Int? {
+        guard !connection.needsReconnect else { return nil }
+        let days = connection.daysUntilAccessExpires(now: now, calendar: calendar)
+        return days >= 0 ? days : nil
+    }
+
+    static func isSoon(daysLeft: Int) -> Bool { daysLeft <= soonDays }
+
+    static func text(daysLeft: Int) -> String {
+        switch daysLeft {
+        case ...0: return String(localized: "Access expires today")
+        case 1: return String(localized: "Access expires tomorrow")
+        default: return String(localized: "Access expires in \(daysLeft) days")
+        }
+    }
+}

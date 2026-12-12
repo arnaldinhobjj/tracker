@@ -56,6 +56,7 @@ struct NotificationPolicy: Equatable, Sendable {
     static func kind(ofNotificationID id: String) -> Kind {
         if id == NotificationRoute.dailySummaryID || id == NotificationRoute.weeklySummaryID { return .summary }
         if id.hasPrefix(NotificationRoute.renewalPrefix) { return .reminder }
+        if id.hasPrefix(BankExpiryReminderService.notificationPrefix) { return .reminder }
         return .alert
     }
 
