@@ -45,13 +45,13 @@ enum CloudMerge {
     }
 }
 
-/// Keeps this device's transactions, visits and settings in step with the user's account
+/// Keeps this device's transactions, visits, savings goals and settings in step with the user's account
 /// (docs/backend-contract.md, "Sync"): pull changes since a per-table cursor, then push local
 /// changes. Reading needs a signed-in account; pushing needs an active subscription.
 ///
-/// Transactions and visits are end-to-end encrypted with the account's sync key (iCloud Keychain;
-/// see `SyncKeyManager`): the server only ever stores ciphertext. Visits are only uploaded when the
-/// user turns on visit sync. Settings are plain preferences and stay readable.
+/// Transactions, visits and savings goals are end-to-end encrypted with the account's sync key
+/// (iCloud Keychain; see `SyncKeyManager`): the server only ever stores ciphertext. Visits are only
+/// uploaded when the user turns on visit sync. Settings are plain preferences and stay readable.
 @MainActor
 @Observable
 final class CloudSyncService {
@@ -88,6 +88,9 @@ final class CloudSyncService {
     @ObservationIgnored private let keys: SyncKeyManager
     @ObservationIgnored private let transactions: TransactionRepository
     @ObservationIgnored private let visits: VisitRepository
+    /// The user's savings goals. Features that show or edit goals use this repository, so their
+    /// changes and deletions reach the account.
+    @ObservationIgnored let goals: GoalRepository
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var inFlight: Task<Void, Never>?
@@ -106,23 +109,30 @@ final class CloudSyncService {
 
     static let transactionsTable = TransactionSyncRow.table
     static let visitsTable = VisitSyncRow.table
+    static let goalsTable = GoalSyncRow.table
     static let settingsTable = "user_settings"
     /// Where earlier versions kept pending deletions (now in SwiftData): Sprint 1 …
     private static let legacyTombstonesV2Key = "cloud.pendingDeletes.v2"
     /// … and, before encryption, as plaintext sync rows.
     private static let legacyTombstonesKey = "cloud.pendingDeletes.transactions"
     private static let lastUserKey = "cloud.lastUserID"
+    /// Goals deleted here whose deletion hasn't reached the account yet: goal id to deletion time.
+    private static let goalDeletionsKey = "cloud.pendingDeletes.goals"
 
     init(rest: SupabaseRESTClient?, keys: SyncKeyManager, transactions: TransactionRepository, visits: VisitRepository,
-         settings: AppSettings, defaults: UserDefaults) {
+         goals: GoalRepository, settings: AppSettings, defaults: UserDefaults) {
         self.rest = rest
         self.keys = keys
         self.transactions = transactions
         self.visits = visits
+        self.goals = goals
         self.settings = settings
         self.defaults = defaults
         transactions.onDeleted = { [weak self] removed in
             self?.recordDeleted(removed)
+        }
+        goals.onDeleted = { [weak self] ids in
+            self?.recordDeletedGoals(ids)
         }
     }
 
@@ -203,6 +213,13 @@ final class CloudSyncService {
                     setLegacyVisits(false, userID: userID)
                 }
             }
+            // Goals last: a backend that doesn't have the goals table yet (the migration isn't
+            // deployed) then fails only here, after transactions and visits are in step.
+            changed = try await pullGoals(userID: userID, rest: rest, key: key, now: now) || changed
+            try await pushGoalDeletions(userID: userID, rest: rest, key: key, softDelete: canWrite)
+            if canWrite {
+                try await pushGoals(userID: userID, rest: rest, key: key)
+            }
             lastSync = now
             error = nil
         } catch is CancellationError {
@@ -224,6 +241,7 @@ final class CloudSyncService {
         if defaults.string(forKey: Self.lastUserKey) != nil {
             transactions.resetCloudSyncState()
             visits.resetCloudSyncState()
+            goals.resetCloudSyncState()
             defaults.removeObject(forKey: settingsPushedKey(userID))
         }
         defaults.set(id, forKey: Self.lastUserKey)
@@ -244,6 +262,7 @@ final class CloudSyncService {
             // The cloud copy was replaced: everything here must be uploaded again.
             transactions.resetCloudSyncState()
             visits.resetCloudSyncState()
+            goals.resetCloudSyncState()
         }
         // Recorded now, not after the sync succeeds: an interrupted re-read then resumes from its
         // saved cursor instead of starting from the beginning again.
@@ -251,7 +270,7 @@ final class CloudSyncService {
     }
 
     /// "Start over": for when the key can't be recovered (iCloud Keychain lost or off). Deletes
-    /// the account's encrypted transactions and visits and its key registration, then uploads
+    /// the account's encrypted transactions, visits and goals and its key registration, then uploads
     /// this device's data with a new key. Data only on other devices stays there and is uploaded
     /// again from those devices once they have the new key.
     func startEncryptionOver() async throws {
@@ -259,12 +278,16 @@ final class CloudSyncService {
         cancelInFlight()
         try await rest.deleteAll(from: Self.transactionsTable, userID: userID)
         try await rest.deleteAll(from: Self.visitsTable, userID: userID)
+        try await rest.deleteAll(from: Self.goalsTable, userID: userID)
         try await rest.deleteSyncKey(userID: userID)
         transactions.resetCloudSyncState()
         visits.resetCloudSyncState()
+        goals.resetCloudSyncState()
         clearCursors(userID)
         defaults.removeObject(forKey: keyIDKey(userID))
         clearTombstones(Set(pendingTombstones().map(\.transaction.id)))
+        // Nothing of the account's goals is left to delete.
+        defaults.removeObject(forKey: Self.goalDeletionsKey)
         setLegacyVisits(false, userID: userID)
         encryptionStatus = .unknown
         // Deleting the key registration deleted its recovery copy too.
@@ -505,6 +528,80 @@ final class CloudSyncService {
         setLegacyVisits(false, userID: userID)
     }
 
+    // MARK: Savings goals
+
+    private func pullGoals(userID: UUID, rest: SupabaseRESTClient, key: SyncKey, now: Date) async throws -> Bool {
+        var changed = false
+        var position = cursor(Self.goalsTable, userID)
+        var more = true
+        while more {
+            let rows = try await rest.fetchPage(GoalSyncRow.self, from: Self.goalsTable, after: position)
+            try ensureCurrent(userID)
+            let step = SupabaseRESTClient.advance(position, after: rows)
+            position = step.cursor
+            more = step.hasMore
+            let readable = Self.readable(rows, open: { try $0.opening(with: key) }, isDeletion: { $0.deletedAt != nil })
+            changed = try goals.applyRemote(readable, pendingDeletionIDs: Set(pendingGoalDeletions().keys), now: now) || changed
+            saveCursor(position, table: Self.goalsTable, userID: userID)
+        }
+        return changed
+    }
+
+    private func pushGoals(userID: UUID, rest: SupabaseRESTClient, key: SyncKey) async throws {
+        let startedAt = Date()
+        let dirty = goals.cloudDirty()
+        guard !dirty.isEmpty else { return }
+        let rows = try dirty.map { try GoalSyncRow(stored: $0, userID: userID).sealing(with: key) }
+        try await rest.upsert(rows, into: Self.goalsTable, onConflict: "user_id,id")
+        try ensureCurrent(userID)
+        goals.markCloudSynced(ids: Set(rows.map(\.id)), at: startedAt)
+    }
+
+    /// Goals deleted on this device whose deletion hasn't reached the account yet, with the time
+    /// each was deleted. Kept in UserDefaults: a goal's tombstone needs only its id.
+    func pendingGoalDeletions() -> [String: Date] {
+        defaults.dictionary(forKey: Self.goalDeletionsKey)?.compactMapValues { $0 as? Date } ?? [:]
+    }
+
+    private func recordDeletedGoals(_ ids: [String], at date: Date = Date()) {
+        guard !ids.isEmpty else { return }
+        var pending = pendingGoalDeletions()
+        for id in ids {
+            pending[id] = date
+        }
+        defaults.set(pending, forKey: Self.goalDeletionsKey)
+    }
+
+    /// Like `pushDeletions`: soft with a subscription (the other devices learn about the deletion),
+    /// hard without one. The tombstone's sealed content is an empty goal, so nothing of the deleted
+    /// goal stays in the account.
+    private func pushGoalDeletions(userID: UUID, rest: SupabaseRESTClient, key: SyncKey, softDelete: Bool) async throws {
+        let pending = pendingGoalDeletions()
+        guard !pending.isEmpty else { return }
+        // Skip any id that is back locally.
+        let stillPresent = goals.existingIDs(in: Array(pending.keys))
+        let deletes = pending.filter { !stillPresent.contains($0.key) }.sorted { $0.key < $1.key }
+        if !deletes.isEmpty {
+            if softDelete {
+                let empty = GoalSyncContent(name: "", targetMinor: 0, savedMinor: 0, targetDate: nil)
+                let rows = try deletes.map {
+                    try GoalSyncRow(userID: userID, id: $0.key, content: empty, deletedAt: $0.value).sealing(with: key)
+                }
+                try await rest.upsert(rows, into: Self.goalsTable, onConflict: "user_id,id")
+            } else {
+                try await rest.delete(from: Self.goalsTable, userID: userID, ids: deletes.map { $0.key })
+            }
+            try ensureCurrent(userID)
+        }
+        // Goals deleted meanwhile stay queued for the next sync.
+        let remaining = pendingGoalDeletions().filter { pending[$0.key] != $0.value }
+        if remaining.isEmpty {
+            defaults.removeObject(forKey: Self.goalDeletionsKey)
+        } else {
+            defaults.set(remaining, forKey: Self.goalDeletionsKey)
+        }
+    }
+
     // MARK: Settings
 
     private func settingsPushedKey(_ userID: UUID) -> String { "cloud.settingsPushedAt.\(userID.uuidString)" }
@@ -553,6 +650,7 @@ final class CloudSyncService {
     private func clearCursors(_ userID: UUID) {
         defaults.removeObject(forKey: cursorKey(Self.transactionsTable, userID))
         defaults.removeObject(forKey: cursorKey(Self.visitsTable, userID))
+        defaults.removeObject(forKey: cursorKey(Self.goalsTable, userID))
     }
 }
 

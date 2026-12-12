@@ -86,6 +86,7 @@
 		7E348EEE2F72DF5F38915276 /* SharedModels in Frameworks */ = {isa = PBXBuildFile; productRef = B2B2323B314102EEC41B9AA0 /* SharedModels */; };
 		80B0A9DC05B4182668B959BB /* CalendarSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FF38CD569C1321C0FA719E0 /* CalendarSettingsSection.swift */; };
 		84E0B705BD0B49884BD30E89 /* LocationSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D8EF86825E39A1DB2B1DD1B /* LocationSettingsSection.swift */; };
+		87941ACCE621A20CD428FEFC /* GoalRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B24F0A21D13BC3B8A83CF1 /* GoalRepository.swift */; };
 		88230135299B4322A476E9C3 /* CategoryRulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6B97C0EC62F197F3F55ECDD /* CategoryRulesView.swift */; };
 		89F4922AEE045451B29B8143 /* CalendarKit in Frameworks */ = {isa = PBXBuildFile; productRef = EB89FBBCA47BE68B0930B2F9 /* CalendarKit */; };
 		8A8074CA2F56CF75295C3D3C /* WeeklySummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE1BEDC569F2E4EFBAAABAE3 /* WeeklySummaryService.swift */; };
@@ -300,6 +301,7 @@
 		AE133F3C76FD973A58B36D36 /* BudgetsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetsCard.swift; sourceTree = "<group>"; };
 		AF0CDF81ABCF854C2341BC1B /* RetentionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetentionService.swift; sourceTree = "<group>"; };
 		B11AF8A2F77E956738324858 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
+		B2B24F0A21D13BC3B8A83CF1 /* GoalRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalRepository.swift; sourceTree = "<group>"; };
 		B3C5E3A936929C76FA753FE6 /* UserFacingError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserFacingError.swift; sourceTree = "<group>"; };
 		B4CAB8F911900D564ACC025E /* AssistantViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantViewModel.swift; sourceTree = "<group>"; };
 		B4CD9B999B0E1BF98AB87BC6 /* RecentSearchStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentSearchStore.swift; sourceTree = "<group>"; };
@@ -671,6 +673,7 @@
 		AC6F34C419C843CB3DC78FC3 /* Persistence */ = {
 			isa = PBXGroup;
 			children = (
+				B2B24F0A21D13BC3B8A83CF1 /* GoalRepository.swift */,
 				36D34223FEF15C3E8632C1F4 /* PersistenceController.swift */,
 				A0ACF15397409BE1B934C887 /* SchemaVersions.swift */,
 				620754488A46D2D36D8ADDCC /* StoredGoal.swift */,
@@ -952,6 +955,7 @@
 				6825174E7E8D9CE3745FA585 /* EmailAuthForm.swift in Sources */,
 				3C3F130993C0078CECC596DD /* EmailAuthView.swift in Sources */,
 				B25756B39C05B190F451D76A /* ExportSettingsSection.swift in Sources */,
+				87941ACCE621A20CD428FEFC /* GoalRepository.swift in Sources */,
 				538AB4E2D52C8BAA50A01257 /* HabitsCard.swift in Sources */,
 				21CF9BB4BE7050B5F32E9AE2 /* HabitsDetailView.swift in Sources */,
 				5511C7230C5F9931B9293AE6 /* HistoryFilterBar.swift in Sources */,

@@ -54,6 +54,7 @@ final class CloudSyncServiceTests: XCTestCase {
         let service: CloudSyncService
         let transactions: TransactionRepository
         let visits: VisitRepository
+        let goals: GoalRepository
         let settings: AppSettings
         let defaults: UserDefaults
         let keyStore: InMemorySecureStore
@@ -64,6 +65,7 @@ final class CloudSyncServiceTests: XCTestCase {
         let container = PersistenceController.makeContainer(appGroupID: "", inMemory: true)
         let transactions = TransactionRepository(container: container)
         let visits = VisitRepository(container: container)
+        let goals = GoalRepository(container: container)
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
         let settings = AppSettings(defaults: defaults)
         let http = StubHTTPClient()
@@ -74,20 +76,22 @@ final class CloudSyncServiceTests: XCTestCase {
         let auth = MockAuthService(session: MockAuthService.makeSession(userID: userID))
         let rest = SupabaseRESTClient(configuration: SupabaseConfiguration(urlString: "https://abc.supabase.co", anonKey: "anon"), tokens: auth, http: http)
         let service = CloudSyncService(rest: rest, keys: SyncKeyManager(store: keyStore), transactions: transactions, visits: visits,
-                                       settings: settings, defaults: defaults)
+                                       goals: goals, settings: settings, defaults: defaults)
         let userID = self.userID
         service.currentUserID = { userID }
         service.canWrite = { canWrite }
-        return Harness(service: service, transactions: transactions, visits: visits, settings: settings, defaults: defaults,
+        return Harness(service: service, transactions: transactions, visits: visits, goals: goals, settings: settings, defaults: defaults,
                        keyStore: keyStore, http: http)
     }
 
-    /// Replies for one sync run: the key registry, then the three tables.
-    private func stubRun(_ h: Harness, transactions: String = "[]", visits: String = "[]", settings: String = "[]") {
+    /// Replies for one sync run: the key registry, then the four tables.
+    private func stubRun(_ h: Harness, transactions: String = "[]", visits: String = "[]", settings: String = "[]",
+                         goals: String = "[]") {
         h.http.on("/rest/v1/sync_keys", body: #"[{"user_id":"\#(userID.uuidString.lowercased())","key_id":"\#(key.id)"}]"#)
         h.http.on("/rest/v1/transactions", body: transactions)
         h.http.on("/rest/v1/visits", body: visits)
         h.http.on("/rest/v1/user_settings", body: settings)
+        h.http.on("/rest/v1/savings_goals", body: goals)
     }
 
     private func transaction(_ id: String, pending: Bool = false, at date: Date = Date()) -> BankTransaction {
@@ -426,6 +430,7 @@ final class CloudSyncServiceTests: XCTestCase {
         h.transactions.markCloudSynced(ids: ["a:1"], at: Date().addingTimeInterval(1))
         h.http.on("/rest/v1/transactions", status: 204, body: "")
         h.http.on("/rest/v1/visits", status: 204, body: "")
+        h.http.on("/rest/v1/savings_goals", status: 204, body: "")
         h.http.on("/rest/v1/sync_keys", status: 204, body: "")
         // The sync that follows: no key is registered any more, so this device creates and
         // registers one. (Its read-back isn't stubbed, so that run stops there, as if offline.)
@@ -437,10 +442,246 @@ final class CloudSyncServiceTests: XCTestCase {
         try await h.service.startEncryptionOver()
 
         let deletes = h.http.requests.filter { $0.httpMethod == "DELETE" }.compactMap(\.url?.path)
-        XCTAssertEqual(deletes, ["/rest/v1/transactions", "/rest/v1/visits", "/rest/v1/sync_keys"])
+        XCTAssertEqual(deletes, ["/rest/v1/transactions", "/rest/v1/visits", "/rest/v1/savings_goals", "/rest/v1/sync_keys"])
         XCTAssertTrue(h.http.requests.contains { $0.httpMethod == "POST" && $0.url?.path == "/rest/v1/sync_keys" }, "A new key is registered")
         XCTAssertEqual(h.transactions.cloudDirty().count, 1, "Everything here will be uploaded again with the new key")
         XCTAssertEqual(h.service.recoveryStatus, .notSetUp, "The recovery copy went with the old key")
+    }
+
+    // MARK: Savings goals
+
+    private let holiday = SavingsGoal(id: "g1", name: "Holiday", targetMinor: 120_000, savedMinor: 30_000,
+                                      targetDate: Date(timeIntervalSince1970: 1_800_000_000))
+
+    /// A goal row as the server returns it after another device uploaded it.
+    private func goalRowJSON(_ goal: SavingsGoal, updatedAt: String, deletedAt: Date? = nil, sealedWith sealKey: SyncKey? = nil) throws -> String {
+        let row = try GoalSyncRow(stored: goal, userID: userID, deletedAt: deletedAt).sealing(with: sealKey ?? key)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(row)) as? [String: Any])
+        json["updated_at"] = updatedAt
+        return String(data: try JSONSerialization.data(withJSONObject: json), encoding: .utf8)!
+    }
+
+    private func decryptGoal(_ row: [String: Any]) throws -> GoalSyncContent? {
+        var json = row
+        json["updated_at"] = "2026-01-01T00:00:00Z"
+        let decoded = try JSONDecoder().decode(GoalSyncRow.self, from: JSONSerialization.data(withJSONObject: json))
+        return try decoded.opening(with: key).content
+    }
+
+    func testGoalsArePulledDecryptedAndLocalGoalsPushedEncrypted() async throws {
+        let h = makeHarness(canWrite: true)
+        let local = SavingsGoal(id: "g-local", name: "Rainy day", targetMinor: 50_000)
+        try h.goals.save(local)
+        let remoteGoal = try goalRowJSON(holiday, updatedAt: far(-60))
+        stubRun(h, goals: "[\(remoteGoal)]")
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+        h.http.on("/rest/v1/savings_goals", status: 201, body: "")
+        var refreshed = false
+        h.service.onDataChanged = { refreshed = true }
+
+        await h.service.sync()
+
+        XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+        XCTAssertNotNil(h.service.lastSync)
+        XCTAssertEqual(h.goals.goals(), [holiday, local], "The other device's goal arrived")
+        XCTAssertTrue(refreshed, "Screens are told the goals changed")
+        let rows = try pushedRows(h, table: "savings_goals")
+        XCTAssertEqual(rows.map { $0["id"] as? String }, ["g-local"], "Only the goal the account lacks is uploaded")
+        XCTAssertEqual(Set(rows[0].keys), ["user_id", "id", "key_id", "payload", "deleted_at"], "No plaintext columns")
+        XCTAssertEqual(rows[0]["key_id"] as? String, key.id)
+        XCTAssertTrue(rows[0]["deleted_at"] is NSNull)
+        XCTAssertFalse(String(describing: rows[0]["payload"]).contains("Rainy"))
+        XCTAssertEqual(try decryptGoal(rows[0])?.name, "Rainy day")
+        XCTAssertTrue(h.goals.cloudDirty().isEmpty, "Both goals now match the account")
+
+        // The next sync has nothing to send.
+        stubRun(h)
+        await h.service.sync()
+        XCTAssertEqual(try pushedRows(h, table: "savings_goals").count, 1)
+    }
+
+    func testAnEditedGoalIsUploadedAgain() async throws {
+        let h = makeHarness(canWrite: true)
+        try h.goals.save(holiday)
+        h.goals.markCloudSynced(ids: ["g1"], at: Date().addingTimeInterval(1))
+        XCTAssertTrue(h.goals.cloudDirty().isEmpty)
+        var changed = holiday
+        changed.savedMinor = 45_000
+        try h.goals.save(changed, now: Date().addingTimeInterval(5))
+        stubRun(h)
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+        h.http.on("/rest/v1/savings_goals", status: 201, body: "")
+
+        await h.service.sync()
+
+        XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+        XCTAssertEqual(try decryptGoal(XCTUnwrap(pushedRows(h, table: "savings_goals").first))?.savedMinor, 45_000)
+    }
+
+    func testGoalsAreReadButNotUploadedWithoutASubscription() async throws {
+        let h = makeHarness(canWrite: false)
+        try h.goals.save(SavingsGoal(id: "g-local", name: "Rainy day", targetMinor: 50_000))
+        let remoteGoal = try goalRowJSON(holiday, updatedAt: far(-60))
+        stubRun(h, goals: "[\(remoteGoal)]")
+
+        await h.service.sync()
+
+        XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+        XCTAssertEqual(h.goals.goals().map(\.id), ["g1", "g-local"], "Reading needs only an account")
+        XCTAssertFalse(h.http.requests.contains { $0.httpMethod == "POST" }, "Lapsed users can't upsert")
+        XCTAssertEqual(h.goals.cloudDirty().map(\.id), ["g-local"], "Still waiting to be uploaded")
+    }
+
+    func testAGoalDeletedOnAnotherDeviceIsRemovedHere() async throws {
+        let h = makeHarness(canWrite: true)
+        try h.goals.save(holiday)
+        h.goals.markCloudSynced(ids: ["g1"], at: Date().addingTimeInterval(1))
+        let empty = SavingsGoal(id: "g1", name: "", targetMinor: 0)
+        // The second tombstone was sealed with a key this device doesn't have: it still applies.
+        try h.goals.save(SavingsGoal(id: "g2", name: "Car", targetMinor: 900_000))
+        h.goals.markCloudSynced(ids: ["g2"], at: Date().addingTimeInterval(1))
+        let otherKey = SyncKey(data: Data(repeating: 3, count: 32))!
+        let otherTombstone = try goalRowJSON(SavingsGoal(id: "g2", name: "", targetMinor: 0), updatedAt: far(31), deletedAt: Date(),
+                                             sealedWith: otherKey)
+        let tombstone = try goalRowJSON(empty, updatedAt: far(30), deletedAt: Date())
+        stubRun(h, goals: "[\(tombstone),\(otherTombstone)]")
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+
+        await h.service.sync()
+
+        XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+        XCTAssertTrue(h.goals.goals().isEmpty)
+        XCTAssertTrue(h.service.pendingGoalDeletions().isEmpty, "A deletion that came from the account isn't sent back")
+        XCTAssertFalse(h.http.requests.contains { $0.httpMethod == "POST" && $0.url?.path == "/rest/v1/savings_goals" })
+    }
+
+    func testANewerLocalGoalEditSurvivesAnOlderRemoteVersion() async throws {
+        let h = makeHarness(canWrite: true)
+        try h.goals.save(holiday)
+        var older = holiday
+        older.name = "Older"
+        let remoteGoal = try goalRowJSON(older, updatedAt: far(-3_600))
+        stubRun(h, goals: "[\(remoteGoal)]")
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+        h.http.on("/rest/v1/savings_goals", status: 201, body: "")
+
+        await h.service.sync()
+
+        XCTAssertEqual(h.goals.goal(id: "g1")?.name, "Holiday")
+        XCTAssertEqual(try decryptGoal(XCTUnwrap(pushedRows(h, table: "savings_goals").first))?.name, "Holiday", "And replaces the older copy")
+    }
+
+    func testGoalsSealedWithAnotherKeyAreSkipped() async throws {
+        let h = makeHarness(canWrite: true)
+        let otherKey = SyncKey(data: Data(repeating: 3, count: 32))!
+        let remoteGoal = try goalRowJSON(holiday, updatedAt: far(-60), sealedWith: otherKey)
+        stubRun(h, goals: "[\(remoteGoal)]")
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+
+        await h.service.sync()
+
+        XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+        XCTAssertTrue(h.goals.goals().isEmpty)
+    }
+
+    func testDeletingAGoalIsSoftWithSubscriptionAndHardWithout() async throws {
+        for canWrite in [true, false] {
+            let h = makeHarness(canWrite: canWrite)
+            try h.goals.save(holiday)
+            h.goals.markCloudSynced(ids: ["g1"], at: Date().addingTimeInterval(1))
+            try h.goals.delete(id: "g1")
+            XCTAssertEqual(Array(h.service.pendingGoalDeletions().keys), ["g1"])
+            // The account still has the goal: the pulled copy must not bring it back.
+            let remoteGoal = try goalRowJSON(holiday, updatedAt: far(-60))
+            stubRun(h, goals: "[\(remoteGoal)]")
+            h.http.on("/rest/v1/user_settings", status: 201, body: "")
+            h.http.on("/rest/v1/savings_goals", status: canWrite ? 201 : 204, body: "")
+
+            await h.service.sync()
+
+            XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+            XCTAssertTrue(h.goals.goals().isEmpty, "The deleted goal stays deleted")
+            XCTAssertTrue(h.service.pendingGoalDeletions().isEmpty, "The deletion reached the account")
+            if canWrite {
+                let rows = try pushedRows(h, table: "savings_goals")
+                XCTAssertEqual(rows.map { $0["id"] as? String }, ["g1"])
+                XCTAssertNotNil(rows[0]["deleted_at"] as? String, "Soft delete, so other devices learn about it")
+                XCTAssertEqual(try decryptGoal(rows[0]), GoalSyncContent(name: "", targetMinor: 0, savedMinor: 0, targetDate: nil),
+                               "The tombstone keeps nothing of the goal")
+            } else {
+                let delete = try XCTUnwrap(h.http.requests.first { $0.httpMethod == "DELETE" })
+                XCTAssertEqual(delete.url?.path, "/rest/v1/savings_goals")
+                let items = URLComponents(url: delete.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
+                XCTAssertEqual(items.first { $0.name == "user_id" }?.value, "eq.\(userID.uuidString.lowercased())")
+                XCTAssertEqual(items.first { $0.name == "id" }?.value, #"in.("g1")"#)
+                XCTAssertFalse(h.http.requests.contains { $0.httpMethod == "POST" }, "Lapsed users can't upsert")
+            }
+        }
+    }
+
+    func testAGoalDeletionWaitsWhileTheUploadFails() async throws {
+        let h = makeHarness(canWrite: true)
+        try h.goals.save(holiday)
+        try h.goals.delete(id: "g1")
+        // The tombstone upload isn't stubbed: the run stops there, as if offline.
+        stubRun(h)
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+
+        await h.service.sync()
+
+        XCTAssertEqual(Array(h.service.pendingGoalDeletions().keys), ["g1"], "Sent again at the next sync")
+    }
+
+    func testAMissingGoalsTableDoesNotStopTransactionsSyncing() async throws {
+        let h = makeHarness(canWrite: true)
+        try h.transactions.apply([transaction("a:local")], refreshedAccountIDs: [])
+        try h.goals.save(holiday)
+        // The backend without the goals migration: PostgREST answers 404 for the table.
+        h.http.on("/rest/v1/sync_keys", body: #"[{"user_id":"\#(userID.uuidString.lowercased())","key_id":"\#(key.id)"}]"#)
+        h.http.on("/rest/v1/transactions", body: "[]")
+        h.http.on("/rest/v1/visits", body: "[]")
+        h.http.on("/rest/v1/user_settings", body: "[]")
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+        h.http.on("/rest/v1/transactions", status: 201, body: "")
+        h.http.on("/rest/v1/savings_goals", status: 404, body: #"{"code":"PGRST205","message":"Could not find the table"}"#)
+
+        await h.service.sync()
+
+        XCTAssertEqual(try pushedRows(h, table: "transactions").count, 1, "Transactions were uploaded first")
+        XCTAssertTrue(h.transactions.cloudDirty().isEmpty)
+        XCTAssertEqual(h.goals.cloudDirty().map(\.id), ["g1"], "The goal waits for the table")
+    }
+
+    func testStartingOverUploadsGoalsAgainAndDropsQueuedDeletions() async throws {
+        let h = makeHarness(canWrite: true, keyOnDevice: false)
+        try h.goals.save(holiday)
+        h.goals.markCloudSynced(ids: ["g1"], at: Date().addingTimeInterval(1))
+        try h.goals.save(SavingsGoal(id: "g2", name: "Car", targetMinor: 900_000))
+        try h.goals.delete(id: "g2")
+        h.http.on("/rest/v1/transactions", status: 204, body: "")
+        h.http.on("/rest/v1/visits", status: 204, body: "")
+        h.http.on("/rest/v1/savings_goals", status: 204, body: "")
+        h.http.on("/rest/v1/sync_keys", status: 204, body: "")
+
+        try await h.service.startEncryptionOver()
+
+        XCTAssertEqual(h.goals.cloudDirty().map(\.id), ["g1"], "Uploaded again with the new key")
+        XCTAssertTrue(h.service.pendingGoalDeletions().isEmpty, "The account's goals were all deleted")
+    }
+
+    func testGoalRepositoryKeepsGoalsAndOnlyMarksRealChanges() throws {
+        let h = makeHarness(canWrite: true)
+        try h.goals.save(holiday, now: Date(timeIntervalSince1970: 1_000))
+        h.goals.markCloudSynced(ids: ["g1"], at: Date(timeIntervalSince1970: 2_000))
+
+        try h.goals.save(holiday, now: Date(timeIntervalSince1970: 3_000))
+        XCTAssertTrue(h.goals.cloudDirty().isEmpty, "Saving a goal unchanged is not a change")
+
+        try h.goals.deleteAll()
+        XCTAssertTrue(h.goals.goals().isEmpty)
+        XCTAssertTrue(h.service.pendingGoalDeletions().isEmpty, "Erasing this device's data deletes nothing from the account")
+        try h.goals.delete(id: "missing")
+        XCTAssertTrue(h.service.pendingGoalDeletions().isEmpty)
     }
 
     // MARK: Recovery key
