@@ -51,6 +51,9 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     /// Yesterday and a typical day, for Siri and the daily summary. Nil in snapshots from earlier
     /// versions.
     public var recentDays: RecentDays?
+    /// The under-budget streak, for the streak widget. Nil without budgets, and in snapshots
+    /// from earlier versions.
+    public var streak: Streak?
 
     /// A regular payment expected soon.
     public struct UpcomingPayment: Codable, Equatable, Sendable {
@@ -112,7 +115,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public init(day: Date, generatedAt: Date, totalSpentMinor: Int, currency: String = "GBP", transactionCount: Int,
                 latest: [Item], hasBankConnection: Bool, needsReconnect: Bool, budgets: Budgets? = nil,
                 upcoming: [UpcomingPayment]? = nil, monthTotal: MonthTotal? = nil,
-                recentDays: RecentDays? = nil) {
+                recentDays: RecentDays? = nil, streak: Streak? = nil) {
         self.day = day
         self.generatedAt = generatedAt
         self.totalSpentMinor = totalSpentMinor
@@ -125,13 +128,14 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         self.upcoming = upcoming
         self.monthTotal = monthTotal
         self.recentDays = recentDays
+        self.streak = streak
     }
 
     /// Builds a snapshot for the day containing `now`.
     public static func make(from transactions: [BankTransaction], now: Date, calendar: Calendar = .current,
                             hasBankConnection: Bool, needsReconnect: Bool, budgets: Budgets? = nil,
                             upcoming: [UpcomingPayment]? = nil, monthTotal: MonthTotal? = nil,
-                recentDays: RecentDays? = nil) -> WidgetSnapshot {
+                recentDays: RecentDays? = nil, streak: Streak? = nil) -> WidgetSnapshot {
         let today = SpendingCalculator.transactions(transactions, on: now, calendar: calendar)
         let items = today.prefix(maxItems).map { transaction in
             Item(
@@ -157,7 +161,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
             budgets: budgets,
             upcoming: upcoming,
             monthTotal: monthTotal,
-            recentDays: recentDays
+            recentDays: recentDays,
+            streak: streak
         )
     }
 
@@ -175,7 +180,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
 
     /// Whether the widget would look the same: everything but `generatedAt`, the budgets, the
     /// upcoming payments, the month's total and the recent days (which only Siri reads, so a change there is saved
-    /// without reloading the widget).
+    /// without reloading the widget). The streak stays in: the streak widget shows it.
     public func widgetLooksTheSame(as other: WidgetSnapshot) -> Bool {
         var a = self, b = other
         a.budgets = nil
