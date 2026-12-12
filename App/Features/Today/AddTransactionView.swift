@@ -2,7 +2,8 @@ import SharedModels
 import SwiftUI
 
 /// The sheet for adding a payment by hand (cash, or a card DayLedger isn't linked to), or for
-/// changing or deleting one added earlier: amount, merchant, category, date and a note.
+/// changing or deleting one added earlier: amount, merchant, category, date and (when adding) a
+/// note.
 struct AddTransactionView: View {
     let repository: TransactionRepository
     /// The payment being changed; nil adds a new one.
@@ -67,9 +68,13 @@ struct AddTransactionView: View {
                 }
 
                 Section {
-                    TextField("Note (optional)", text: $draft.note, axis: .vertical)
-                        .lineLimit(1...4)
-                        .accessibilityIdentifier("manualPaymentNote")
+                    // When editing, the note stays on the payment's page (which saves it itself), so
+                    // two places never write it at once.
+                    if editing == nil {
+                        TextField("Note (optional)", text: $draft.note, axis: .vertical)
+                            .lineLimit(1...4)
+                            .accessibilityIdentifier("manualPaymentNote")
+                    }
                 } footer: {
                     Text("Payments you add count in your spending and budgets, and sync to your other devices if you use cloud sync. Refreshing your bank never changes or removes them.")
                 }

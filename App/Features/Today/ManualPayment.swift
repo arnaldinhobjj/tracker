@@ -90,7 +90,8 @@ struct ManualPaymentDraft: Equatable {
             isPending: false,
             // Chosen by the user, so it is never sorted again automatically.
             userCategory: category,
-            note: trimmedNote.isEmpty ? nil : trimmedNote,
+            // An edit keeps the note: the payment's page edits it, and saves it as it closes.
+            note: existing.map(\.note) ?? (trimmedNote.isEmpty ? nil : trimmedNote),
             isExcludedFromSpending: existing?.isExcludedFromSpending ?? false
         )
     }

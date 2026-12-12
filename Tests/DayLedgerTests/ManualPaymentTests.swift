@@ -63,19 +63,21 @@ final class ManualPaymentTests: XCTestCase {
         XCTAssertTrue(SpendingCalculator.isSpend(payment), "It counts in spending")
     }
 
-    func testEditingKeepsTheIdAndExclusion() throws {
-        var original = try XCTUnwrap(draft().transaction(newID: { "manual:1" }))
+    func testEditingKeepsTheIdExclusionAndNote() throws {
+        var original = try XCTUnwrap(draft(note: "apples").transaction(newID: { "manual:1" }))
         original.isExcludedFromSpending = true
         var edit = ManualPaymentDraft(editing: original)
         XCTAssertEqual(edit.amountText, "4.50")
         XCTAssertEqual(edit.merchant, "Corner shop")
         edit.amountText = "6"
+        edit.note = "ignored"
 
         let saved = try XCTUnwrap(edit.transaction(replacing: original, newID: { "manual:other" }))
 
         XCTAssertEqual(saved.id, "manual:1")
         XCTAssertEqual(saved.amountMinor, 600)
         XCTAssertTrue(saved.isExcludedFromSpending)
+        XCTAssertEqual(saved.note, "apples", "The page edits the note, so the form never overwrites it")
     }
 
     func testIncomeAndTransfersAreNotOffered() {
