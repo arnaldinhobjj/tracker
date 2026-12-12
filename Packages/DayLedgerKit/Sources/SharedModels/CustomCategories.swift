@@ -95,11 +95,15 @@ public enum CustomCategories {
         store.lock.withLock { store.defaults != nil }
     }
 
-    /// Loads the list unless this process already did: for the widget and for Siri, which may run
-    /// before (or without) the app's own start-up.
+    /// For the widget and for Siri, which may run before (or without) the app's own start-up, and
+    /// in another process than the app's: loads the list from `defaults` the first time, and after
+    /// that reads it again from where it was loaded, so the app's latest changes are seen.
     public static func loadIfNeeded(from defaults: UserDefaults?) {
-        guard let defaults, !isLoaded else { return }
-        load(from: defaults)
+        if isLoaded {
+            reloaded()
+        } else if let defaults {
+            load(from: defaults)
+        }
     }
 
     /// Reads the list again from where `load(from:)` read it (after "Delete all data" emptied
