@@ -73,6 +73,16 @@ final class DayLedgerUITests: XCTestCase {
         let budget = app.descendants(matching: .any)["budgetRow"].firstMatch
         XCTAssertTrue(budget.waitForExistence(timeout: 5))
         XCTAssertTrue((budget.value as? String)?.contains("over") == true, "Budget was \(String(describing: budget.value))")
+
+        // With a budget set, Today shows the under-budget streak and its three badges.
+        app.tabBars.buttons["Today"].tap()
+        let streak = app.descendants(matching: .any)["streakCard"].firstMatch
+        XCTAssertTrue(streak.waitForExistence(timeout: 5), app.debugDescription)
+        scroll(app, until: streak)
+        for days in [7, 30, 100] {
+            XCTAssertTrue(app.descendants(matching: .any)["streakBadge.\(days)"].firstMatch.waitForExistence(timeout: 5),
+                          app.debugDescription)
+        }
     }
 
     @MainActor
