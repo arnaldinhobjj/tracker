@@ -10,7 +10,8 @@ import SwiftUI
 ///
 /// VoiceOver reads the ring as one element: the label, then the progress as a percentage (or the
 /// `valueDescription` if one is given). The ring grows with the reader's text size, and its fill
-/// animates unless Reduce Motion is on.
+/// animates unless Reduce Motion is on. With `.progressRingFillsOnAppear()` it also fills up from
+/// empty when it first appears (again, not with Reduce Motion).
 struct ProgressRing<CenterContent: View>: View {
     private let label: Text
     private let fraction: Double
@@ -19,6 +20,8 @@ struct ProgressRing<CenterContent: View>: View {
     private let centerContent: CenterContent
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.progressRingFillsOnAppear) private var fillsOnAppear
+    @State private var hasAppeared = false
     @ScaledMetric private var diameter: CGFloat
     @ScaledMetric private var lineWidth: CGFloat
 
@@ -77,11 +80,11 @@ struct ProgressRing<CenterContent: View>: View {
             Circle()
                 .stroke(Design.Palette.track, lineWidth: lineWidth)
             Circle()
-                .trim(from: 0, to: fraction)
+                .trim(from: 0, to: drawnFraction)
                 .stroke(tone.color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 // Start at 12 o'clock and fill clockwise.
                 .rotationEffect(.degrees(-90))
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: fraction)
+                .animation(Design.Motion.animation(Design.Motion.ring, reduceMotion: reduceMotion), value: drawnFraction)
             centerContent
                 .padding(lineWidth + Design.Spacing.xs)
         }
@@ -91,6 +94,34 @@ struct ProgressRing<CenterContent: View>: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(valueDescription ?? Text(verbatim: ProgressRingMath.percentText(fraction)))
+        .onAppear { hasAppeared = true }
+    }
+
+    /// The part drawn filled: empty until the ring has appeared, when it fills on appear.
+    /// VoiceOver always reads the real value.
+    private var drawnFraction: Double {
+        ProgressRingMath.drawnFraction(fraction, fillsOnAppear: fillsOnAppear, hasAppeared: hasAppeared, reduceMotion: reduceMotion)
+    }
+}
+
+private struct ProgressRingFillsOnAppearKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Whether progress rings fill up from empty when they first appear.
+    var progressRingFillsOnAppear: Bool {
+        get { self[ProgressRingFillsOnAppearKey.self] }
+        set { self[ProgressRingFillsOnAppearKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Progress rings inside fill up from empty when they first appear, instead of appearing
+    /// full. Use it for a ring that is the centre of a screen, not for rows of a list (which
+    /// appear again each time they scroll into view). Nothing moves with Reduce Motion on.
+    func progressRingFillsOnAppear(_ fills: Bool = true) -> some View {
+        environment(\.progressRingFillsOnAppear, fills)
     }
 }
 
@@ -130,6 +161,12 @@ enum ProgressRingMath {
     static func clamped(_ progress: Double) -> Double {
         guard !progress.isNaN else { return 0 }
         return min(max(progress, 0), 1)
+    }
+
+    /// The part of the ring to draw filled. A ring that fills on appear starts empty, unless
+    /// Reduce Motion is on: then it shows its value straight away.
+    static func drawnFraction(_ fraction: Double, fillsOnAppear: Bool, hasAppeared: Bool, reduceMotion: Bool) -> Double {
+        fillsOnAppear && !hasAppeared && !reduceMotion ? 0 : clamped(fraction)
     }
 
     /// A whole-number percentage in the reader's locale, such as "82%".
