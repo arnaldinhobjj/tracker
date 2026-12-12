@@ -238,6 +238,37 @@ final class DayLedgerUITests: XCTestCase {
                       app.debugDescription)
     }
 
+    /// Feature tips never appear under UI tests: Today, History and the review open without one,
+    /// so no tip covers a button a test taps.
+    @MainActor
+    func testFeatureTipsStayHiddenInUITests() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMockData"]
+        // The Siri tip waits for Today to be opened a few times: open it more than enough.
+        app.launch()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
+        for _ in 0..<3 {
+            app.tabBars.buttons["Insights"].tap()
+            app.tabBars.buttons["Today"].tap()
+        }
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["siriPhraseTip"].exists, app.debugDescription)
+
+        let allTransactions = app.buttons["allTransactions"]
+        scroll(app, until: allTransactions)
+        allTransactions.tap()
+        XCTAssertTrue(app.navigationBars["All transactions"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["amountFilter"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["historyFiltersTip"].exists, app.debugDescription)
+
+        let review = app.buttons["reviewQueue"]
+        XCTAssertTrue(review.waitForExistence(timeout: 5), app.debugDescription)
+        // A tip's popover would take this tap instead of the button.
+        review.tap()
+        XCTAssertTrue(app.buttons["reviewConfirm"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(app.descendants(matching: .any)["swipeToReviewTip"].exists, app.debugDescription)
+    }
+
     @MainActor
     func testAMerchantsSpendingOpensFromATransaction() {
         let app = XCUIApplication()
