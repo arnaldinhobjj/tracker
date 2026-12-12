@@ -7,8 +7,13 @@ import UIKit
 /// with a friend, and "Redeem a code" opens Apple's offer code sheet for a code someone gave you.
 ///
 /// The App Store makes, checks and redeems the codes; DayLedger never learns who used one. The
-/// share row is hidden until `AppConfiguration.inviteOffer` is set, and the whole section is
-/// hidden while sample data is on (sample data stays silent and shares nothing).
+/// whole section is hidden until `AppConfiguration.inviteOffer` is set, and while sample data is
+/// on (sample data stays silent and shares nothing).
+///
+/// Both rows wait for that setting on purpose: a redeemed code's transaction has no
+/// `appAccountToken`, and the backend's `verify-subscription` rejects those (`account_mismatch`),
+/// so a redeemed code would not unlock Pro yet. Set the offer code only once the backend can link
+/// such a subscription to the account that redeemed it.
 struct InviteSettingsSection: View {
     let environment: AppEnvironment
 
@@ -25,16 +30,14 @@ struct InviteSettingsSection: View {
     }
 
     var body: some View {
-        if !SampleDataMode.isActive() {
+        if !SampleDataMode.isActive(), let offer {
             Section {
-                if let offer {
-                    NavigationLink {
-                        InviteView(offer: offer)
-                    } label: {
-                        Label("Give a free month", systemImage: "gift")
-                    }
-                    .accessibilityIdentifier("giveFreeMonth")
+                NavigationLink {
+                    InviteView(offer: offer)
+                } label: {
+                    Label("Give a free month", systemImage: "gift")
                 }
+                .accessibilityIdentifier("giveFreeMonth")
                 Button {
                     redeeming = true
                 } label: {
