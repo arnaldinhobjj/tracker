@@ -89,10 +89,18 @@ final class GoalsUITests: XCTestCase {
         // The confirmation's button has the same title as the page's: pick the one that isn't the page's.
         let confirm = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Delete goal", "deleteGoal")).firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), screen(app))
-        confirm.tap()
+        // The confirmation slides up; a tap while it is still moving can land on nothing and
+        // leave it open. Wait until it can be tapped, and tap again if it is still there.
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: confirm)
+        _ = XCTWaiter().wait(for: [hittable], timeout: 5)
+        let addFirstGoal = app.buttons["addFirstGoal"]
+        for _ in 0..<2 where confirm.exists && confirm.isHittable {
+            confirm.tap()
+            if addFirstGoal.waitForExistence(timeout: 3) { break }
+        }
 
         // Back on the list, which is empty again.
-        XCTAssertTrue(app.buttons["addFirstGoal"].waitForExistence(timeout: 5), screen(app))
+        XCTAssertTrue(addFirstGoal.waitForExistence(timeout: 5), screen(app))
         XCTAssertFalse(app.descendants(matching: .any)["goalRow"].firstMatch.exists)
     }
 
