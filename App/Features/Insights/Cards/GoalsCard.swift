@@ -19,6 +19,7 @@ struct GoalsCard: View {
                 Button("See all", action: open)
                     .buttonStyle(.borderless)
                     .accessibilityLabel(Text("See all: \(title)"))
+                    .accessibilityHint(Text("Opens your goals, where you can add money to them."))
                     .accessibilityIdentifier("seeAll.goals")
             }
             if overview.isEmpty {
@@ -26,6 +27,7 @@ struct GoalsCard: View {
                     .foregroundStyle(Design.Palette.textSecondary)
                 Button("Set a goal", action: open)
                     .buttonStyle(.borderless)
+                    .accessibilityHint(Text("Opens your goals, where you can add one."))
                     .frame(minHeight: Design.Size.minimumTapTarget)
                     .accessibilityIdentifier("setGoal")
             } else {
@@ -40,6 +42,9 @@ struct GoalsCard: View {
                 }
             }
         }
+        // VoiceOver can move between cards as containers, each named after its heading.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: title))
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)

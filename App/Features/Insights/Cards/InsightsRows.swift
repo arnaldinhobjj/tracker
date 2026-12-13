@@ -13,9 +13,9 @@ struct CategorySpendRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            AdaptiveFigureStack {
                 Label(spend.category.displayName, systemImage: spend.category.symbolName)
-                Spacer()
+            } trailing: {
                 Text(MoneyFormatting.string(minorUnits: spend.amountMinor))
                     .monospacedDigit()
             }
@@ -56,9 +56,10 @@ struct BudgetRow: View {
             ProgressView(value: min(status.fraction, 1))
                 .tint(tint)
                 .accessibilityHidden(true)
-            HStack {
+            // One above the other at the accessibility text sizes, so neither is cut short.
+            AdaptiveFigureStack {
                 Text("\(MoneyFormatting.string(minorUnits: max(0, status.spentMinor))) of \(MoneyFormatting.string(minorUnits: status.limitMinor))")
-                Spacer()
+            } trailing: {
                 Text(remaining)
             }
             .font(.footnote)

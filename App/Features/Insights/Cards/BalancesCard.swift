@@ -50,6 +50,9 @@ struct BalancesCard: View {
                     : String(localized: "\(summary.otherCurrencyCount) accounts in other currencies aren't in the total."))
             }
         }
+        // VoiceOver can move between cards as containers, each named after its heading.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Balances"))
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
@@ -81,8 +84,23 @@ struct BalancesCard: View {
             }
         }
         .chartYScale(domain: .automatic(includesZero: false))
-        .frame(height: 120)
+        .chartHeight(120)
+        .accessibilityChartDescriptor(audioGraph(summary))
         .accessibilityIdentifier("balancesChart")
+    }
+
+    /// The balance over the last 90 days, read by VoiceOver's Audio Graph, with the change.
+    private func audioGraph(_ summary: BalancesSummary) -> ChartAudioGraph {
+        ChartAudioGraph(
+            title: String(localized: "Total balance over time"),
+            categoryTitle: String(localized: "Day"),
+            valueTitle: String(localized: "Total balance"),
+            points: summary.trend.map {
+                .init(label: $0.day.formatted(.dateTime.day().month(.wide)), amountMinor: $0.totalMinor)
+            },
+            currencyCode: summary.currency,
+            isContinuous: true,
+            note: changeLine(summary))
     }
 
     /// "Accounts minus cards, updated 10:42".

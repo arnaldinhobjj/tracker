@@ -32,6 +32,9 @@ struct InsightsCardContainer<Content: View>: View {
             }
             content
         }
+        // VoiceOver can move between cards as containers, each named after its heading.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: title))
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
@@ -45,7 +48,9 @@ struct CardFigureRow: View {
     var detail: String?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Design.Spacing.md) {
+        // At the accessibility text sizes the amount goes under the name, so neither is squeezed
+        // into a narrow column.
+        AdaptiveFigureStack {
             VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
                 Text(verbatim: title)
                     .foregroundStyle(Design.Palette.textPrimary)
@@ -55,13 +60,16 @@ struct CardFigureRow: View {
                         .foregroundStyle(Design.Palette.textSecondary)
                 }
             }
-            Spacer(minLength: Design.Spacing.sm)
+        } trailing: {
             Text(verbatim: value)
                 .monospacedDigit()
                 .foregroundStyle(Design.Palette.textPrimary)
-                .multilineTextAlignment(.trailing)
         }
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Read as one item: the name, then the amount, then the detail.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityValue(Text(verbatim: detail.map { "\(value), \($0)" } ?? value))
     }
 }
 
