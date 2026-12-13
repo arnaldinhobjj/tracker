@@ -10,25 +10,32 @@ final class AccessibilityUITests: XCTestCase {
     @MainActor
     func testTheMerchantChartIsDescribed() {
         let app = XCUIApplication()
-        app.launchArguments = ["-UITestMockData", "-UITestOpenItem", "merchant:PureGym"]
+        // The mock bank has one day of payments, so the merchant must be one of them: the chart
+        // shows only when something was spent there in the last 12 months.
+        app.launchArguments = ["-UITestMockData", "-UITestOpenItem", "merchant:Pret A Manger"]
         app.launch()
-        XCTAssertTrue(app.navigationBars["PureGym"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.navigationBars["Pret A Manger"].waitForExistence(timeout: 15), app.debugDescription)
 
-        // The chart comes after the page's figures, so it starts below an iPhone SE's screen. It is
-        // found by its identifier or by the description VoiceOver reads for it.
+        // The chart comes after the page's figures, so it starts below an iPhone SE's screen. The
+        // page is a sheet over Today: swipe its own list, not whatever is under the screen's middle.
+        // The chart is found by its identifier or by the description VoiceOver reads for it.
         let chart = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier == 'historyMonthsChart' OR label CONTAINS 'PureGym by month'")).firstMatch
+            NSPredicate(format: "identifier == 'historyMonthsChart' OR label CONTAINS 'Pret A Manger by month'")).firstMatch
+        let page = app.collectionViews.containing(.any, identifier: "merchantThisMonth").firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 5), Self.summary(app))
         for _ in 0..<16 where !(chart.exists && chart.isHittable) {
-            app.swipeUp(velocity: .slow)
+            page.swipeUp(velocity: .slow)
         }
         XCTAssertTrue(chart.waitForExistence(timeout: 5), Self.summary(app))
-        XCTAssertTrue(chart.label.contains("PureGym"), "Chart was \(chart.label)")
+        XCTAssertTrue(chart.label.contains("Pret A Manger"), "Chart was \(chart.label)")
     }
 
-    /// One line naming the elements on screen, since CI logs keep only an assertion's first line.
+    /// One line naming the elements that carry an identifier or a label, since CI logs keep only
+    /// an assertion's first line.
     @MainActor
     private static func summary(_ app: XCUIApplication) -> String {
-        app.descendants(matching: .any).allElementsBoundByIndex.prefix(60)
+        app.descendants(matching: .any).allElementsBoundByIndex
+            .filter { !$0.identifier.isEmpty || !$0.label.isEmpty }
             .map { "\($0.elementType.rawValue):\($0.identifier)/\($0.label.prefix(30))" }
             .joined(separator: " | ")
     }

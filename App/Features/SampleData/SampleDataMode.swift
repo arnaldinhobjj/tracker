@@ -81,6 +81,11 @@ enum SampleDataMode {
                 try? goals.save(goal, now: now())
             }
         }
+        // The rows above are fresh, so Today doesn't sync at launch, and balances are only fetched
+        // by a sync: fetch the sample bank's now, or the Balances and Until payday cards stay
+        // hidden until a pull to refresh.
+        let balances = AccountBalanceService.current
+        Task { await balances?.refresh(now: now()) }
         return environment
     }
 }

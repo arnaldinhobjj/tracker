@@ -18,7 +18,10 @@ struct PaydayForecastCard: View {
         let today = calendar.startOfDay(for: now)
         guard let start = calendar.date(byAdding: .day, value: -PaydayForecast.historyDays, to: today) else { return nil }
         let repository = environment.transactionRepository
-        return PaydayForecast.make(balances: balances, payments: model.recurring, nextPayday: payday,
+        // Yearly bills are found in a longer history than the regular list's, so add the ones
+        // renewing soon, as the bills calendar does; otherwise one due before payday is missed.
+        let payments = BillsCalendar.payments(model.recurring, adding: model.yearlyRenewalsSoon)
+        return PaydayForecast.make(balances: balances, payments: payments, nextPayday: payday,
                                    transactions: repository.transactions(from: start, to: today),
                                    firstDay: repository.earliestTransactionDate(), now: now, calendar: calendar)
     }

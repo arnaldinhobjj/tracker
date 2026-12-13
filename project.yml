@@ -18,7 +18,9 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: $(DL_DEVELOPMENT_TEAM)
     CODE_SIGN_STYLE: Automatic
-    TARGETED_DEVICE_FAMILY: "1"
+    # iPhone and iPad (the watch targets set their own). On iPad, regular width shows a sidebar
+    # (App/Features/Root/SidebarView.swift); compact width keeps the iPhone tab bar.
+    TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     # Localisation: Text/String(localized:) literals are extracted into the String Catalogs
     # (App/Resources/Localizable.xcstrings, Widget/Localizable.xcstrings) when building in Xcode.
@@ -77,6 +79,8 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # iPad multitasking (Split View, Slide Over) needs every orientation.
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes: [fetch, processing]
         NSCalendarsFullAccessUsageDescription: DayLedger writes your visits, and the suggestions you approve, to its own DayLedger calendar and keeps those events up to date. From your other calendars it reads only when you are busy, never event titles or details.

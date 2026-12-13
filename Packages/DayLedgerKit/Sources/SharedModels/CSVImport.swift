@@ -103,21 +103,28 @@ public enum CSVImport {
         public var description: Int
         public var amounts: Amounts
         public var dateFormat: DateFormat
+        /// A column holding each row's ISO currency code ("GBP", "EUR"), as in DayLedger's own
+        /// export. Without one, every row is taken to be in pounds.
+        public var currency: Int?
 
-        public init(hasHeader: Bool, date: Int, description: Int, amounts: Amounts, dateFormat: DateFormat) {
+        public init(hasHeader: Bool, date: Int, description: Int, amounts: Amounts, dateFormat: DateFormat,
+                    currency: Int? = nil) {
             self.hasHeader = hasHeader
             self.date = date
             self.description = description
             self.amounts = amounts
             self.dateFormat = dateFormat
+            self.currency = currency
         }
 
         /// Every column the mapping reads.
         var columns: [Int] {
+            let money: [Int]
             switch amounts {
-            case .signed(let column, _): return [date, description, column]
-            case .split(let out, let `in`): return [date, description] + [out, `in`].compactMap { $0 }
+            case .signed(let column, _): money = [column]
+            case .split(let out, let `in`): money = [out, `in`].compactMap { $0 }
             }
+            return [date, description] + money + [currency].compactMap { $0 }
         }
 
         /// True when the columns are inside the file and the amounts come from somewhere.
@@ -207,6 +214,7 @@ public enum CSVImport {
         let headerOut = firstIndex(in: names, matching: moneyOutNames)
         let headerIn = firstIndex(in: names, matching: moneyInNames)
         let looksLikeHeader = headerDate != nil && (headerAmount != nil || headerOut != nil || headerIn != nil)
+        let headerCurrency = looksLikeHeader ? firstIndex(in: names, matching: currencyNames) : nil
 
         let body = Array(rows.dropFirst(looksLikeHeader ? 1 : 0).prefix(50))
         guard !body.isEmpty else { return nil }
@@ -222,7 +230,7 @@ public enum CSVImport {
             } else {
                 amounts = .split(out: headerOut, in: headerIn)
             }
-            let used = Set([date, headerAmount, headerOut, headerIn].compactMap { $0 })
+            let used = Set([date, headerAmount, headerOut, headerIn, headerCurrency].compactMap { $0 })
             description = headerDescription.flatMap { used.contains($0) ? nil : $0 }
                 ?? textColumn(in: body, width: width, excluding: used) ?? date
         } else {
@@ -239,7 +247,7 @@ public enum CSVImport {
         }
         let dates = body.compactMap { $0.indices.contains(date) ? $0[date] : nil }
         return Mapping(hasHeader: looksLikeHeader, date: date, description: description, amounts: amounts,
-                       dateFormat: dateFormat(for: dates) ?? .dayMonthYear)
+                       dateFormat: dateFormat(for: dates) ?? .dayMonthYear, currency: headerCurrency)
     }
 
     /// The format that reads every date given, preferring day before month (UK statements) when
@@ -256,6 +264,7 @@ public enum CSVImport {
                                    "narrative", "memo", "reference", "counter party", "statement description", "transaction details"]
     static let amountNames = ["amount", "amount gbp", "value", "transaction amount", "amount (gbp)", "billing amount"]
     static let moneyOutNames = ["money out", "paid out", "debit", "debit amount", "withdrawals", "withdrawal", "out", "spent"]
+    static let currencyNames = ["currency", "currency code", "ccy"]
     static let moneyInNames = ["money in", "paid in", "credit", "credit amount", "deposits", "deposit", "in", "received"]
 
     static func normalisedName(_ text: String) -> String {
@@ -359,17 +368,20 @@ public enum CSVImport {
         public var description: String
         /// Signed, in pence: money out is negative.
         public var amountMinor: Int
+        /// ISO 4217 code: the row's Currency column, or "GBP" when the file has none.
+        public var currency: String
 
-        public init(line: Int, day: DateComponents, description: String, amountMinor: Int) {
+        public init(line: Int, day: DateComponents, description: String, amountMinor: Int, currency: String = "GBP") {
             self.line = line
             self.day = day
             self.description = description
             self.amountMinor = amountMinor
+            self.currency = currency
         }
     }
 
     /// The rows read with `mapping`, and the line numbers of those that couldn't be (no date, no
-    /// amount, or an amount of zero).
+    /// amount, an amount of zero, or a currency column that doesn't hold a three-letter code).
     public static func read(_ rows: [[String]], with mapping: Mapping) -> (rows: [Row], unreadable: [Int]) {
         var read: [Row] = []
         var unreadable: [Int] = []
@@ -402,10 +414,21 @@ public enum CSVImport {
                 unreadable.append(line)
                 continue
             }
+            var currency = "GBP"
+            if mapping.currency != nil {
+                let code = field(mapping.currency).trimmingCharacters(in: .whitespaces).uppercased()
+                if !code.isEmpty {
+                    guard code.count == 3, code.allSatisfy({ $0.isASCII && $0.isLetter }) else {
+                        unreadable.append(line)
+                        continue
+                    }
+                    currency = code
+                }
+            }
             var description = CSVExport.unescapedText(field(mapping.description))
             description = description.split(whereSeparator: \.isWhitespace).joined(separator: " ")
             read.append(Row(line: line, day: day, description: description.isEmpty ? "Imported payment" : description,
-                            amountMinor: amount))
+                            amountMinor: amount, currency: currency))
         }
         return (read, unreadable)
     }
@@ -424,7 +447,7 @@ public enum CSVImport {
     }
 
     /// Splits `rows` into new ones and ones already in `existing`. A row matches an existing
-    /// transaction with the same signed amount on the same day, or up to two days apart when
+    /// transaction with the same signed amount and currency on the same day, or up to two days apart when
     /// the names match too (banks date a card payment by when it was made or when it settled).
     /// Each existing transaction matches at most one row, so two identical coffees on a
     /// statement against one already stored add the second.
@@ -438,9 +461,13 @@ public enum CSVImport {
             let names: [String]
             var used = false
         }
-        var byAmount: [Int: [Candidate]] = [:]
+        struct Money: Hashable {
+            let amountMinor: Int
+            let currency: String
+        }
+        var byAmount: [Money: [Candidate]] = [:]
         for transaction in existing {
-            byAmount[transaction.signedAmountMinor, default: []].append(
+            byAmount[Money(amountMinor: transaction.signedAmountMinor, currency: transaction.currency.uppercased()), default: []].append(
                 Candidate(day: calendar.startOfDay(for: transaction.timestamp), names: [transaction.merchant, transaction.rawDescription])
             )
         }
@@ -456,7 +483,8 @@ public enum CSVImport {
                 plan.tooOld += 1
                 continue
             }
-            var candidates = byAmount[row.amountMinor] ?? []
+            let money = Money(amountMinor: row.amountMinor, currency: row.currency)
+            var candidates = byAmount[money] ?? []
             func daysApart(_ other: Date) -> Int {
                 abs(calendar.dateComponents([.day], from: other, to: day).day ?? .max)
             }
@@ -479,7 +507,7 @@ public enum CSVImport {
             let match = eligible.min { $0.score < $1.score }?.index
             if let match {
                 candidates[match].used = true
-                byAmount[row.amountMinor] = candidates
+                byAmount[money] = candidates
                 plan.duplicates += 1
             } else {
                 plan.new.append(row)
@@ -508,7 +536,10 @@ public enum CSVImport {
             guard let timestamp = calendar.date(from: components) else { return nil }
             let direction: TransactionDirection = row.amountMinor < 0 ? .debit : .credit
             let merchant = MerchantNameNormaliser.displayName(from: row.description)
-            let key = "\(row.day.year ?? 0)-\(row.day.month ?? 0)-\(row.day.day ?? 0)|\(row.amountMinor)|\(row.description.lowercased())"
+            // Pounds keep the key they had before currencies were read, so re-importing a file
+            // still finds the rows imported from it earlier.
+            let money = row.currency == "GBP" ? "\(row.amountMinor)" : "\(row.amountMinor) \(row.currency)"
+            let key = "\(row.day.year ?? 0)-\(row.day.month ?? 0)-\(row.day.day ?? 0)|\(money)|\(row.description.lowercased())"
             let prefix = "\(accountID):\(fingerprint(key))-"
             var occurrence = seen[key, default: 0]
             while taken.contains(prefix + String(occurrence)) { occurrence += 1 }
@@ -520,6 +551,7 @@ public enum CSVImport {
                 merchant: merchant,
                 rawDescription: row.description,
                 amountMinor: abs(row.amountMinor),
+                currency: row.currency,
                 direction: direction,
                 bankCategory: bankCategory,
                 category: category(merchant, direction),
