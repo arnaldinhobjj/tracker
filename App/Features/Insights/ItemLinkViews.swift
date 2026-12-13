@@ -60,6 +60,9 @@ private struct ItemLinkHost: ViewModifier {
                 let arguments = ProcessInfo.processInfo.arguments
                 guard environment.isUITesting, let flag = arguments.firstIndex(of: Self.uiTestArgument),
                       arguments.indices.contains(flag + 1) else { return }
+                // A search result is tapped with the transactions already stored; the mock bank's
+                // arrive with the first sync, so sync before opening the page it asks for.
+                _ = await environment.transactionSync.sync()
                 NotificationRouter.shared.handle(searchItemIdentifier: arguments[flag + 1])
             }
     }
