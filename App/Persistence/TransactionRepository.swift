@@ -58,7 +58,7 @@ final class TransactionRepository {
         if !refreshedAccountIDs.isEmpty {
             let accountIDs = Array(refreshedAccountIDs)
             let stalePending = FetchDescriptor<StoredTransaction>(
-                predicate: #Predicate { $0.isPending && accountIDs.contains($0.accountID) }
+                predicate: #Predicate { $0.isPending && !$0.isManual && accountIDs.contains($0.accountID) }
             )
             var removed: [BankTransaction] = []
             for item in try context.fetch(stalePending) {
@@ -79,6 +79,8 @@ final class TransactionRepository {
 
         for var transaction in fetched {
             if let stored = byID[transaction.id] {
+                // A payment the user added is theirs alone: a bank never overwrites it.
+                if stored.isManual { continue }
                 // The bank doesn't know about the user's category, note or exclusion: keep them.
                 UserEdits(stored).apply(to: &transaction)
                 stored.update(from: transaction, at: now)
@@ -283,6 +285,34 @@ final class TransactionRepository {
         item.updatedAt = now
         item.needsCloudPush = true
         try context.save()
+    }
+
+    // MARK: Manual payments
+
+    /// Adds a payment the user typed in, or saves their changes to one they added earlier. It
+    /// counts in spending and syncs like a bank transaction; bank refreshes leave it alone.
+    func saveManualPayment(_ transaction: BankTransaction, now: Date = Date()) throws {
+        // Bank transactions come only from a refresh (`apply`).
+        guard transaction.isManual else { return }
+        if let item = stored(id: transaction.id) {
+            guard item.isManual else { return }
+            item.update(from: transaction, at: now)
+        } else {
+            context.insert(StoredTransaction(transaction, updatedAt: now))
+        }
+        try context.save()
+    }
+
+    /// Deletes a payment the user added, and the cloud copy with the next sync. A bank
+    /// transaction is never deleted here. Returns whether one was.
+    @discardableResult
+    func deleteManualPayment(id: String) throws -> Bool {
+        guard let item = stored(id: id), item.isManual else { return false }
+        let removed = item.domain
+        context.delete(item)
+        try context.save()
+        onDeleted?([removed])
+        return true
     }
 
     // MARK: Retention

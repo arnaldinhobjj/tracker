@@ -1,0 +1,186 @@
+import SharedModels
+import SwiftUI
+
+/// The sheet for adding a payment by hand (cash, or a card DayLedger isn't linked to), or for
+/// changing or deleting one added earlier: amount, merchant, category, date and (when adding) a
+/// note.
+struct AddTransactionView: View {
+    let repository: TransactionRepository
+    /// The payment being changed; nil adds a new one.
+    let editing: BankTransaction?
+    /// Called after the payment is saved or deleted (refresh screens and sync).
+    var onChange: @MainActor () -> Void
+    /// Called after the payment is deleted.
+    var onDeleted: @MainActor () -> Void = {}
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: ManualPaymentDraft
+    @State private var isConfirmingDelete = false
+    @State private var error: UserFacingError?
+    @FocusState private var isAmountFocused: Bool
+
+    init(repository: TransactionRepository, editing: BankTransaction? = nil, onChange: @escaping @MainActor () -> Void,
+         onDeleted: @escaping @MainActor () -> Void = {}) {
+        self.repository = repository
+        self.editing = editing
+        self.onChange = onChange
+        self.onDeleted = onDeleted
+        _draft = State(initialValue: editing.map(ManualPaymentDraft.init(editing:)) ?? ManualPaymentDraft())
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent {
+                        TextField("0.00", text: $draft.amountText)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .focused($isAmountFocused)
+                            .accessibilityLabel(Text("Amount, in pounds"))
+                            .accessibilityIdentifier("manualPaymentAmount")
+                    } label: {
+                        VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
+                            Text("Amount")
+                            if draft.isAmountInvalid {
+                                Text("Enter an amount in pounds, like 4 or 12.50")
+                                    .font(.caption)
+                                    .foregroundStyle(Design.Palette.warning)
+                            }
+                        }
+                    }
+                    TextField("Where you paid", text: $draft.merchant)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
+                        .accessibilityLabel(Text("Merchant"))
+                        .accessibilityIdentifier("manualPaymentMerchant")
+                }
+
+                Section {
+                    Picker("Category", selection: $draft.category) {
+                        ForEach(ManualPaymentDraft.categories, id: \.self) { category in
+                            Label(category.displayName, systemImage: category.symbolName).tag(category)
+                        }
+                    }
+                    .accessibilityIdentifier("manualPaymentCategory")
+                    DatePicker("Date", selection: $draft.date, in: ...max(Date(), draft.date))
+                        .accessibilityIdentifier("manualPaymentDate")
+                }
+
+                Section {
+                    // When editing, the note stays on the payment's page (which saves it itself), so
+                    // two places never write it at once.
+                    if editing == nil {
+                        TextField("Note (optional)", text: $draft.note, axis: .vertical)
+                            .lineLimit(1...4)
+                            .accessibilityIdentifier("manualPaymentNote")
+                    }
+                } footer: {
+                    Text("Payments you add count in your spending and budgets, and sync to your other devices if you use cloud sync. Refreshing your bank never changes or removes them.")
+                }
+
+                if editing != nil {
+                    Section {
+                        Button("Delete payment", role: .destructive) {
+                            isConfirmingDelete = true
+                        }
+                        .accessibilityIdentifier("manualPaymentDelete")
+                    }
+                }
+            }
+            .navigationTitle(editing == nil ? Text("Add payment") : Text("Edit payment"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(editing == nil ? "Add" : "Save") { save() }
+                        .disabled(!draft.canSave)
+                        .accessibilityIdentifier("manualPaymentSave")
+                }
+            }
+            .confirmationDialog("Delete this payment?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+                Button("Delete payment", role: .destructive) { delete() }
+            } message: {
+                Text("It's removed from your spending and from your other devices.")
+            }
+            .alert(Text(verbatim: error?.title ?? ""), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(verbatim: error?.message ?? "")
+            }
+            .onAppear {
+                if editing == nil { isAmountFocused = true }
+            }
+        }
+    }
+
+    private func save() {
+        guard let transaction = draft.transaction(replacing: editing) else { return }
+        do {
+            try repository.saveManualPayment(transaction)
+        } catch {
+            self.error = UserFacingError(error)
+            return
+        }
+        onChange()
+        dismiss()
+    }
+
+    private func delete() {
+        guard let editing else { return }
+        do {
+            try repository.deleteManualPayment(id: editing.id)
+        } catch {
+            self.error = UserFacingError(error)
+            return
+        }
+        onChange()
+        onDeleted()
+        dismiss()
+    }
+}
+
+/// A transaction's page, pushed from Today or History. For a payment the user added it also has
+/// an Edit button (amount, merchant, date and so on can change, and it can be deleted); the page
+/// shows the saved changes, and closes when the payment is deleted.
+struct TransactionDestinationView: View {
+    let repository: TransactionRepository
+    var onChange: @MainActor () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var transaction: BankTransaction
+    @State private var isEditing = false
+    @State private var wasDeleted = false
+
+    init(transaction: BankTransaction, repository: TransactionRepository, onChange: @escaping @MainActor () -> Void) {
+        self.repository = repository
+        self.onChange = onChange
+        _transaction = State(initialValue: transaction)
+    }
+
+    var body: some View {
+        TransactionDetailView(model: TransactionDetailModel(transaction: transaction, repository: repository, onChange: onChange))
+            // A new page (and model) for the saved payment.
+            .id(transaction)
+            .toolbar {
+                if transaction.isManual {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Edit") { isEditing = true }
+                            .accessibilityIdentifier("manualPaymentEdit")
+                    }
+                }
+            }
+            // Back to the list once the sheet has gone, when the payment was deleted.
+            .sheet(isPresented: $isEditing, onDismiss: { if wasDeleted { dismiss() } }) {
+                // The page's own changes (category, note) may be newer than the copy it opened with.
+                AddTransactionView(repository: repository, editing: repository.transaction(id: transaction.id) ?? transaction) {
+                    if let saved = repository.transaction(id: transaction.id) { transaction = saved }
+                    onChange()
+                } onDeleted: {
+                    wasDeleted = true
+                }
+            }
+    }
+}
