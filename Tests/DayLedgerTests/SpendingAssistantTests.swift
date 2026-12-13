@@ -13,12 +13,19 @@ final class SpendingAssistantTests: XCTestCase {
         var budgets: [BudgetSuggestion] = []
         var categories: [CategorySuggestion] = []
         var failure: AIError?
+        /// The chart kind the "AI" names in its answer ("breakdown", "trend" or nil).
+        var chartKind: String?
 
         func answer(_ question: String, summary: SpendingSummary) async throws -> String {
             if let failure { throw failure }
             questions.append(question)
             summaries.append(summary)
             return "You spent £61 eating out."
+        }
+
+        func chartedAnswer(_ question: String, summary: SpendingSummary) async throws -> ChartedSpendingAnswer {
+            let text = try await answer(question, summary: summary)
+            return ChartedSpendingAnswer(text: text, chart: SpendingAnswerChart.make(kind: chartKind, month: "2024-02", category: "", summary: summary))
         }
 
         func review(month: String, summary: SpendingSummary) async throws -> MonthlyReview {
@@ -107,6 +114,44 @@ final class SpendingAssistantTests: XCTestCase {
 
         fixture.assistant.question = String(repeating: "x", count: SpendingAILimits.maxQuestionLength + 1)
         XCTAssertFalse(fixture.assistant.canAsk)
+    }
+
+    func testSuggestedQuestionsComeFromTheUsersMonthsAndATapAsksWithAChart() async throws {
+        let fixture = try makeFixture(now: date(3, 6), transactions: [
+            transaction("a:1", "Dishoom", 6_051, .eatingOut, date(1, 3)),
+            transaction("a:2", "Dishoom", 9_000, .eatingOut, date(2, 3)),
+            transaction("a:3", "Tesco", 4_000, .groceries, date(2, 9)),
+            transaction("a:4", "Tesco", 1_000, .groceries, date(3, 2)),
+        ])
+        fixture.assistant.reloadSuggestedQuestions()
+        XCTAssertTrue(fixture.ai.questions.isEmpty, "Nothing is sent to suggest questions")
+        XCTAssertEqual(fixture.assistant.suggestedQuestions.first, "What changed this month?")
+        XCTAssertTrue(fixture.assistant.suggestedQuestions.contains("Where did my money go in February?"))
+        XCTAssertTrue(fixture.assistant.suggestedQuestions.contains("How has Groceries changed lately?"), "Up £40 in February")
+
+        fixture.ai.chartKind = "breakdown"
+        await fixture.assistant.ask(suggested: "Where did my money go in February?")
+
+        XCTAssertEqual(fixture.ai.questions, ["Where did my money go in February?"])
+        XCTAssertEqual(fixture.assistant.askedQuestion, "Where did my money go in February?")
+        let chart = try XCTUnwrap(fixture.assistant.answerChart)
+        XCTAssertEqual(chart.kind, .breakdown)
+        XCTAssertEqual(chart.bars.map(\.key), ["Eating out", "Groceries"])
+        XCTAssertEqual(chart.bars.map(\.amountGBP), [90, 40], "From the summary that was sent")
+        XCTAssertFalse(fixture.assistant.suggestedQuestions.contains("Where did my money go in February?"), "Not offered again straight away")
+
+        fixture.ai.chartKind = nil
+        await fixture.assistant.ask(suggested: "What changed this month?")
+        XCTAssertNil(fixture.assistant.answerChart, "The last answer's chart doesn't linger")
+    }
+
+    func testChipsDoNothingWithoutAIAndFallBackToExamplesWithoutData() async throws {
+        let fixture = try makeFixture(now: date(3, 6), aiOn: false)
+        fixture.assistant.reloadSuggestedQuestions()
+        XCTAssertEqual(fixture.assistant.suggestedQuestions, SpendingAssistant.exampleQuestions)
+        await fixture.assistant.ask(suggested: SpendingAssistant.exampleQuestions[0])
+        XCTAssertTrue(fixture.ai.questions.isEmpty)
+        XCTAssertNil(fixture.assistant.answer)
     }
 
     func testFailuresAreShownAndNothingIsAnswered() async throws {
