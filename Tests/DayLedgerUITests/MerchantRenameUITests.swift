@@ -28,15 +28,23 @@ final class MerchantRenameUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5), screen(app))
         field.tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "Morning coffee")
-        app.alerts.buttons["Save"].tap()
+        // The alert can list its Save button twice in the tree (button and its label): take the first.
+        app.alerts.buttons.matching(NSPredicate(format: "label == 'Save'")).firstMatch.tap()
 
         let hero = app.descendants(matching: .any)["transactionHero"]
         XCTAssertTrue(hero.waitForExistence(timeout: 5), screen(app))
         XCTAssertTrue(hero.label.contains("Morning coffee"), "Hero: \(hero.label)")
         // The bank's own text is still on the page.
-        let statement = app.staticTexts["COSTA COFFEE"]
+        // A Form's LabeledContent can read as one element ("On your statement" with the text as
+        // its value), so match the label or the value.
+        let statement = app.descendants(matching: .any)["statementText"].firstMatch
         scrollTo(statement, in: app)
-        XCTAssertTrue(statement.exists, screen(app))
+        XCTAssertTrue(statement.exists, app.debugDescription)
+        // The identifier can land on the row or on both of its texts: read them all.
+        let statementText = app.descendants(matching: .any).matching(identifier: "statementText")
+            .allElementsBoundByIndex.map { $0.label + " " + String(describing: $0.value ?? "") }
+            .joined(separator: " | ")
+        XCTAssertTrue(statementText.contains("COSTA COFFEE"), "Statement: \(statementText)")
 
         // Back on Today the row shows the new name.
         app.navigationBars.buttons.firstMatch.tap()

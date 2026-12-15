@@ -178,17 +178,21 @@ struct YearRecapStoryView: View {
     @State private var movedForward = true
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Made-up transactions (UI tests): nothing to share.
+    private let isSampleData: Bool
 
-    init(recap: YearRecap) {
+    init(recap: YearRecap, isSampleData: Bool = false) {
         text = YearRecapText(recap: recap)
         slides = text.slides
+        self.isSampleData = isSampleData
     }
 
     private var slide: YearRecapSlide? { slides.indices.contains(index) ? slides[index] : nil }
     private var isLast: Bool { index >= slides.count - 1 }
     /// The screen on show as a share card (no amounts, no merchants). Nil with sample data.
     private var shareCard: YearRecapShareContent? {
-        slide.flatMap { YearRecapShareContent.page(text.recap, $0.page, isSampleData: SampleDataMode.isActive()) }
+        let isSample = isSampleData || SampleDataMode.isActive()
+        return slide.flatMap { YearRecapShareContent.page(text.recap, $0.page, isSampleData: isSample) }
     }
 
     var body: some View {
@@ -394,7 +398,7 @@ extension View {
         fullScreenCover(isPresented: Binding(get: { model?.isShowingStory ?? false },
                                              set: { model?.isShowingStory = $0 })) {
             if let recap = model?.recap {
-                YearRecapStoryView(recap: recap)
+                YearRecapStoryView(recap: recap, isSampleData: model?.usesSampleData ?? false)
             }
         }
     }

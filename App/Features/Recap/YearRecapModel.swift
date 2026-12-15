@@ -25,10 +25,14 @@ final class YearRecapModel {
 
         static let uiTestArgument = "-UITestYearRecap"
 
-        /// `-UITestMockData` turns the year story off unless `-UITestYearRecap` asks for it.
+        /// UI tests turn the year story off: `-UITestMockData`, and the sample-data tests that
+        /// switch sample data on with `-sampleData.active` (no person launches the app with
+        /// arguments). `-UITestMockData -UITestYearRecap` asks for it.
         static func from(arguments: [String]) -> Source {
-            guard arguments.contains("-UITestMockData") else { return .repository }
-            return arguments.contains(uiTestArgument) ? .sample : .off
+            if arguments.contains("-UITestMockData") {
+                return arguments.contains(uiTestArgument) ? .sample : .off
+            }
+            return arguments.contains("-sampleData.active") ? .off : .repository
         }
     }
 
@@ -60,6 +64,8 @@ final class YearRecapModel {
     private(set) var showsBanner = false
     /// The story is open.
     var isShowingStory = false
+    /// The story is told from made-up transactions (UI tests), which are never shared.
+    var usesSampleData: Bool { source == .sample }
 
     private let repository: TransactionRepository
     private let budgets: @MainActor () -> [SpendCategory: Int]
