@@ -439,7 +439,7 @@ final class CloudSyncService {
         let startedAt = Date()
         let dirty = transactions.cloudDirty()
         guard !dirty.isEmpty else { return }
-        let rows = try dirty.map { try TransactionSyncRow(stored: $0.domain, userID: userID).sealing(with: key) }
+        let rows = try dirty.map { try TransactionSyncRow(stored: $0.domain, userID: userID).withSplit(of: $0).sealing(with: key) }
         try await rest.upsert(rows, into: Self.transactionsTable, onConflict: "user_id,id")
         try ensureCurrent(userID)
         transactions.markCloudSynced(ids: Set(rows.map(\.id)), at: startedAt)

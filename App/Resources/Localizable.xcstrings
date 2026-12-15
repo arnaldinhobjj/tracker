@@ -351,6 +351,16 @@
         }
       }
     },
+    "%@ left to split": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left to split"
+          }
+        }
+      }
+    },
     "%@ less after last month's overspend.": {
       "localizations": {
         "en-GB": {
@@ -567,6 +577,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ more than the month before"
+          }
+        }
+      }
+    },
+    "%@ more than the payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ more than the payment"
           }
         }
       }
@@ -2523,6 +2543,16 @@
         }
       }
     },
+    "Add a part": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a part"
+          }
+        }
+      }
+    },
     "Add a payment": {
       "localizations": {
         "en-GB": {
@@ -2659,6 +2689,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adds a cash payment, or one on a card DayLedger isn't linked to, to today's spending."
+          }
+        }
+      }
+    },
+    "Adds up to %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds up to %@"
           }
         }
       }
@@ -4069,6 +4109,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Change category"
+          }
+        }
+      }
+    },
+    "Change split": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change split"
           }
         }
       }
@@ -5683,6 +5733,16 @@
         }
       }
     },
+    "Divide it into parts with their own categories, like groceries and home from one shop.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Divide it into parts with their own categories, like groceries and home from one shop."
+          }
+        }
+      }
+    },
     "DLAppGroupID": {
       "localizations": {
         "en-GB": {
@@ -5803,6 +5863,16 @@
         }
       }
     },
+    "Don't split this payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't split this payment"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "en-GB": {
@@ -5899,6 +5969,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Each change applies to that merchant's transactions in Other, and is kept when your bank updates them."
+          }
+        }
+      }
+    },
+    "Each part counts as a payment of its own in your spending, budgets and charts.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each part counts as a payment of its own in your spending, budgets and charts."
+          }
+        }
+      }
+    },
+    "Each part counts in its own category. The category below is used only if the split is removed.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each part counts in its own category. The category below is used only if the split is removed."
           }
         }
       }
@@ -10133,6 +10223,26 @@
         }
       }
     },
+    "Part %lld": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part %lld"
+          }
+        }
+      }
+    },
+    "Part %lld amount, in pounds": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part %lld amount, in pounds"
+          }
+        }
+      }
+    },
     "Part of DayLedger Pro": {
       "localizations": {
         "en-GB": {
@@ -10999,6 +11109,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove from account"
+          }
+        }
+      }
+    },
+    "Remove part": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove part"
           }
         }
       }
@@ -12279,6 +12399,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spent yesterday"
+          }
+        }
+      }
+    },
+    "Split again": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split again"
+          }
+        }
+      }
+    },
+    "Split evenly": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split evenly"
+          }
+        }
+      }
+    },
+    "Split into %lld parts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split into %lld parts"
+          }
+        }
+      }
+    },
+    "Split payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split payment"
           }
         }
       }
@@ -14413,6 +14573,16 @@
         }
       }
     },
+    "Up to %lld parts. If your bank changes this payment's amount, the split is removed and its page says so.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %lld parts. If your bank changes this payment's amount, the split is removed and its page says so."
+          }
+        }
+      }
+    },
     "Up to date": {
       "localizations": {
         "en-GB": {
@@ -15631,6 +15801,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your %lld regular payments cost about %@ a month."
+          }
+        }
+      }
+    },
+    "Your bank changed this payment from %@ to %@, so its split was removed.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your bank changed this payment from %@ to %@, so its split was removed."
           }
         }
       }
