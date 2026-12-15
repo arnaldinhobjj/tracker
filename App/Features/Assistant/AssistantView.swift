@@ -11,8 +11,8 @@ struct AssistantView: View {
             List {
                 if environment.proAccess != .available {
                     Section {
-                        ProUpsellView(environment: environment, title: "AI suggestions are part of Pro", systemImage: "sparkles",
-                                      message: "DayLedger Pro proposes events from your routine. Nothing is added to your calendar until you approve it.")
+                        ProUpsellView(environment: environment, title: String(localized: "AI suggestions are part of Pro"), systemImage: "sparkles",
+                                      message: String(localized: "DayLedger Pro proposes events from your routine. Nothing is added to your calendar until you approve it."))
                     }
                 } else if !environment.settings.aiAssistantEnabled {
                     Section {

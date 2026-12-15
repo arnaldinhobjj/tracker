@@ -204,12 +204,12 @@ public final class SupabaseAuthService: AuthServicing, @unchecked Sendable {
                 throw AuthError.other(AuthError.linkExpiredMessage)
             }
             if code == "access_denied" && value("error_description") == nil {
-                throw AuthError.other("Sign-in was cancelled.")
+                throw AuthError.other(String(localized: "Sign-in was cancelled."))
             }
             throw AuthError.other(value("error_description") ?? error)
         }
         guard let code = OAuthCallback.queryValue("code", in: url), !code.isEmpty else {
-            throw AuthError.other("The sign-in link is incomplete. Please try again.")
+            throw AuthError.other(String(localized: "The sign-in link is incomplete. Please try again."))
         }
         return code
     }
@@ -224,7 +224,7 @@ public final class SupabaseAuthService: AuthServicing, @unchecked Sendable {
     private func exchange(_ request: URLRequest) async throws -> AuthSession {
         let dto = try await send(request, decoding: GoTrueSessionDTO.self)
         guard let session = dto.session(now: now()) else {
-            throw AuthError.other("The server didn't return a session.")
+            throw AuthError.other(String(localized: "The server didn't return a session."))
         }
         try save(session)
         return session
@@ -234,7 +234,7 @@ public final class SupabaseAuthService: AuthServicing, @unchecked Sendable {
         do {
             try store.setValue(session, for: SecureStoreKey.supabaseSession)
         } catch {
-            throw AuthError.other("Couldn't save your sign-in to the Keychain.")
+            throw AuthError.other(String(localized: "Couldn't save your sign-in to the Keychain."))
         }
     }
 
@@ -251,7 +251,7 @@ public final class SupabaseAuthService: AuthServicing, @unchecked Sendable {
         do {
             return try JSONDecoder().decode(T.self, from: data)
         } catch {
-            throw AuthError.other("The server sent an unexpected response.")
+            throw AuthError.other(String(localized: "The server sent an unexpected response."))
         }
     }
 
@@ -328,7 +328,7 @@ actor SessionRefresher {
                 let data = try await http.sendValidated(request)
                 guard let dto = try? JSONDecoder().decode(GoTrueSessionDTO.self, from: data),
                       let fresh = dto.session(now: now(), previousRefreshToken: session.refreshToken, fallbackUser: session.user) else {
-                    throw AuthError.other("The server sent an unexpected response.")
+                    throw AuthError.other(String(localized: "The server sent an unexpected response."))
                 }
                 try store.setValue(fresh, for: SecureStoreKey.supabaseSession)
                 return fresh

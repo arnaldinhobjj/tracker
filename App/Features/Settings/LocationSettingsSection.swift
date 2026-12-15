@@ -54,11 +54,11 @@ struct LocationSettingsSection: View {
 
     private var permissionText: String {
         switch monitor.authorization {
-        case .notDetermined: return "Not asked yet"
-        case .denied: return "Denied"
-        case .restricted: return "Restricted"
-        case .whenInUse: return "While using the app"
-        case .always: return "Always"
+        case .notDetermined: return String(localized: "Not asked yet")
+        case .denied: return String(localized: "Denied")
+        case .restricted: return String(localized: "Restricted")
+        case .whenInUse: return String(localized: "While using the app")
+        case .always: return String(localized: "Always")
         }
     }
 

@@ -94,14 +94,14 @@ private struct StreakWording {
 
     /// "£18.40 left today", "Today is safe so far" or "Over today's allowance".
     var status: String {
-        guard streak.isTodaySafe else { return "Over today's allowance" }
-        guard let left = streak.todayLeftMinor else { return "Today is safe so far" }
-        return "\(MoneyFormatting.string(minorUnits: left, currencyCode: currency)) left today"
+        guard streak.isTodaySafe else { return String(localized: "Over today's allowance") }
+        guard let left = streak.todayLeftMinor else { return String(localized: "Today is safe so far") }
+        return String(localized: "\(MoneyFormatting.string(minorUnits: left, currencyCode: currency)) left today")
     }
 
     /// One line for the inline Lock Screen widget.
     var inline: String {
-        streak.isTodaySafe ? "\(days)-day streak, today is safe" : "Over budget today"
+        streak.isTodaySafe ? String(localized: "\(days)-day streak, today is safe") : String(localized: "Over budget today")
     }
 
     var statusSymbol: String { streak.isTodaySafe ? "checkmark.circle.fill" : "exclamationmark.circle.fill" }
@@ -130,12 +130,12 @@ struct StreakWidgetView: View {
                 }
             case .noBudgets:
                 StreakMessageView(family: family, symbol: "flame",
-                                  message: "Set a budget in DayLedger to start a streak",
-                                  short: "Set a budget to start")
+                                  message: String(localized: "Set a budget in DayLedger to start a streak"),
+                                  short: String(localized: "Set a budget to start"))
             case .notConnected:
                 StreakMessageView(family: family, symbol: "building.columns",
-                                  message: "Open DayLedger to connect your bank",
-                                  short: "DayLedger: open to connect")
+                                  message: String(localized: "Open DayLedger to connect your bank"),
+                                  short: String(localized: "DayLedger: open to connect"))
             }
         }
         .widgetURL(WidgetLink.today)

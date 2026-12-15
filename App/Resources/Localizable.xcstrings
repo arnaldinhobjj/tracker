@@ -241,6 +241,26 @@
         }
       }
     },
+    "%@ for the first %@, then %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ for the first %@, then %@"
+          }
+        }
+      }
+    },
+    "%@ free": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ free"
+          }
+        }
+      }
+    },
     "%@ in %@, after nothing in %@.": {
       "localizations": {
         "en-GB": {
@@ -581,6 +601,16 @@
         }
       }
     },
+    "%@ on %@, unless you cancel at least 24 hours before.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ on %@, unless you cancel at least 24 hours before."
+          }
+        }
+      }
+    },
     "%@ on a weekday": {
       "localizations": {
         "en-GB": {
@@ -597,6 +627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ on average"
+          }
+        }
+      }
+    },
+    "%@ or more": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ or more"
           }
         }
       }
@@ -657,6 +697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ over the same days of last month"
+          }
+        }
+      }
+    },
+    "%@ per %@ for the first %@, then %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per %@ for the first %@, then %@"
           }
         }
       }
@@ -1121,6 +1171,16 @@
         }
       }
     },
+    "%lld months": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld months"
+          }
+        }
+      }
+    },
     "%lld more accounts": {
       "localizations": {
         "en-GB": {
@@ -1473,12 +1533,32 @@
         }
       }
     },
+    "%lld weeks": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld weeks"
+          }
+        }
+      }
+    },
     "%lld yearly": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld yearly"
+          }
+        }
+      }
+    },
+    "%lld years": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld years"
           }
         }
       }
@@ -1533,12 +1613,52 @@
         }
       }
     },
+    "%lld%% off first %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% off first %@"
+          }
+        }
+      }
+    },
+    "%lld-day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-day"
+          }
+        }
+      }
+    },
     "%lld-day badge": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld-day badge"
+          }
+        }
+      }
+    },
+    "%lld-month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-month"
+          }
+        }
+      }
+    },
+    "%lld-year": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-year"
           }
         }
       }
@@ -1599,6 +1719,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 due before payday"
+          }
+        }
+      }
+    },
+    "1 month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 month"
           }
         }
       }
@@ -1763,6 +1893,16 @@
         }
       }
     },
+    "1 week": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 week"
+          }
+        }
+      }
+    },
     "1 year": {
       "localizations": {
         "en-GB": {
@@ -1809,6 +1949,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "A daily summary says what you've spent that day."
+          }
+        }
+      }
+    },
+    "A free month of DayLedger Pro": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A free month of DayLedger Pro"
           }
         }
       }
@@ -2153,6 +2303,16 @@
         }
       }
     },
+    "Account not deleted": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account not deleted"
+          }
+        }
+      }
+    },
     "Accounts aren't available in this build. Everything else works on this iPhone.": {
       "localizations": {
         "en-GB": {
@@ -2323,12 +2483,32 @@
         }
       }
     },
+    "Added %lld events to your DayLedger calendar.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %lld events to your DayLedger calendar."
+          }
+        }
+      }
+    },
     "Added %lld transactions.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Added %lld transactions."
+          }
+        }
+      }
+    },
+    "Added 1 event to your DayLedger calendar.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added 1 event to your DayLedger calendar."
           }
         }
       }
@@ -2373,6 +2553,16 @@
         }
       }
     },
+    "AI provider": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI provider"
+          }
+        }
+      }
+    },
     "AI provider error (%lld)": {
       "localizations": {
         "en-GB": {
@@ -2389,6 +2579,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI service busy"
+          }
+        }
+      }
+    },
+    "AI suggestions": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI suggestions"
+          }
+        }
+      }
+    },
+    "AI suggestions (optional, DayLedger Pro)": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI suggestions (optional, DayLedger Pro)"
+          }
+        }
+      }
+    },
+    "AI suggestions are part of Pro": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI suggestions are part of Pro"
+          }
+        }
+      }
+    },
+    "AI suggestions from your routine": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI suggestions from your routine"
           }
         }
       }
@@ -2449,6 +2679,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "All caught up"
+          }
+        }
+      }
+    },
+    "All DayLedger data has been removed from this device.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All DayLedger data has been removed from this device."
           }
         }
       }
@@ -2563,6 +2803,16 @@
         }
       }
     },
+    "Always": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always"
+          }
+        }
+      }
+    },
     "Always use it for %@": {
       "localizations": {
         "en-GB": {
@@ -2653,6 +2903,16 @@
         }
       }
     },
+    "Anonymous usage counts (optional)": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anonymous usage counts (optional)"
+          }
+        }
+      }
+    },
     "Another %@ payment to %@ was made within a day of this one.": {
       "localizations": {
         "en-GB": {
@@ -2719,6 +2979,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Appearance"
+          }
+        }
+      }
+    },
+    "Apple didn't return a sign-in token. Please try again.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple didn't return a sign-in token. Please try again."
           }
         }
       }
@@ -2859,6 +3129,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "At %lld merchants"
+          }
+        }
+      }
+    },
+    "At least %lld characters": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least %lld characters"
           }
         }
       }
@@ -3093,6 +3373,16 @@
         }
       }
     },
+    "Bank transactions": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bank transactions"
+          }
+        }
+      }
+    },
     "Bank, Google and AI keys never leave this iPhone.": {
       "localizations": {
         "en-GB": {
@@ -3183,6 +3473,16 @@
         }
       }
     },
+    "Bills": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bills"
+          }
+        }
+      }
+    },
     "Bills calendar": {
       "localizations": {
         "en-GB": {
@@ -3219,6 +3519,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Both days are included."
+          }
+        }
+      }
+    },
+    "Both passwords match": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both passwords match"
           }
         }
       }
@@ -3329,6 +3639,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "By category"
+          }
+        }
+      }
+    },
+    "By continuing you agree to the [Terms of Use](%@) and [Privacy Policy](%@).": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By continuing you agree to the [Terms of Use](%@) and [Privacy Policy](%@)."
           }
         }
       }
@@ -3459,6 +3779,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancelled"
+          }
+        }
+      }
+    },
+    "Cancelled by Apple": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelled by Apple"
+          }
+        }
+      }
+    },
+    "Car": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Car"
+          }
+        }
+      }
+    },
+    "Cash": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cash"
           }
         }
       }
@@ -3633,6 +3983,16 @@
         }
       }
     },
+    "Choose a password.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a password."
+          }
+        }
+      }
+    },
     "Choose a stronger password": {
       "localizations": {
         "en-GB": {
@@ -3763,6 +4123,16 @@
         }
       }
     },
+    "Coffee": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coffee"
+          }
+        }
+      }
+    },
     "Colour": {
       "localizations": {
         "en-GB": {
@@ -3779,6 +4149,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Column %lld"
+          }
+        }
+      }
+    },
+    "Come back to DayLedger Pro and save %lld%% on your first %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come back to DayLedger Pro and save %lld%% on your first %@."
+          }
+        }
+      }
+    },
+    "Come back to DayLedger Pro for %@ for your first %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come back to DayLedger Pro for %@ for your first %@."
+          }
+        }
+      }
+    },
+    "Come back to DayLedger Pro with your first %@ free.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come back to DayLedger Pro with your first %@ free."
           }
         }
       }
@@ -3829,6 +4229,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirm new password"
+          }
+        }
+      }
+    },
+    "Confirm password": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm password"
           }
         }
       }
@@ -4053,6 +4463,16 @@
         }
       }
     },
+    "Couldn't delete your DayLedger account (%@) Nothing was deleted; please try again.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't delete your DayLedger account (%@) Nothing was deleted; please try again."
+          }
+        }
+      }
+    },
     "Couldn't export": {
       "localizations": {
         "en-GB": {
@@ -4069,6 +4489,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't import"
+          }
+        }
+      }
+    },
+    "Couldn't load DayLedger Pro from the App Store. Check your connection and try again.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load DayLedger Pro from the App Store. Check your connection and try again."
           }
         }
       }
@@ -4133,12 +4563,42 @@
         }
       }
     },
+    "Couldn't save transactions": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save transactions"
+          }
+        }
+      }
+    },
     "Couldn't save your goals": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't save your goals"
+          }
+        }
+      }
+    },
+    "Couldn't save your sign-in to the Keychain.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save your sign-in to the Keychain."
+          }
+        }
+      }
+    },
+    "Couldn't sign in with Apple": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't sign in with Apple"
           }
         }
       }
@@ -4169,6 +4629,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't verify the Google sign-in"
+          }
+        }
+      }
+    },
+    "Couldn't verify the purchase": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't verify the purchase"
           }
         }
       }
@@ -4263,6 +4733,16 @@
         }
       }
     },
+    "Data deleted": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data deleted"
+          }
+        }
+      }
+    },
     "Data sent to AI": {
       "localizations": {
         "en-GB": {
@@ -4309,6 +4789,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "day"
+          }
+        }
+      }
+    },
+    "Day %lld": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day %lld"
           }
         }
       }
@@ -4423,6 +4913,16 @@
         }
       }
     },
+    "DayLedger has no ads and no third-party analytics, and never sells your data. The only usage information it can send is the anonymous counts below, and only if you switch them on.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger has no ads and no third-party analytics, and never sells your data. The only usage information it can send is the anonymous counts below, and only if you switch them on."
+          }
+        }
+      }
+    },
     "DayLedger has no transactions from last year to compare with.": {
       "localizations": {
         "en-GB": {
@@ -4493,12 +4993,42 @@
         }
       }
     },
+    "DayLedger Pro proposes events from your routine. Nothing is added to your calendar until you approve it.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger Pro proposes events from your routine. Nothing is added to your calendar until you approve it."
+          }
+        }
+      }
+    },
     "DayLedger Pro uploads your ledger end-to-end encrypted, so your iPhone and iPad stay in step and a new iPhone picks up where you left off.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "DayLedger Pro uploads your ledger end-to-end encrypted, so your iPhone and iPad stay in step and a new iPhone picks up where you left off."
+          }
+        }
+      }
+    },
+    "DayLedger Pro – free trial": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger Pro – free trial"
+          }
+        }
+      }
+    },
+    "DayLedger Pro – payment problem": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger Pro – payment problem"
           }
         }
       }
@@ -4539,6 +5069,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "DayLedger widgets show what you've spent today and your budget streak on your Home Screen and Lock Screen."
+          }
+        }
+      }
+    },
+    "DayLedger writes only to its own \"DayLedger\" calendar and can see only free/busy times in your other calendars.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger writes only to its own \"DayLedger\" calendar and can see only free/busy times in your other calendars."
+          }
+        }
+      }
+    },
+    "DayLedger writes only to its own \"DayLedger\" calendar on this iPhone (in iCloud if your calendars sync there). iOS asks for full calendar access so DayLedger can update its events instead of duplicating them; from your other calendars it reads only busy/free times, never titles or details.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger writes only to its own \"DayLedger\" calendar on this iPhone (in iCloud if your calendars sync there). iOS asks for full calendar access so DayLedger can update its events instead of duplicating them; from your other calendars it reads only busy/free times, never titles or details."
           }
         }
       }
@@ -4723,12 +5273,32 @@
         }
       }
     },
+    "Denied": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denied"
+          }
+        }
+      }
+    },
     "Description": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Description"
+          }
+        }
+      }
+    },
+    "Developer (unlimited)": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Developer (unlimited)"
           }
         }
       }
@@ -4993,6 +5563,16 @@
         }
       }
     },
+    "Eating out": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eating out"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "en-GB": {
@@ -5083,6 +5663,36 @@
         }
       }
     },
+    "End-to-end encrypted across your devices, so only you can read it. Visits too, if you choose.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End-to-end encrypted across your devices, so only you can read it. Visits too, if you choose."
+          }
+        }
+      }
+    },
+    "Ended": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ended"
+          }
+        }
+      }
+    },
+    "Ends": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ends"
+          }
+        }
+      }
+    },
     "Enter amounts like 10 or 12.50.": {
       "localizations": {
         "en-GB": {
@@ -5133,6 +5743,56 @@
         }
       }
     },
+    "Enter your email address.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your email address."
+          }
+        }
+      }
+    },
+    "Enter your email first": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your email first"
+          }
+        }
+      }
+    },
+    "Enter your password.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your password."
+          }
+        }
+      }
+    },
+    "Entertainment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entertainment"
+          }
+        }
+      }
+    },
+    "Error %lld": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error %lld"
+          }
+        }
+      }
+    },
     "Error %lld.": {
       "localizations": {
         "en-GB": {
@@ -5159,6 +5819,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Events already in your calendar stay there."
+          }
+        }
+      }
+    },
+    "Events proposed from an anonymised summary of your routine. Nothing is added until you approve it.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Events proposed from an anonymised summary of your routine. Nothing is added until you approve it."
           }
         }
       }
@@ -5193,6 +5863,26 @@
         }
       }
     },
+    "Everything else works without an account": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything else works without an account"
+          }
+        }
+      }
+    },
+    "Exactly %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exactly %@"
+          }
+        }
+      }
+    },
     "Example": {
       "localizations": {
         "en-GB": {
@@ -5209,6 +5899,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Example figures. Your widgets show your own."
+          }
+        }
+      }
+    },
+    "Expired": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expired"
           }
         }
       }
@@ -5523,6 +6223,36 @@
         }
       }
     },
+    "free": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free"
+          }
+        }
+      }
+    },
+    "Free for %@, then %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free for %@, then %@"
+          }
+        }
+      }
+    },
+    "Free without Pro": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free without Pro"
+          }
+        }
+      }
+    },
     "From": {
       "localizations": {
         "en-GB": {
@@ -5743,6 +6473,16 @@
         }
       }
     },
+    "Groceries": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groceries"
+          }
+        }
+      }
+    },
     "Groceries came first, about a third of the month and a little above your budget. Eating out was next and fell compared with the month before. Transport stayed level, so most of the change came from two large grocery weeks.": {
       "localizations": {
         "en-GB": {
@@ -5759,6 +6499,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Habits"
+          }
+        }
+      }
+    },
+    "Health & fitness": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health & fitness"
           }
         }
       }
@@ -5853,6 +6603,16 @@
         }
       }
     },
+    "Home": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
     "Home Screen": {
       "localizations": {
         "en-GB": {
@@ -5943,6 +6703,16 @@
         }
       }
     },
+    "I use DayLedger to keep track of my spending. Here's a free month of DayLedger Pro: open this link on your iPhone, or enter the code %@ in the App Store.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I use DayLedger to keep track of my spending. Here's a free month of DayLedger Pro: open this link on your iPhone, or enter the code %@ in the App Store."
+          }
+        }
+      }
+    },
     "I've saved my recovery key somewhere safe": {
       "localizations": {
         "en-GB": {
@@ -6009,6 +6779,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "If you ever sign in on an iPhone without iCloud Keychain, this key unlocks your synced data. Keep it somewhere safe and private, such as a password manager or on paper. DayLedger can't see it or recover it for you."
+          }
+        }
+      }
+    },
+    "If you sign in, transactions sync to your account so they survive a new iPhone. Visits sync only if you turn on visit sync. Both are end-to-end encrypted on your iPhone before upload, with a key kept in your iCloud Keychain (and, if you make one, unlockable with a recovery key only you have): DayLedger's servers store only ciphertext and can't read merchants, amounts, places or coordinates. Your preferences (such as which features are on) are synced unencrypted; budgets stay on this iPhone. Bank, Google and AI keys are never uploaded. Settings → Keep history deletes older transactions and visits here and in your account.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you sign in, transactions sync to your account so they survive a new iPhone. Visits sync only if you turn on visit sync. Both are end-to-end encrypted on your iPhone before upload, with a key kept in your iCloud Keychain (and, if you make one, unlockable with a recovery key only you have): DayLedger's servers store only ciphertext and can't read merchants, amounts, places or coordinates. Your preferences (such as which features are on) are synced unencrypted; budgets stay on this iPhone. Bank, Google and AI keys are never uploaded. Settings → Keep history deletes older transactions and visits here and in your account."
           }
         }
       }
@@ -6159,6 +6939,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Includes %@ still pending"
+          }
+        }
+      }
+    },
+    "Income": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Income"
           }
         }
       }
@@ -6353,6 +7143,16 @@
         }
       }
     },
+    "Keychain: %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain: %@"
+          }
+        }
+      }
+    },
     "Large payment": {
       "localizations": {
         "en-GB": {
@@ -6403,6 +7203,16 @@
         }
       }
     },
+    "Last 7 days": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 7 days"
+          }
+        }
+      }
+    },
     "Last 7 days: %@, %@ less than the 7 before": {
       "localizations": {
         "en-GB": {
@@ -6419,6 +7229,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Last 7 days: %@, %@ more than the 7 before"
+          }
+        }
+      }
+    },
+    "Last 90 days": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 90 days"
           }
         }
       }
@@ -6569,6 +7389,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Left to spend today"
+          }
+        }
+      }
+    },
+    "Local database: %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local database: %@"
           }
         }
       }
@@ -6813,6 +7643,16 @@
         }
       }
     },
+    "Merchant, amount, time and category for accounts you connect. Read-only: DayLedger cannot move money.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merchant, amount, time and category for accounts you connect. Read-only: DayLedger cannot move money."
+          }
+        }
+      }
+    },
     "Merchant, category or amount (>50)": {
       "localizations": {
         "en-GB": {
@@ -6953,6 +7793,16 @@
         }
       }
     },
+    "month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "month"
+          }
+        }
+      }
+    },
     "Monthly": {
       "localizations": {
         "en-GB": {
@@ -7019,6 +7869,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Morning"
+          }
+        }
+      }
+    },
+    "Most data was removed, but some items failed:\n": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most data was removed, but some items failed:\n"
           }
         }
       }
@@ -7503,6 +8363,16 @@
         }
       }
     },
+    "No DayLedger Pro subscription was found for this Apple ID.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No DayLedger Pro subscription was found for this Apple ID."
+          }
+        }
+      }
+    },
     "No goals yet": {
       "localizations": {
         "en-GB": {
@@ -7643,6 +8513,36 @@
         }
       }
     },
+    "No subscription": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No subscription"
+          }
+        }
+      }
+    },
+    "No suggestions this time. DayLedger needs a few weeks of visits to spot a routine.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No suggestions this time. DayLedger needs a few weeks of visits to spot a routine."
+          }
+        }
+      }
+    },
+    "No tracking": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tracking"
+          }
+        }
+      }
+    },
     "No transactions in the last 12 months.": {
       "localizations": {
         "en-GB": {
@@ -7689,6 +8589,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "None"
+          }
+        }
+      }
+    },
+    "Not a subscription": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a subscription"
+          }
+        }
+      }
+    },
+    "Not asked yet": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not asked yet"
           }
         }
       }
@@ -7843,6 +8763,16 @@
         }
       }
     },
+    "Nothing was deleted": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was deleted"
+          }
+        }
+      }
+    },
     "Nothing yet": {
       "localizations": {
         "en-GB": {
@@ -7973,6 +8903,26 @@
         }
       }
     },
+    "On %@ DayLedger notifies you that your trial ends in %lld days, if you allow notifications.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %@ DayLedger notifies you that your trial ends in %lld days, if you allow notifications."
+          }
+        }
+      }
+    },
+    "On this device": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this device"
+          }
+        }
+      }
+    },
     "On track for about %@ this month": {
       "localizations": {
         "en-GB": {
@@ -8049,6 +8999,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only do this if your encryption key is lost (for example, iCloud Keychain was turned off on every device). Your account's encrypted transactions and visits are deleted and replaced by this iPhone's data under a new key. Other devices upload their data again once they have the new key.%@"
+          }
+        }
+      }
+    },
+    "Only if you create one: your email address and your DayLedger Pro subscription status. Everything else in DayLedger works without an account.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only if you create one: your email address and your DayLedger Pro subscription status. Everything else in DayLedger works without an account."
+          }
+        }
+      }
+    },
+    "Only if you switch them on below: the day you first reached each of five steps in the app. Never anything about your money.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only if you switch them on below: the day you first reached each of five steps in the app. Never anything about your money."
+          }
+        }
+      }
+    },
+    "Only if you turn on calendar writing. DayLedger writes to its own \"DayLedger\" calendar (Apple Calendar on this iPhone, or Google Calendar if you choose it) and reads only busy/free times from your other calendars, never their titles or details.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only if you turn on calendar writing. DayLedger writes to its own \"DayLedger\" calendar (Apple Calendar on this iPhone, or Google Calendar if you choose it) and reads only busy/free times from your other calendars, never their titles or details."
+          }
+        }
+      }
+    },
+    "Only if you turn on location logging. Uses iOS visit detection (not continuous GPS) to record arrival and departure times, the visit's coordinates and a nearby place name.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only if you turn on location logging. Uses iOS visit detection (not continuous GPS) to record arrival and departure times, the visit's coordinates and a nearby place name."
+          }
+        }
+      }
+    },
+    "Only if you turn them on and ask for suggestions.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only if you turn them on and ask for suggestions."
           }
         }
       }
@@ -8293,6 +9293,16 @@
         }
       }
     },
+    "Other": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        }
+      }
+    },
     "Other money coming in before payday, transfers between your own accounts and one-off bills DayLedger can't see coming aren't counted. Figures are rounded to the nearest %@.": {
       "localizations": {
         "en-GB": {
@@ -8423,6 +9433,16 @@
         }
       }
     },
+    "Password": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        }
+      }
+    },
     "Past its target date, %@ to go": {
       "localizations": {
         "en-GB": {
@@ -8479,6 +9499,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paying since"
+          }
+        }
+      }
+    },
+    "Payment problem": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment problem"
           }
         }
       }
@@ -8639,6 +9669,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Places you hadn't paid in the year before."
+          }
+        }
+      }
+    },
+    "Places you visit": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Places you visit"
           }
         }
       }
@@ -8839,6 +9879,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Provider"
+          }
+        }
+      }
+    },
+    "Purchase failed": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purchase failed"
+          }
+        }
+      }
+    },
+    "Purchase not for this app": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purchase not for this app"
           }
         }
       }
@@ -9063,6 +10123,16 @@
         }
       }
     },
+    "Register": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Register"
+          }
+        }
+      }
+    },
     "Regular payment · %@ monthly": {
       "localizations": {
         "en-GB": {
@@ -9243,6 +10313,16 @@
         }
       }
     },
+    "Renews": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews"
+          }
+        }
+      }
+    },
     "Require Face ID": {
       "localizations": {
         "en-GB": {
@@ -9289,6 +10369,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restore purchases"
+          }
+        }
+      }
+    },
+    "Restricted": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restricted"
+          }
+        }
+      }
+    },
+    "Resubscribe": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resubscribe"
+          }
+        }
+      }
+    },
+    "Resubscribe and save %lld%%": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resubscribe and save %lld%%"
+          }
+        }
+      }
+    },
+    "Resubscribe free for %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resubscribe free for %@"
           }
         }
       }
@@ -9773,6 +10893,16 @@
         }
       }
     },
+    "Shopping": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shopping"
+          }
+        }
+      }
+    },
     "Show": {
       "localizations": {
         "en-GB": {
@@ -9953,6 +11083,16 @@
         }
       }
     },
+    "Sign-in was cancelled.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in was cancelled."
+          }
+        }
+      }
+    },
     "Signed in as %@": {
       "localizations": {
         "en-GB": {
@@ -9969,6 +11109,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Signing out…"
+          }
+        }
+      }
+    },
+    "Since %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Since %@"
           }
         }
       }
@@ -10189,6 +11339,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spending over the last six months"
+          }
+        }
+      }
+    },
+    "Spending, widgets, places and your calendar diary stay free on this iPhone.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending, widgets, places and your calendar diary stay free on this iPhone."
           }
         }
       }
@@ -10443,6 +11603,36 @@
         }
       }
     },
+    "Subscription already in use": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription already in use"
+          }
+        }
+      }
+    },
+    "Subscription belongs to another account": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription belongs to another account"
+          }
+        }
+      }
+    },
+    "Subscription unavailable": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription unavailable"
+          }
+        }
+      }
+    },
     "Subscriptions": {
       "localizations": {
         "en-GB": {
@@ -10583,6 +11773,16 @@
         }
       }
     },
+    "Sync key: %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync key: %@"
+          }
+        }
+      }
+    },
     "Sync now": {
       "localizations": {
         "en-GB": {
@@ -10619,6 +11819,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Synced 2 minutes ago"
+          }
+        }
+      }
+    },
+    "Synced and backed up": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synced and backed up"
+          }
+        }
+      }
+    },
+    "Synced and backed up, end-to-end encrypted": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synced and backed up, end-to-end encrypted"
           }
         }
       }
@@ -10823,6 +12043,16 @@
         }
       }
     },
+    "That doesn't look like an email address.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That doesn't look like an email address."
+          }
+        }
+      }
+    },
     "That email and password don't match. Check them and try again.": {
       "localizations": {
         "en-GB": {
@@ -10839,6 +12069,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "That isn't a whole recovery key"
+          }
+        }
+      }
+    },
+    "That link has expired or was opened on a different device. Log in with your email and password instead.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That link has expired or was opened on a different device. Log in with your email and password instead."
+          }
+        }
+      }
+    },
+    "That purchase belongs to a different app.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That purchase belongs to a different app."
+          }
+        }
+      }
+    },
+    "That purchase isn't a DayLedger Pro subscription.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That purchase isn't a DayLedger Pro subscription."
           }
         }
       }
@@ -10913,6 +12173,56 @@
         }
       }
     },
+    "The AI didn't answer.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The AI didn't answer."
+          }
+        }
+      }
+    },
+    "The AI response had no budgets.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The AI response had no budgets."
+          }
+        }
+      }
+    },
+    "The AI response had no proposals list.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The AI response had no proposals list."
+          }
+        }
+      }
+    },
+    "The AI response had no suggestions.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The AI response had no suggestions."
+          }
+        }
+      }
+    },
+    "The AI response wasn't valid JSON.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The AI response wasn't valid JSON."
+          }
+        }
+      }
+    },
     "The AI's answer was incomplete. Try again.": {
       "localizations": {
         "en-GB": {
@@ -10923,12 +12233,32 @@
         }
       }
     },
+    "The AI's review was empty.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The AI's review was empty."
+          }
+        }
+      }
+    },
     "The App Store decides who can use the code and how many times. Your friend needs an Apple Account; DayLedger doesn't learn who redeemed it.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "The App Store decides who can use the code and how many times. Your friend needs an Apple Account; DayLedger doesn't learn who redeemed it."
+          }
+        }
+      }
+    },
+    "The App Store receipt couldn't be verified. Try \"Restore purchases\".": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The App Store receipt couldn't be verified. Try \"Restore purchases\"."
           }
         }
       }
@@ -11063,6 +12393,16 @@
         }
       }
     },
+    "The passwords don't match.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The passwords don't match."
+          }
+        }
+      }
+    },
     "The place's name matches this payment, and your visit fits when you paid.": {
       "localizations": {
         "en-GB": {
@@ -11133,6 +12473,26 @@
         }
       }
     },
+    "The server didn't return a session.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server didn't return a session."
+          }
+        }
+      }
+    },
+    "The server returned an error (%lld).": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server returned an error (%lld)."
+          }
+        }
+      }
+    },
     "The server returned an error (%lld). Try again later.": {
       "localizations": {
         "en-GB": {
@@ -11143,12 +12503,32 @@
         }
       }
     },
+    "The server sent an unexpected response.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server sent an unexpected response."
+          }
+        }
+      }
+    },
     "The setting applies to all your devices, and the deleted history is removed from your DayLedger account too.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "The setting applies to all your devices, and the deleted history is removed from your DayLedger account too."
+          }
+        }
+      }
+    },
+    "The sign-in link is incomplete. Please try again.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sign-in link is incomplete. Please try again."
           }
         }
       }
@@ -11179,6 +12559,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The whole month."
+          }
+        }
+      }
+    },
+    "Then %@ after the free trial": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then %@ after the free trial"
           }
         }
       }
@@ -11239,6 +12629,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "This account has no encrypted data yet."
+          }
+        }
+      }
+    },
+    "This App Store subscription is already linked to another DayLedger account.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This App Store subscription is already linked to another DayLedger account."
+          }
+        }
+      }
+    },
+    "This App Store subscription was bought for a different DayLedger account. Log in with that account, or subscribe with another Apple ID.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This App Store subscription was bought for a different DayLedger account. Log in with that account, or subscribe with another Apple ID."
           }
         }
       }
@@ -11339,6 +12749,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This permanently deletes your account, everything synced to it and all DayLedger data on this iPhone. It can't be undone.\n\nYour App Store subscription is not cancelled automatically: cancel it in Settings → Apple ID → Subscriptions."
+          }
+        }
+      }
+    },
+    "This sign-in method isn't available at the moment.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This sign-in method isn't available at the moment."
           }
         }
       }
@@ -11483,6 +12903,16 @@
         }
       }
     },
+    "Too many attempts. Please wait a minute and try again.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts. Please wait a minute and try again."
+          }
+        }
+      }
+    },
     "Too many requests": {
       "localizations": {
         "en-GB": {
@@ -11613,12 +13043,92 @@
         }
       }
     },
+    "Transactions and visits are stored on your iPhone so DayLedger works offline. Sign-in tokens and API keys are kept in the iOS Keychain and never leave the device except to the service they belong to.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transactions and visits are stored on your iPhone so DayLedger works offline. Sign-in tokens and API keys are kept in the iOS Keychain and never leave the device except to the service they belong to."
+          }
+        }
+      }
+    },
+    "Transactions are end-to-end encrypted on this iPhone before they're uploaded: only your devices can read them, not DayLedger. The key is kept in iCloud Keychain; a recovery key lets you restore it without iCloud Keychain. ": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transactions are end-to-end encrypted on this iPhone before they're uploaded: only your devices can read them, not DayLedger. The key is kept in iCloud Keychain; a recovery key lets you restore it without iCloud Keychain. "
+          }
+        }
+      }
+    },
+    "Transfer": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer"
+          }
+        }
+      }
+    },
+    "Transport": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transport"
+          }
+        }
+      }
+    },
+    "Travel": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel"
+          }
+        }
+      }
+    },
     "Trial ending reminder": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Trial ending reminder"
+          }
+        }
+      }
+    },
+    "Trial ends": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trial ends"
+          }
+        }
+      }
+    },
+    "TrueLayer and your bank": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrueLayer and your bank"
+          }
+        }
+      }
+    },
+    "TrueLayer passes transactions from your bank straight to the app. Your bank password is entered on your bank's own page, never in DayLedger. When connecting or refreshing access, DayLedger's server adds the app's TrueLayer credentials to the request; it passes the access tokens through without storing or logging them.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrueLayer passes transactions from your bank straight to the app. Your bank password is entered on your bank's own page, never in DayLedger. When connecting or refreshing access, DayLedger's server adds the app's TrueLayer credentials to the request; it passes the access tokens through without storing or logging them."
           }
         }
       }
@@ -11723,12 +13233,42 @@
         }
       }
     },
+    "Type the email address you registered with, then tap \"Forgot password?\" again.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type the email address you registered with, then tap \"Forgot password?\" again."
+          }
+        }
+      }
+    },
+    "Type your password again.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type your password again."
+          }
+        }
+      }
+    },
     "Under its limit": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Under its limit"
+          }
+        }
+      }
+    },
+    "Under £10": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under £10"
           }
         }
       }
@@ -11759,6 +13299,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unexpected response"
+          }
+        }
+      }
+    },
+    "Unexpected response from DayLedger's AI service.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unexpected response from DayLedger's AI service."
+          }
+        }
+      }
+    },
+    "Unknown": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown"
           }
         }
       }
@@ -11863,6 +13423,16 @@
         }
       }
     },
+    "Up to %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %@"
+          }
+        }
+      }
+    },
     "Up to %lld": {
       "localizations": {
         "en-GB": {
@@ -11889,6 +13459,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Up to yesterday."
+          }
+        }
+      }
+    },
+    "Update payment by": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update payment by"
           }
         }
       }
@@ -11921,6 +13501,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Use at least %lld characters.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use at least %lld characters."
           }
         }
       }
@@ -12095,6 +13685,26 @@
         }
       }
     },
+    "Visit entries (place, times, matching spend) are written to your DayLedger calendar: on this iPhone (and iCloud, if your calendars sync there) with Apple Calendar, or in your Google account with Google Calendar.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visit entries (place, times, matching spend) are written to your DayLedger calendar: on this iPhone (and iCloud, if your calendars sync there) with Apple Calendar, or in your Google account with Google Calendar."
+          }
+        }
+      }
+    },
+    "Visits (places and times) are synced too, encrypted, on all your devices.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visits (places and times) are synced too, encrypted, on all your devices."
+          }
+        }
+      }
+    },
     "Visits already in your account are deleted from it. Visits stored on your devices stay there.": {
       "localizations": {
         "en-GB": {
@@ -12111,6 +13721,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visits from an earlier version are in your account"
+          }
+        }
+      }
+    },
+    "Visits stay on your devices unless you turn on visit sync.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visits stay on your devices unless you turn on visit sync."
           }
         }
       }
@@ -12161,6 +13781,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "We've sent a confirmation link to **%@**. Open it on this iPhone to finish creating your account."
+          }
+        }
+      }
+    },
+    "week": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "week"
           }
         }
       }
@@ -12225,6 +13855,26 @@
         }
       }
     },
+    "Welcome back": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome back"
+          }
+        }
+      }
+    },
+    "Welcome back offer": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome back offer"
+          }
+        }
+      }
+    },
     "Welcome to DayLedger": {
       "localizations": {
         "en-GB": {
@@ -12285,6 +13935,16 @@
         }
       }
     },
+    "When you ask for suggestions, an anonymised summary goes through DayLedger's server to Anthropic (Claude): place names with typical days and times, spending per category rounded to £5, and busy/free blocks. Never coordinates, addresses, account numbers, individual transactions or event titles. DayLedger stores neither the summary nor the answer, only how many requests you made today.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you ask for suggestions, an anonymised summary goes through DayLedger's server to Anthropic (Claude): place names with typical days and times, spending per category rounded to £5, and busy/free blocks. Never coordinates, addresses, account numbers, individual transactions or event titles. DayLedger stores neither the summary nor the answer, only how many requests you made today."
+          }
+        }
+      }
+    },
     "Where did most of my money go last month?": {
       "localizations": {
         "en-GB": {
@@ -12341,6 +14001,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Which category has gone up the most?"
+          }
+        }
+      }
+    },
+    "While using the app": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While using the app"
           }
         }
       }
@@ -12421,6 +14091,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "XXXXX-XXXXX-…"
+          }
+        }
+      }
+    },
+    "year": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "year"
           }
         }
       }
@@ -12725,6 +14405,16 @@
         }
       }
     },
+    "You've reached today's limit. Try again tomorrow.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You've reached today's limit. Try again tomorrow."
+          }
+        }
+      }
+    },
     "You've spent %@ on %@ so far this month.": {
       "localizations": {
         "en-GB": {
@@ -12875,12 +14565,62 @@
         }
       }
     },
+    "Your calendar": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your calendar"
+          }
+        }
+      }
+    },
     "Your categories": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Your categories"
+          }
+        }
+      }
+    },
+    "Your DayLedger account (DayLedger Pro)": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your DayLedger account (DayLedger Pro)"
+          }
+        }
+      }
+    },
+    "Your DayLedger account (optional)": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your DayLedger account (optional)"
+          }
+        }
+      }
+    },
+    "Your DayLedger account can't be reached from this build, so nothing was deleted.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your DayLedger account can't be reached from this build, so nothing was deleted."
+          }
+        }
+      }
+    },
+    "Your DayLedger Pro subscription has ended. Resubscribe to turn sync, backup and AI suggestions back on.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your DayLedger Pro subscription has ended. Resubscribe to turn sync, backup and AI suggestions back on."
           }
         }
       }
@@ -12965,6 +14705,16 @@
         }
       }
     },
+    "Your purchase is waiting for approval. DayLedger will unlock as soon as it's approved.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your purchase is waiting for approval. DayLedger will unlock as soon as it's approved."
+          }
+        }
+      }
+    },
     "Your question and this summary go through DayLedger's server to Anthropic's Claude. Neither is stored by DayLedger.": {
       "localizations": {
         "en-GB": {
@@ -13021,6 +14771,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your week"
+          }
+        }
+      }
+    },
+    "£10 to £50": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "£10 to £50"
+          }
+        }
+      }
+    },
+    "£100 or more": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "£100 or more"
+          }
+        }
+      }
+    },
+    "£50 to £100": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "£50 to £100"
           }
         }
       }

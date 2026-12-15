@@ -7,40 +7,40 @@ struct PrivacyView: View {
     @State private var isConfirming = false
     @State private var isErasing = false
     @State private var resultMessage: String?
-    @State private var resultTitle = "Data deleted"
+    @State private var resultTitle = String(localized: "Data deleted")
     @State private var deleteCalendars = true
     @State private var sharesUsageCounts = UsageCounts.current?.isEnabled ?? false
 
     var body: some View {
         List {
             Section("What DayLedger collects") {
-                PrivacyRow(icon: "building.columns", title: "Bank transactions",
-                           detail: "Merchant, amount, time and category for accounts you connect. Read-only: DayLedger cannot move money.")
-                PrivacyRow(icon: "location", title: "Places you visit",
-                           detail: "Only if you turn on location logging. Uses iOS visit detection (not continuous GPS) to record arrival and departure times, the visit's coordinates and a nearby place name.")
-                PrivacyRow(icon: "calendar", title: "Calendar",
-                           detail: "Only if you turn on calendar writing. DayLedger writes to its own \"DayLedger\" calendar (Apple Calendar on this iPhone, or Google Calendar if you choose it) and reads only busy/free times from your other calendars, never their titles or details.")
-                PrivacyRow(icon: "sparkles", title: "AI suggestions (optional, DayLedger Pro)",
-                           detail: "Only if you turn them on and ask for suggestions.")
-                PrivacyRow(icon: "person.crop.circle", title: "Your DayLedger account (optional)",
-                           detail: "Only if you create one: your email address and your DayLedger Pro subscription status. Everything else in DayLedger works without an account.")
-                PrivacyRow(icon: "chart.bar", title: "Anonymous usage counts (optional)",
-                           detail: "Only if you switch them on below: the day you first reached each of five steps in the app. Never anything about your money.")
+                PrivacyRow(icon: "building.columns", title: String(localized: "Bank transactions"),
+                           detail: String(localized: "Merchant, amount, time and category for accounts you connect. Read-only: DayLedger cannot move money."))
+                PrivacyRow(icon: "location", title: String(localized: "Places you visit"),
+                           detail: String(localized: "Only if you turn on location logging. Uses iOS visit detection (not continuous GPS) to record arrival and departure times, the visit's coordinates and a nearby place name."))
+                PrivacyRow(icon: "calendar", title: String(localized: "Calendar"),
+                           detail: String(localized: "Only if you turn on calendar writing. DayLedger writes to its own \"DayLedger\" calendar (Apple Calendar on this iPhone, or Google Calendar if you choose it) and reads only busy/free times from your other calendars, never their titles or details."))
+                PrivacyRow(icon: "sparkles", title: String(localized: "AI suggestions (optional, DayLedger Pro)"),
+                           detail: String(localized: "Only if you turn them on and ask for suggestions."))
+                PrivacyRow(icon: "person.crop.circle", title: String(localized: "Your DayLedger account (optional)"),
+                           detail: String(localized: "Only if you create one: your email address and your DayLedger Pro subscription status. Everything else in DayLedger works without an account."))
+                PrivacyRow(icon: "chart.bar", title: String(localized: "Anonymous usage counts (optional)"),
+                           detail: String(localized: "Only if you switch them on below: the day you first reached each of five steps in the app. Never anything about your money."))
             }
 
             Section("Where it goes") {
-                PrivacyRow(icon: "iphone", title: "On this device",
-                           detail: "Transactions and visits are stored on your iPhone so DayLedger works offline. Sign-in tokens and API keys are kept in the iOS Keychain and never leave the device except to the service they belong to.")
-                PrivacyRow(icon: "lock.icloud", title: "Your DayLedger account (DayLedger Pro)",
-                           detail: "If you sign in, transactions sync to your account so they survive a new iPhone. Visits sync only if you turn on visit sync. Both are end-to-end encrypted on your iPhone before upload, with a key kept in your iCloud Keychain (and, if you make one, unlockable with a recovery key only you have): DayLedger's servers store only ciphertext and can't read merchants, amounts, places or coordinates. Your preferences (such as which features are on) are synced unencrypted; budgets stay on this iPhone. Bank, Google and AI keys are never uploaded. Settings → Keep history deletes older transactions and visits here and in your account.")
-                PrivacyRow(icon: "arrow.left.arrow.right", title: "TrueLayer and your bank",
-                           detail: "TrueLayer passes transactions from your bank straight to the app. Your bank password is entered on your bank's own page, never in DayLedger. When connecting or refreshing access, DayLedger's server adds the app's TrueLayer credentials to the request; it passes the access tokens through without storing or logging them.")
-                PrivacyRow(icon: "calendar.badge.plus", title: "Your calendar",
-                           detail: "Visit entries (place, times, matching spend) are written to your DayLedger calendar: on this iPhone (and iCloud, if your calendars sync there) with Apple Calendar, or in your Google account with Google Calendar.")
-                PrivacyRow(icon: "sparkles", title: "AI provider",
-                           detail: "When you ask for suggestions, an anonymised summary goes through DayLedger's server to Anthropic (Claude): place names with typical days and times, spending per category rounded to £5, and busy/free blocks. Never coordinates, addresses, account numbers, individual transactions or event titles. DayLedger stores neither the summary nor the answer, only how many requests you made today.")
-                PrivacyRow(icon: "xmark.shield", title: "No tracking",
-                           detail: "DayLedger has no ads and no third-party analytics, and never sells your data. The only usage information it can send is the anonymous counts below, and only if you switch them on.")
+                PrivacyRow(icon: "iphone", title: String(localized: "On this device"),
+                           detail: String(localized: "Transactions and visits are stored on your iPhone so DayLedger works offline. Sign-in tokens and API keys are kept in the iOS Keychain and never leave the device except to the service they belong to."))
+                PrivacyRow(icon: "lock.icloud", title: String(localized: "Your DayLedger account (DayLedger Pro)"),
+                           detail: String(localized: "If you sign in, transactions sync to your account so they survive a new iPhone. Visits sync only if you turn on visit sync. Both are end-to-end encrypted on your iPhone before upload, with a key kept in your iCloud Keychain (and, if you make one, unlockable with a recovery key only you have): DayLedger's servers store only ciphertext and can't read merchants, amounts, places or coordinates. Your preferences (such as which features are on) are synced unencrypted; budgets stay on this iPhone. Bank, Google and AI keys are never uploaded. Settings → Keep history deletes older transactions and visits here and in your account."))
+                PrivacyRow(icon: "arrow.left.arrow.right", title: String(localized: "TrueLayer and your bank"),
+                           detail: String(localized: "TrueLayer passes transactions from your bank straight to the app. Your bank password is entered on your bank's own page, never in DayLedger. When connecting or refreshing access, DayLedger's server adds the app's TrueLayer credentials to the request; it passes the access tokens through without storing or logging them."))
+                PrivacyRow(icon: "calendar.badge.plus", title: String(localized: "Your calendar"),
+                           detail: String(localized: "Visit entries (place, times, matching spend) are written to your DayLedger calendar: on this iPhone (and iCloud, if your calendars sync there) with Apple Calendar, or in your Google account with Google Calendar."))
+                PrivacyRow(icon: "sparkles", title: String(localized: "AI provider"),
+                           detail: String(localized: "When you ask for suggestions, an anonymised summary goes through DayLedger's server to Anthropic (Claude): place names with typical days and times, spending per category rounded to £5, and busy/free blocks. Never coordinates, addresses, account numbers, individual transactions or event titles. DayLedger stores neither the summary nor the answer, only how many requests you made today."))
+                PrivacyRow(icon: "xmark.shield", title: String(localized: "No tracking"),
+                           detail: String(localized: "DayLedger has no ads and no third-party analytics, and never sells your data. The only usage information it can send is the anonymous counts below, and only if you switch them on."))
             }
 
             Section {
@@ -90,16 +90,16 @@ struct PrivacyView: View {
             let report = await eraser.eraseAll(deleteCalendars: deleteCalendars)
             isErasing = false
             if let reason = report.abortedReason {
-                resultTitle = "Nothing was deleted"
+                resultTitle = String(localized: "Nothing was deleted")
                 resultMessage = reason
                 return
             }
             // The erase switched usage counts off (and asked for the counts already sent to be deleted).
             sharesUsageCounts = false
-            resultTitle = "Data deleted"
+            resultTitle = String(localized: "Data deleted")
             resultMessage = report.failures.isEmpty
-                ? "All DayLedger data has been removed from this device."
-                : "Most data was removed, but some items failed:\n" + report.failures.joined(separator: "\n")
+                ? String(localized: "All DayLedger data has been removed from this device.")
+                : String(localized: "Most data was removed, but some items failed:\n") + report.failures.joined(separator: "\n")
         }
     }
 }

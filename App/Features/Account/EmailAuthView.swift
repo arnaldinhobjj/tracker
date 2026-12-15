@@ -81,7 +81,7 @@ struct EmailAuthView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        passwordField("Password", text: $form.password, field: .password)
+                        passwordField(String(localized: "Password"), text: $form.password, field: .password)
                             .textContentType(form.mode == .register ? .newPassword : .password)
                             .submitLabel(form.mode == .register ? .next : .go)
                             .onSubmit {
@@ -102,7 +102,7 @@ struct EmailAuthView: View {
 
                 if form.mode == .register {
                     VStack(alignment: .leading, spacing: 4) {
-                        passwordField("Confirm password", text: $form.confirmPassword, field: .confirm)
+                        passwordField(String(localized: "Confirm password"), text: $form.confirmPassword, field: .confirm)
                             .textContentType(.newPassword)
                             .submitLabel(.go)
                             .onSubmit(submit)
@@ -113,8 +113,8 @@ struct EmailAuthView: View {
             } footer: {
                 if form.mode == .register {
                     VStack(alignment: .leading, spacing: 4) {
-                        PasswordRule(text: "At least \(EmailAuthForm.minimumPasswordLength) characters", isMet: form.hasMinimumLength)
-                        PasswordRule(text: "Both passwords match", isMet: form.passwordsMatch)
+                        PasswordRule(text: String(localized: "At least \(EmailAuthForm.minimumPasswordLength) characters"), isMet: form.hasMinimumLength)
+                        PasswordRule(text: String(localized: "Both passwords match"), isMet: form.passwordsMatch)
                     }
                     .padding(.top, 4)
                 }
@@ -227,7 +227,7 @@ struct EmailAuthView: View {
     private func sendReset() {
         touched.insert(.email)
         guard form.canRequestReset else {
-            error = UserFacingError(title: "Enter your email first", message: "Type the email address you registered with, then tap \"Forgot password?\" again.")
+            error = UserFacingError(title: String(localized: "Enter your email first"), message: String(localized: "Type the email address you registered with, then tap \"Forgot password?\" again."))
             return
         }
         isSendingReset = true
@@ -315,8 +315,8 @@ struct NewPasswordView: View {
                         .textContentType(.newPassword)
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
-                        PasswordRule(text: "At least \(EmailAuthForm.minimumPasswordLength) characters", isMet: password.count >= EmailAuthForm.minimumPasswordLength)
-                        PasswordRule(text: "Both passwords match", isMet: !confirm.isEmpty && password == confirm)
+                        PasswordRule(text: String(localized: "At least \(EmailAuthForm.minimumPasswordLength) characters"), isMet: password.count >= EmailAuthForm.minimumPasswordLength)
+                        PasswordRule(text: String(localized: "Both passwords match"), isMet: !confirm.isEmpty && password == confirm)
                     }
                 }
             }

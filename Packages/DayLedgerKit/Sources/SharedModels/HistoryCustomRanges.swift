@@ -70,11 +70,11 @@ public struct HistoryCustomAmountRange: Equatable, Hashable, Sendable {
     /// "£10 to £50", "£10 or more", "Up to £50" or "Exactly £12.50".
     public var displayName: String {
         switch (minimumMinor, maximumMinor) {
-        case let (lower?, upper?) where lower == upper: return "Exactly \(Self.short(lower))"
-        case let (lower?, upper?): return "\(Self.short(lower)) to \(Self.short(upper))"
-        case let (lower?, nil): return "\(Self.short(lower)) or more"
-        case let (nil, upper?): return "Up to \(Self.short(upper))"
-        case (nil, nil): return "Any amount"
+        case let (lower?, upper?) where lower == upper: return String(localized: "Exactly \(Self.short(lower))")
+        case let (lower?, upper?): return String(localized: "\(Self.short(lower)) to \(Self.short(upper))")
+        case let (lower?, nil): return String(localized: "\(Self.short(lower)) or more")
+        case let (nil, upper?): return String(localized: "Up to \(Self.short(upper))")
+        case (nil, nil): return String(localized: "Any amount")
         }
     }
 
@@ -131,9 +131,9 @@ public struct HistoryCustomDateRange: Equatable, Hashable, Sendable {
         if calendar.isDate(start, inSameDayAs: end) { return text(start, full) }
         let first = calendar.dateComponents([.year, .month], from: start)
         let last = calendar.dateComponents([.year, .month], from: end)
-        if first.year != last.year { return "\(text(start, full)) to \(text(end, full))" }
-        if first.month != last.month { return "\(text(start, "dMMM")) to \(text(end, full))" }
-        return "\(text(start, "d")) to \(text(end, full))"
+        if first.year != last.year { return String(localized: "\(text(start, full)) to \(text(end, full))") }
+        if first.month != last.month { return String(localized: "\(text(start, "dMMM")) to \(text(end, full))") }
+        return String(localized: "\(text(start, "d")) to \(text(end, full))")
     }
 }
 

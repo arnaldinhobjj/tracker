@@ -30,10 +30,10 @@ public enum HistoryAmountRange: String, CaseIterable, Codable, Sendable, Hashabl
 
     public var displayName: String {
         switch self {
-        case .under10: return "Under £10"
-        case .from10To50: return "£10 to £50"
-        case .from50To100: return "£50 to £100"
-        case .over100: return "£100 or more"
+        case .under10: return String(localized: "Under £10")
+        case .from10To50: return String(localized: "£10 to £50")
+        case .from50To100: return String(localized: "£50 to £100")
+        case .over100: return String(localized: "£100 or more")
         }
     }
 
@@ -55,11 +55,11 @@ public enum HistoryDateRange: String, CaseIterable, Codable, Sendable, Hashable 
 
     public var displayName: String {
         switch self {
-        case .last7Days: return "Last 7 days"
-        case .thisMonth: return "This month"
-        case .lastMonth: return "Last month"
-        case .last90Days: return "Last 90 days"
-        case .thisYear: return "This year"
+        case .last7Days: return String(localized: "Last 7 days")
+        case .thisMonth: return String(localized: "This month")
+        case .lastMonth: return String(localized: "Last month")
+        case .last90Days: return String(localized: "Last 90 days")
+        case .thisYear: return String(localized: "This year")
         }
     }
 
