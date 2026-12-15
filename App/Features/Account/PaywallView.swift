@@ -121,9 +121,9 @@ struct PaywallView: View {
 
     private var benefits: some View {
         VStack(alignment: .leading, spacing: Design.Spacing.lg) {
-            Benefit(icon: "lock.icloud", title: "Synced and backed up", detail: "End-to-end encrypted across your devices, so only you can read it. Visits too, if you choose.")
-            Benefit(icon: "sparkles", title: "AI suggestions", detail: "Events proposed from an anonymised summary of your routine. Nothing is added until you approve it.")
-            Benefit(icon: "checkmark.circle", title: "Free without Pro", detail: "Spending, widgets, places and your calendar diary stay free on this iPhone.")
+            Benefit(icon: "lock.icloud", title: String(localized: "Synced and backed up"), detail: String(localized: "End-to-end encrypted across your devices, so only you can read it. Visits too, if you choose."))
+            Benefit(icon: "sparkles", title: String(localized: "AI suggestions"), detail: String(localized: "Events proposed from an anonymised summary of your routine. Nothing is added until you approve it."))
+            Benefit(icon: "checkmark.circle", title: String(localized: "Free without Pro"), detail: String(localized: "Spending, widgets, places and your calendar diary stay free on this iPhone."))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .designCard(padding: Design.Spacing.lg)
@@ -164,13 +164,13 @@ struct PaywallView: View {
                                detail: String(localized: "Sync, backup and AI suggestions unlock straight away. Nothing to pay today."))]
         let reminderDay = trialDays - reminderLeadDays
         if reminderDay > 0, let reminderDate = calendar.date(byAdding: .day, value: reminderDay, to: today) {
-            steps.append(TrialStep(id: 1, icon: "bell", when: "Day \(reminderDay)",
+            steps.append(TrialStep(id: 1, icon: "bell", when: String(localized: "Day \(reminderDay)"),
                                    title: String(localized: "Reminder"),
-                                   detail: "On \(dayAndMonth(reminderDate)) DayLedger notifies you that your trial ends in \(reminderLeadDays) days, if you allow notifications."))
+                                   detail: String(localized: "On \(dayAndMonth(reminderDate)) DayLedger notifies you that your trial ends in \(reminderLeadDays) days, if you allow notifications.")))
         }
-        steps.append(TrialStep(id: 2, icon: "creditcard", when: "Day \(trialDays)",
+        steps.append(TrialStep(id: 2, icon: "creditcard", when: String(localized: "Day \(trialDays)"),
                                title: String(localized: "First charge"),
-                               detail: "\(price) on \(dayAndMonth(chargeDate)), unless you cancel at least 24 hours before."))
+                               detail: String(localized: "\(price) on \(dayAndMonth(chargeDate)), unless you cancel at least 24 hours before.")))
         return steps
     }
 
@@ -268,7 +268,7 @@ struct PaywallView: View {
     /// The win-back offer's label on the plan that carries one; otherwise the yearly saving.
     private func planBadge(_ plan: ProPlan, product: Product) -> String? {
         if let offerBadge = lapsedCopy(for: product)?.badge { return offerBadge }
-        return plan == .yearly ? subscriptions.yearlySavingPercent.map { "Save \($0)%" } : nil
+        return plan == .yearly ? subscriptions.yearlySavingPercent.map { String(localized: "Save \($0)%") } : nil
     }
 
     private func planTitle(_ plan: ProPlan) -> String {
@@ -281,12 +281,12 @@ struct PaywallView: View {
     private func planDetail(_ plan: ProPlan, product: Product) -> String {
         switch plan {
         case .monthly:
-            return "\(product.displayPrice)/month"
+            return String(localized: "\(product.displayPrice)/month")
         case .yearly:
             if let perMonth = subscriptions.yearlyPricePerMonth {
-                return "\(product.displayPrice)/year, which is \(perMonth)/month"
+                return String(localized: "\(product.displayPrice)/year, which is \(perMonth)/month")
             }
-            return "\(product.displayPrice)/year"
+            return String(localized: "\(product.displayPrice)/year")
         }
     }
 
@@ -322,13 +322,14 @@ struct PaywallView: View {
 
     /// E.g. "£39.99/year".
     private func recurringPrice(for product: Product) -> String {
-        ProPlan(productID: product.id) == .yearly ? "\(product.displayPrice)/year" : "\(product.displayPrice)/month"
+        ProPlan(productID: product.id) == .yearly ? String(localized: "\(product.displayPrice)/year")
+                                                   : String(localized: "\(product.displayPrice)/month")
     }
 
     private func priceLine(for product: Product) -> String {
         let price = recurringPrice(for: product)
         if subscriptions.introOfferDescription != nil {
-            return "Then \(price) after the free trial"
+            return String(localized: "Then \(price) after the free trial")
         }
         if let welcomeBack = lapsedCopy(for: product) {
             return welcomeBack.priceLine

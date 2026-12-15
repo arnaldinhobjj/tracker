@@ -86,10 +86,10 @@ public struct ProposalParser: Sendable {
     public func parse(_ text: String) throws -> ProposalParseResult {
         guard let data = Self.extractJSON(from: text).data(using: .utf8),
               let payload = try? JSONDecoder().decode(Payload.self, from: data) else {
-            throw AIError.invalidResponse("The AI response wasn't valid JSON.")
+            throw AIError.invalidResponse(String(localized: "The AI response wasn't valid JSON."))
         }
         guard let items = payload.proposals else {
-            throw AIError.invalidResponse("The AI response had no proposals list.")
+            throw AIError.invalidResponse(String(localized: "The AI response had no proposals list."))
         }
 
         var accepted: [EventProposal] = []

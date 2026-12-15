@@ -82,9 +82,9 @@ struct WelcomeView: View {
                 .padding(.horizontal, 32)
 
             VStack(alignment: .leading, spacing: 10) {
-                FeatureRow(icon: "lock.icloud", text: "Synced and backed up, end-to-end encrypted")
-                FeatureRow(icon: "sparkles", text: "AI suggestions from your routine")
-                FeatureRow(icon: "iphone", text: "Everything else works without an account")
+                FeatureRow(icon: "lock.icloud", text: String(localized: "Synced and backed up, end-to-end encrypted"))
+                FeatureRow(icon: "sparkles", text: String(localized: "AI suggestions from your routine"))
+                FeatureRow(icon: "iphone", text: String(localized: "Everything else works without an account"))
             }
             .padding(.top, 8)
         }
@@ -185,7 +185,7 @@ struct WelcomeView: View {
     /// Built as a `String` first: Markdown links are only parsed from a complete string, not from
     /// interpolated placeholders.
     static func legalMarkdown(terms: URL, privacy: URL) -> LocalizedStringKey {
-        let markdown: String = "By continuing you agree to the [Terms of Use](\(terms.absoluteString)) and [Privacy Policy](\(privacy.absoluteString))."
+        let markdown = String(localized: "By continuing you agree to the [Terms of Use](\(terms.absoluteString)) and [Privacy Policy](\(privacy.absoluteString)).")
         return LocalizedStringKey(markdown)
     }
 
@@ -203,7 +203,7 @@ struct WelcomeView: View {
             }
         case .failure(let failure):
             if let authError = failure as? ASAuthorizationError, authError.code == .canceled { return }
-            error = UserFacingError(title: "Couldn't sign in with Apple", message: failure.localizedDescription)
+            error = UserFacingError(title: String(localized: "Couldn't sign in with Apple"), message: failure.localizedDescription)
         }
     }
 

@@ -45,11 +45,11 @@ public struct InviteOffer: Equatable, Sendable {
     /// The text shared with the link. It says nothing about the sender's own money: an invite
     /// never carries spending figures.
     public var shareMessage: String {
-        "I use DayLedger to keep track of my spending. Here's a free month of DayLedger Pro: open this link on your iPhone, or enter the code \(code) in the App Store."
+        String(localized: "I use DayLedger to keep track of my spending. Here's a free month of DayLedger Pro: open this link on your iPhone, or enter the code \(code) in the App Store.")
     }
 
     /// Subject line where the share target has one (Mail).
-    public static let shareSubject = "A free month of DayLedger Pro"
+    public static let shareSubject = String(localized: "A free month of DayLedger Pro")
 
     private static func isCodeCharacter(_ character: Character) -> Bool {
         character.isASCII && (character.isLetter || character.isNumber)

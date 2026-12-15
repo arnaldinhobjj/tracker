@@ -91,7 +91,7 @@ final class TodayViewModel {
         if let failure = outcome.failures.first {
             error = UserFacingError(failure.error)
         } else if let storageError = outcome.storageError {
-            error = UserFacingError(title: "Couldn't save transactions", message: storageError.localizedDescription, action: .retry)
+            error = UserFacingError(title: String(localized: "Couldn't save transactions"), message: storageError.localizedDescription, action: .retry)
         } else {
             error = nil
         }

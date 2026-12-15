@@ -65,6 +65,7 @@ struct InsightsView: View {
             }
             .navigationTitle("Insights")
             .onAppear { model.reload() }
+            .task(id: AccountBalanceService.current?.summary) { await PaydayForecastService.current?.refresh() }
             .navigationDestination(item: $openCard) { card in
                 switch card {
                 case .thisMonth:

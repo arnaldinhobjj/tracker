@@ -90,10 +90,10 @@ struct CloudSyncSettingsSection: View {
     }
 
     private var footer: String {
-        var text = "Transactions are end-to-end encrypted on this iPhone before they're uploaded: only your devices can read them, not DayLedger. The key is kept in iCloud Keychain; a recovery key lets you restore it without iCloud Keychain. "
+        var text = String(localized: "Transactions are end-to-end encrypted on this iPhone before they're uploaded: only your devices can read them, not DayLedger. The key is kept in iCloud Keychain; a recovery key lets you restore it without iCloud Keychain. ")
         text += settings.visitSyncEnabled
-            ? "Visits (places and times) are synced too, encrypted, on all your devices."
-            : "Visits stay on your devices unless you turn on visit sync."
+            ? String(localized: "Visits (places and times) are synced too, encrypted, on all your devices.")
+            : String(localized: "Visits stay on your devices unless you turn on visit sync.")
         return text
     }
 

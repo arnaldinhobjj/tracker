@@ -231,11 +231,11 @@ final class SubscriptionManager {
 
     static func describe(_ period: Product.SubscriptionPeriod) -> String {
         switch period.unit {
-        case .day: return "\(period.value)-day"
-        case .week: return "\(period.value * 7)-day"
-        case .month: return "\(period.value)-month"
-        case .year: return "\(period.value)-year"
-        @unknown default: return "free"
+        case .day: return String(localized: "\(period.value)-day")
+        case .week: return String(localized: "\(period.value * 7)-day")
+        case .month: return String(localized: "\(period.value)-month")
+        case .year: return String(localized: "\(period.value)-year")
+        @unknown default: return String(localized: "free")
         }
     }
 
@@ -334,7 +334,7 @@ final class SubscriptionManager {
     func purchase() async {
         guard mode == .live else { return }
         guard let product else {
-            error = UserFacingError(title: "Subscription unavailable", message: "Couldn't load DayLedger Pro from the App Store. Check your connection and try again.", action: .retry)
+            error = UserFacingError(title: String(localized: "Subscription unavailable"), message: String(localized: "Couldn't load DayLedger Pro from the App Store. Check your connection and try again."), action: .retry)
             return
         }
         guard let userID else { return }
@@ -350,14 +350,14 @@ final class SubscriptionManager {
             case .success(let verification):
                 await handle(verification)
             case .pending:
-                notice = "Your purchase is waiting for approval. DayLedger will unlock as soon as it's approved."
+                notice = String(localized: "Your purchase is waiting for approval. DayLedger will unlock as soon as it's approved.")
             case .userCancelled:
                 break
             @unknown default:
                 break
             }
         } catch {
-            self.error = UserFacingError(title: "Purchase failed", message: error.localizedDescription, action: .retry)
+            self.error = UserFacingError(title: String(localized: "Purchase failed"), message: error.localizedDescription, action: .retry)
         }
     }
 
@@ -381,7 +381,7 @@ final class SubscriptionManager {
         }
         if !isEntitled { await refreshEntitlement() }
         if !found && !isEntitled {
-            notice = "No DayLedger Pro subscription was found for this Apple ID."
+            notice = String(localized: "No DayLedger Pro subscription was found for this Apple ID.")
         }
     }
 
@@ -512,19 +512,19 @@ enum BackendError {
     static func subscriptionError(code: String?, message: String?) -> UserFacingError {
         switch code {
         case "account_mismatch":
-            return UserFacingError(title: "Subscription belongs to another account",
-                                   message: "This App Store subscription was bought for a different DayLedger account. Log in with that account, or subscribe with another Apple ID.")
+            return UserFacingError(title: String(localized: "Subscription belongs to another account"),
+                                   message: String(localized: "This App Store subscription was bought for a different DayLedger account. Log in with that account, or subscribe with another Apple ID."))
         case "subscription_in_use":
-            return UserFacingError(title: "Subscription already in use",
-                                   message: "This App Store subscription is already linked to another DayLedger account.")
+            return UserFacingError(title: String(localized: "Subscription already in use"),
+                                   message: String(localized: "This App Store subscription is already linked to another DayLedger account."))
         case "bundle_mismatch":
-            return UserFacingError(title: "Purchase not for this app", message: "That purchase belongs to a different app.")
+            return UserFacingError(title: String(localized: "Purchase not for this app"), message: String(localized: "That purchase belongs to a different app."))
         case "not_a_subscription":
-            return UserFacingError(title: "Not a subscription", message: "That purchase isn't a DayLedger Pro subscription.")
+            return UserFacingError(title: String(localized: "Not a subscription"), message: String(localized: "That purchase isn't a DayLedger Pro subscription."))
         case "invalid_signature":
-            return UserFacingError(title: "Couldn't verify the purchase", message: "The App Store receipt couldn't be verified. Try \"Restore purchases\".", action: .retry)
+            return UserFacingError(title: String(localized: "Couldn't verify the purchase"), message: String(localized: "The App Store receipt couldn't be verified. Try \"Restore purchases\"."), action: .retry)
         default:
-            return UserFacingError(title: "Couldn't verify the purchase",
+            return UserFacingError(title: String(localized: "Couldn't verify the purchase"),
                                    message: message ?? String(localized: "Please try \"Restore purchases\" in a moment."), action: .retry)
         }
     }
