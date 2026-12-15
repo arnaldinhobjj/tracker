@@ -358,7 +358,7 @@ struct RecurringPaymentRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if showsYearlyCost && payment.cadence != .yearly {
-                    Text("\(MoneyFormatting.string(minorUnits: payment.yearlyCostMinor)) a year")
+                    DiscreetText(String(localized: "\(MoneyFormatting.string(minorUnits: payment.yearlyCostMinor)) a year"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -373,6 +373,7 @@ struct RecurringPaymentRow: View {
             }
             VStack(alignment: .trailing, spacing: 2) {
                 Text(MoneyFormatting.string(minorUnits: payment.amountMinor))
+                    .discreetAmount()
                     .monospacedDigit()
                 if let rise = payment.priceRiseMinor {
                     PriceRiseLabel(riseMinor: rise)
@@ -395,12 +396,13 @@ struct RecurringPaymentRow: View {
 /// "Up £1.00" on a regular payment whose latest price went up.
 struct PriceRiseLabel: View {
     let riseMinor: Int
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     var body: some View {
-        Label("Up \(MoneyFormatting.string(minorUnits: riseMinor))", systemImage: "arrow.up.right")
+        Label("Up \(DiscreetAmounts.money(minorUnits: riseMinor, hidden: hidesAmounts))", systemImage: "arrow.up.right")
             .font(.caption)
             .foregroundStyle(.orange)
-            .accessibilityLabel(Text("Price went up by \(MoneyFormatting.string(minorUnits: riseMinor))"))
+            .accessibilityLabel(hidesAmounts ? Text("Price went up") : Text("Price went up by \(MoneyFormatting.string(minorUnits: riseMinor))"))
             .accessibilityIdentifier("priceRise")
     }
 }

@@ -10,6 +10,8 @@ struct GoalsCard: View {
     let open: () -> Void
 
     @State private var overview = GoalsOverview([])
+    /// Today's eye button: amounts show as "••••".
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     var body: some View {
         let title = String(localized: "Savings goals")
@@ -57,7 +59,8 @@ struct GoalsCard: View {
     /// "£330.00 of £1,700.00 saved".
     private var subtitle: String? {
         guard !overview.isEmpty else { return nil }
-        return String(localized: "\(MoneyFormatting.string(minorUnits: overview.savedMinor)) of \(MoneyFormatting.string(minorUnits: overview.targetMinor)) saved")
+        let line = String(localized: "\(MoneyFormatting.string(minorUnits: overview.savedMinor)) of \(MoneyFormatting.string(minorUnits: overview.targetMinor)) saved")
+        return hidesAmounts ? DiscreetAmounts.masked(line) : line
     }
 
     private func reload() {
