@@ -1,8 +1,8 @@
 import SharedModels
 import SwiftUI
 
-/// The Until payday card: what will most likely be left when pay next comes in, as a range, with
-/// the three figures it comes from. "How it's worked out" opens the full explanation. Shown only
+/// The Until payday card: first what is counted (the balances, plus income and minus bills due
+/// before payday), then what usual everyday spending would leave at that pace. "How it's worked out" opens the full explanation. Shown only
 /// while there are balances and a payday DayLedger can expect; worked out on this iPhone.
 struct PaydayForecastCard: View {
     let forecast: PaydayForecast
@@ -20,17 +20,17 @@ struct PaydayForecastCard: View {
             SectionHeader(verbatim: String(localized: "Until payday"), subtitle: PaydayForecastText.paydayLine(forecast))
 
             VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
-                Text(verbatim: PaydayForecastText.leftRange(forecast))
+                Text(verbatim: PaydayForecastText.money(forecast.knownMinor, forecast.currency))
                     .font(.title.weight(.semibold))
                     .monospacedDigit()
-                    .foregroundStyle(Design.Palette.textPrimary)
-                Text(verbatim: PaydayForecastText.outlookLine(forecast))
+                    .foregroundStyle(forecast.knownMinor < 0 ? Design.Palette.negative : Design.Palette.textPrimary)
+                Text("Left after the bills and income due before payday")
                     .font(.footnote)
-                    .foregroundStyle(PaydayForecastText.outlookColor(forecast))
+                    .foregroundStyle(Design.Palette.textSecondary)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text("Left on payday"))
-            .accessibilityValue(Text(verbatim: "\(PaydayForecastText.leftRange(forecast)). \(PaydayForecastText.outlookLine(forecast))"))
+            .accessibilityLabel(Text("Left after bills"))
+            .accessibilityValue(Text(verbatim: PaydayForecastText.money(forecast.knownMinor, forecast.currency)))
             .accessibilityIdentifier("paydayForecastRange")
 
             CardFigureRow(title: String(localized: "Balances now"),
@@ -46,9 +46,11 @@ struct PaydayForecastCard: View {
                               value: PaydayForecastText.money(-forecast.paymentsMinor, forecast.currency),
                               detail: PaydayForecastText.paymentsCount(forecast.payments.count))
             }
-            CardFigureRow(title: String(localized: "Everyday spending"),
-                          value: PaydayForecastText.spendRange(forecast),
-                          detail: PaydayForecastText.spendDetail(forecast))
+
+            Text(verbatim: PaydayForecastText.paceLine(forecast))
+                .font(.subheadline)
+                .foregroundStyle(PaydayForecastText.outlookColor(forecast))
+                .accessibilityIdentifier("paydayForecastPace")
 
             Button(action: showDetails) {
                 Text("How it's worked out")
@@ -65,7 +67,7 @@ struct PaydayForecastCard: View {
     }
 }
 
-/// Today's line for the forecast: the range left on payday and when pay is due. A tap opens the
+/// Today's line for the forecast: what's left after the bills due, the usual pace and when pay is due. A tap opens the
 /// page that explains it.
 struct PaydayForecastTodayRow: View {
     let forecast: PaydayForecast
@@ -79,27 +81,29 @@ struct PaydayForecastTodayRow: View {
                     Label("Until payday", systemImage: "calendar.badge.clock")
                         .foregroundStyle(Design.Palette.textPrimary)
                     Spacer(minLength: Design.Spacing.sm)
-                    Text(verbatim: PaydayForecastText.leftRange(forecast))
+                    Text(verbatim: PaydayForecastText.money(forecast.knownMinor, forecast.currency))
                         .monospacedDigit()
                         .fontWeight(.semibold)
-                        .foregroundStyle(forecast.outlook == .comfortable
-                                         ? Design.Palette.textPrimary : PaydayForecastText.outlookColor(forecast))
+                        .foregroundStyle(forecast.knownMinor < 0 ? Design.Palette.negative : Design.Palette.textPrimary)
                 }
+                Text(verbatim: String(localized: "After bills due. About \(PaydayForecastText.money(forecast.perDayMinor, forecast.currency)) a day leaves about \(PaydayForecastText.roughMoney(forecast.likelyMinor, forecast.currency))."))
+                    .font(.footnote)
+                    .foregroundStyle(PaydayForecastText.outlookColor(forecast))
                 Text(verbatim: PaydayForecastText.paydayLine(forecast))
                     .font(.footnote)
                     .foregroundStyle(Design.Palette.textSecondary)
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Left on payday"))
-        .accessibilityValue(Text(verbatim: "\(PaydayForecastText.leftRange(forecast)). \(PaydayForecastText.paydayLine(forecast)). \(PaydayForecastText.outlookLine(forecast))"))
+        .accessibilityLabel(Text("Until payday"))
+        .accessibilityValue(Text(verbatim: "\(PaydayForecastText.money(forecast.knownMinor, forecast.currency)) after bills due. \(PaydayForecastText.paceLine(forecast)) \(PaydayForecastText.paydayLine(forecast))"))
         .accessibilityIdentifier("todayPaydayForecast")
     }
 }
 
 /// The wording the card and its page share.
 enum PaydayForecastText {
-    /// Range ends are rounded to this (£10): pence would suggest a precision the forecast hasn't got.
+    /// Estimates are rounded to this (£10): pence would suggest a precision they haven't got.
     static let roundingMinor = 1_000
 
     static func rounded(_ minor: Int) -> Int {
@@ -117,35 +121,6 @@ enum PaydayForecastText {
         return value.formatted(.currency(code: currency).precision(.fractionLength(0)).locale(Locale(identifier: "en_GB")))
     }
 
-    /// "£420 to £610", or one figure when both ends round the same.
-    static func range(low: Int, high: Int, currency: String) -> String {
-        let low = roughMoney(low, currency)
-        let high = roughMoney(high, currency)
-        return low == high ? low : String(localized: "\(low) to \(high)")
-    }
-
-    static func leftRange(_ forecast: PaydayForecast) -> String {
-        range(low: forecast.lowMinor, high: forecast.highMinor, currency: forecast.currency)
-    }
-
-    /// Everyday spending still to come before payday.
-    static func spendRange(_ forecast: PaydayForecast) -> String {
-        range(low: forecast.toSpendLowMinor, high: forecast.toSpendHighMinor, currency: forecast.currency)
-    }
-
-    /// What a usual stretch of that many days costs, before today's spending is taken off.
-    static func usualSpendRange(_ forecast: PaydayForecast) -> String {
-        range(low: forecast.spendLowMinor, high: forecast.spendHighMinor, currency: forecast.currency)
-    }
-
-    /// "Usual for 13 days" or, once something was spent today, "Usual for 13 days, less today's £12".
-    static func spendDetail(_ forecast: PaydayForecast) -> String {
-        guard forecast.spentTodayMinor > 0 else { return daysLine(forecast.days) }
-        let today = money(forecast.spentTodayMinor, forecast.currency)
-        return forecast.days == 1 ? String(localized: "Usual for 1 day, less today's \(today)")
-                                  : String(localized: "Usual for \(forecast.days) days, less today's \(today)")
-    }
-
     /// "Pay expected Thu 25 Dec, in 13 days".
     static func paydayLine(_ forecast: PaydayForecast) -> String {
         let date = forecast.payday.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
@@ -154,33 +129,21 @@ enum PaydayForecastText {
             : String(localized: "Pay expected \(date), in \(forecast.days) days")
     }
 
-    /// "Usual for 13 days".
-    static func daysLine(_ days: Int) -> String {
-        days == 1 ? String(localized: "Usual for 1 day") : String(localized: "Usual for \(days) days")
-    }
-
     static func paymentsCount(_ count: Int) -> String {
         count == 1 ? String(localized: "1 due before payday") : String(localized: "\(count) due before payday")
     }
 
-    /// What the range means in a sentence.
-    static func outlookLine(_ forecast: PaydayForecast) -> String {
-        let likely = roughMoney(forecast.likelyMinor, forecast.currency)
-        switch forecast.outlook {
-        case .comfortable:
-            return String(localized: "Most likely about \(likely) left when pay comes in.")
-        case .tight:
-            return String(localized: "Most likely about \(likely) left, but a dearer stretch could take you below zero.")
-        case .short:
-            return String(localized: "At your usual spending you'd be about \(roughMoney(-forecast.likelyMinor, forecast.currency)) short before pay comes in.")
-        }
+    /// "You usually spend about £40 a day. At that pace, about £600 is left on payday."
+    static func paceLine(_ forecast: PaydayForecast) -> String {
+        let perDay = money(forecast.perDayMinor, forecast.currency)
+        let left = forecast.likelyMinor
+        return left >= 0
+            ? String(localized: "You usually spend about \(perDay) a day on everyday things. At that pace, about \(roughMoney(left, forecast.currency)) is left on payday.")
+            : String(localized: "You usually spend about \(perDay) a day on everyday things. At that pace, you'd be about \(roughMoney(-left, forecast.currency)) short before payday.")
     }
 
+    /// Red when usual spending would run out before payday.
     static func outlookColor(_ forecast: PaydayForecast) -> Color {
-        switch forecast.outlook {
-        case .comfortable: Design.Palette.textSecondary
-        case .tight: Design.Palette.warning
-        case .short: Design.Palette.negative
-        }
+        forecast.likelyMinor < 0 ? Design.Palette.negative : Design.Palette.textSecondary
     }
 }

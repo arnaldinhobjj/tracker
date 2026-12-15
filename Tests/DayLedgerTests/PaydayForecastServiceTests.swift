@@ -34,8 +34,8 @@ final class PaydayForecastServiceTests: XCTestCase {
         await service.refresh(now: now)
         let forecast = try XCTUnwrap(service.forecast)
         let saved = try XCTUnwrap(store.load())
-        XCTAssertEqual(saved.lowMinor, forecast.lowMinor)
-        XCTAssertEqual(saved.highMinor, forecast.highMinor)
+        XCTAssertEqual(saved.knownMinor, forecast.knownMinor)
+        XCTAssertEqual(saved.likelyMinor, forecast.likelyMinor)
         XCTAssertEqual(saved.payday, forecast.payday)
         XCTAssertEqual(reloads, 1)
 

@@ -2,15 +2,15 @@ import SharedModels
 import SwiftUI
 import WidgetKit
 
-/// Until payday: what will most likely be left when pay comes in, as the app worked it out, and
-/// how many days are left. The amounts are hidden while the iPhone is locked.
+/// Until payday: what's left after the bills (and income) due before payday, the usual pace of
+/// everyday spending, and how many days are left. The amounts are hidden while the iPhone is locked.
 struct PaydayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: PaydayWidgetStore.widgetKind, provider: PaydayProvider()) { entry in
             PaydayWidgetView(entry: entry)
         }
         .configurationDisplayName("Until payday")
-        .description("What's likely to be left when pay comes in, and how many days to go.")
+        .description("What's left after the bills due before payday, and how many days to go.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -65,27 +65,28 @@ struct PaydayWidgetView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
-                Text(verbatim: range(snapshot))
+                Text(verbatim: money(snapshot.knownMinor, snapshot.currency))
                     .font(family == .systemSmall ? .title3.weight(.bold) : .title2.weight(.bold))
                     .monospacedDigit()
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
-                    .foregroundStyle(color(snapshot.outlook))
+                    .foregroundStyle(snapshot.knownMinor < 0 ? Color.red : Color.primary)
                     .privacySensitive()
-                Text("likely left on payday")
+                Text("after bills due")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
+                if family == .systemMedium {
+                    Text(verbatim: paceLine(snapshot))
+                        .font(.caption)
+                        .foregroundStyle(snapshot.likelyMinor < 0 ? Color.red : Color.secondary)
+                        .lineLimit(2)
+                        .privacySensitive()
+                }
                 Text(verbatim: daysLine(days, payday: snapshot.payday))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                if family == .systemMedium, snapshot.outlook != .comfortable {
-                    Text(snapshot.outlook == .short ? "Usual spending would run out before then." : "A dearer stretch could take you below zero.")
-                        .font(.caption2)
-                        .foregroundStyle(color(snapshot.outlook))
-                        .lineLimit(2)
-                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         } else {
@@ -94,7 +95,7 @@ struct PaydayWidgetView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
-                Text("Open DayLedger to see what's likely left on payday.")
+                Text("Open DayLedger to see what's left after bills until payday.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -102,29 +103,23 @@ struct PaydayWidgetView: View {
         }
     }
 
-    /// "£420 to £610", rounded to £10 like the app.
-    private func range(_ snapshot: PaydayWidgetSnapshot) -> String {
-        let low = rough(snapshot.lowMinor, snapshot.currency)
-        let high = rough(snapshot.highMinor, snapshot.currency)
-        return low == high ? low : "\(low)–\(high)"
+    private func money(_ minor: Int, _ currency: String) -> String {
+        MoneyFormatting.string(minorUnits: minor, currencyCode: currency)
     }
 
-    private func rough(_ minor: Int, _ currency: String) -> String {
-        let rounded = Int((Double(minor) / 1_000).rounded()) * 1_000
-        return (Decimal(rounded) / 100).formatted(.currency(code: currency).precision(.fractionLength(0)).locale(Locale(identifier: "en_GB")))
+    /// "About £40 a day leaves about £550", the estimate rounded to £10 like the app.
+    private func paceLine(_ snapshot: PaydayWidgetSnapshot) -> String {
+        let perDay = money(snapshot.perDayMinor, snapshot.currency)
+        let rounded = Int((Double(abs(snapshot.likelyMinor)) / 1_000).rounded()) * 1_000
+        let left = (Decimal(rounded) / 100).formatted(.currency(code: snapshot.currency).precision(.fractionLength(0)).locale(Locale(identifier: "en_GB")))
+        return snapshot.likelyMinor >= 0
+            ? String(localized: "About \(perDay) a day leaves about \(left)")
+            : String(localized: "About \(perDay) a day runs about \(left) short")
     }
 
     private func daysLine(_ days: Int, payday: Date) -> String {
         let date = payday.formatted(.dateTime.weekday(.abbreviated).day())
         return days == 1 ? String(localized: "Pay \(date), tomorrow") : String(localized: "Pay \(date), in \(days) days")
-    }
-
-    private func color(_ outlook: PaydayWidgetSnapshot.Outlook) -> Color {
-        switch outlook {
-        case .comfortable: .primary
-        case .tight: .orange
-        case .short: .red
-        }
     }
 }
 

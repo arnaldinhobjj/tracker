@@ -1,39 +1,32 @@
 import Foundation
 
-/// What the Until payday widget shows: the forecast's range, written by the app to the App Group.
+/// What the Until payday widget shows: what's left after bills and the usual pace, written by the
+/// app to the App Group.
 /// Only the figures the widget needs; never the transactions or balances themselves.
 public struct PaydayWidgetSnapshot: Codable, Equatable, Sendable {
-    public enum Outlook: String, Codable, Sendable {
-        case comfortable, tight, short
-    }
-
     /// Start of the day pay is expected.
     public var payday: Date
     public var currency: String
-    public var lowMinor: Int
+    /// Counted: the balances plus income and minus bills due before payday.
+    public var knownMinor: Int
+    /// What usual everyday spending comes to a day.
+    public var perDayMinor: Int
+    /// About what's left on payday at that pace.
     public var likelyMinor: Int
-    public var highMinor: Int
-    public var outlook: Outlook
     public var generatedAt: Date
 
-    public init(payday: Date, currency: String, lowMinor: Int, likelyMinor: Int, highMinor: Int, outlook: Outlook, generatedAt: Date) {
+    public init(payday: Date, currency: String, knownMinor: Int, perDayMinor: Int, likelyMinor: Int, generatedAt: Date) {
         self.payday = payday
         self.currency = currency
-        self.lowMinor = lowMinor
+        self.knownMinor = knownMinor
+        self.perDayMinor = perDayMinor
         self.likelyMinor = likelyMinor
-        self.highMinor = highMinor
-        self.outlook = outlook
         self.generatedAt = generatedAt
     }
 
     public init(_ forecast: PaydayForecast, generatedAt: Date) {
-        let outlook: Outlook = switch forecast.outlook {
-        case .comfortable: .comfortable
-        case .tight: .tight
-        case .short: .short
-        }
-        self.init(payday: forecast.payday, currency: forecast.currency, lowMinor: forecast.lowMinor,
-                  likelyMinor: forecast.likelyMinor, highMinor: forecast.highMinor, outlook: outlook, generatedAt: generatedAt)
+        self.init(payday: forecast.payday, currency: forecast.currency, knownMinor: forecast.knownMinor,
+                  perDayMinor: forecast.perDayMinor, likelyMinor: forecast.likelyMinor, generatedAt: generatedAt)
     }
 
     /// Days from the start of `now`'s day to payday; nil once payday has come (the forecast is
@@ -55,7 +48,7 @@ public struct PaydayWidgetSnapshot: Codable, Equatable, Sendable {
 
     public static let placeholder = PaydayWidgetSnapshot(
         payday: Calendar.current.date(byAdding: .day, value: 9, to: Calendar.current.startOfDay(for: Date())) ?? Date(),
-        currency: "GBP", lowMinor: 42_000, likelyMinor: 51_000, highMinor: 61_000, outlook: .comfortable, generatedAt: Date())
+        currency: "GBP", knownMinor: 91_250, perDayMinor: 4_000, likelyMinor: 55_000, generatedAt: Date())
 }
 
 /// Reads and writes the Until payday widget's snapshot as JSON in the shared App Group container.

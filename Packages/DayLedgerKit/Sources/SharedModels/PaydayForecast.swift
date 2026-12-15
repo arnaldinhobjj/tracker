@@ -104,7 +104,10 @@ public struct PaydayForecast: Hashable, Sendable {
     public var toSpendLowMinor: Int { max(0, spendLowMinor - spentTodayMinor) }
     public var toSpendLikelyMinor: Int { max(0, spendLikelyMinor - spentTodayMinor) }
     public var toSpendHighMinor: Int { max(0, spendHighMinor - spentTodayMinor) }
-    /// The balances with the known money in and out before payday, before everyday spending.
+    /// What everyday spending usually comes to a day (the middle stretch over its days).
+    public var perDayMinor: Int { days > 0 ? Int((Double(spendLikelyMinor) / Double(days)).rounded()) : 0 }
+    /// The balances with the known money in and out before payday, before everyday spending:
+    /// counted, not estimated.
     public var knownMinor: Int { startMinor - pendingNotInBalanceMinor - paymentsMinor + incomeMinor }
     /// Left on payday if spending runs high.
     public var lowMinor: Int { knownMinor - toSpendHighMinor }

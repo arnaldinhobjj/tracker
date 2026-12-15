@@ -12,27 +12,26 @@ final class PaydayWidgetSnapshotTests: XCTestCase {
         calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
     }
 
-    func testTakesTheForecastsRangeAndOutlook() {
+    func testTakesTheCountedFigureAndThePace() {
         let forecast = PaydayForecast(payday: day(7, 25), days: 24, currency: "GBP", startMinor: 35_000, balancesUpdatedAt: nil,
                                       payments: [], spendLowMinor: 20_000, spendLikelyMinor: 30_000, spendHighMinor: 40_000,
                                       historyDays: 90, basis: .dailyAverage)
         let snapshot = PaydayWidgetSnapshot(forecast, generatedAt: day(7, 1))
-        XCTAssertEqual(snapshot.lowMinor, -5_000)
+        XCTAssertEqual(snapshot.knownMinor, 35_000)
+        XCTAssertEqual(snapshot.perDayMinor, 1_250, "£300 over 24 days")
         XCTAssertEqual(snapshot.likelyMinor, 5_000)
-        XCTAssertEqual(snapshot.highMinor, 15_000)
-        XCTAssertEqual(snapshot.outlook, .tight)
     }
 
     func testDaysLeftStopsOnPayday() {
-        let snapshot = PaydayWidgetSnapshot(payday: day(7, 25), currency: "GBP", lowMinor: 0, likelyMinor: 0, highMinor: 0,
-                                            outlook: .comfortable, generatedAt: day(7, 1))
+        let snapshot = PaydayWidgetSnapshot(payday: day(7, 25), currency: "GBP", knownMinor: 0, perDayMinor: 0, likelyMinor: 0,
+                                            generatedAt: day(7, 1))
         XCTAssertEqual(snapshot.daysLeft(at: day(7, 24, hour: 23), calendar: calendar), 1)
         XCTAssertNil(snapshot.daysLeft(at: day(7, 25, hour: 8), calendar: calendar))
     }
 
     func testSameContentIgnoresWhenItWasMade() {
-        let a = PaydayWidgetSnapshot(payday: day(7, 25), currency: "GBP", lowMinor: 1, likelyMinor: 2, highMinor: 3,
-                                     outlook: .comfortable, generatedAt: day(7, 1))
+        let a = PaydayWidgetSnapshot(payday: day(7, 25), currency: "GBP", knownMinor: 1, perDayMinor: 2, likelyMinor: 3,
+                                     generatedAt: day(7, 1))
         var b = a
         b.generatedAt = day(7, 2)
         XCTAssertTrue(a.hasSameContent(as: b))
