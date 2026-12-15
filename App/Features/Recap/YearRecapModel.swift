@@ -42,9 +42,16 @@ final class YearRecapModel {
     /// The running app's instance (set by `start(in:)`).
     private(set) static var current: YearRecapModel?
 
-    /// Registers the app's year story model.
+    /// Registers the app's year story model, reloaded after every bank sync (which is what
+    /// brings in older history; whatever else listens to it is kept).
     static func start(in environment: AppEnvironment) {
-        current = YearRecapModel(environment: environment)
+        let model = YearRecapModel(environment: environment)
+        current = model
+        let synced = environment.transactionSync.onSynced
+        environment.transactionSync.onSynced = { [weak model] in
+            synced?()
+            model?.reload()
+        }
     }
 
     /// The year's story. Nil outside the window, or without three months of that year's history.
@@ -58,16 +65,19 @@ final class YearRecapModel {
     private let budgets: @MainActor () -> [SpendCategory: Int]
     private let defaults: UserDefaults
     private let source: Source
+    private let lastCloudSync: @MainActor () -> Date?
     private let now: () -> Date
     private let calendar: Calendar
 
     init(repository: TransactionRepository, budgets: @escaping @MainActor () -> [SpendCategory: Int], defaults: UserDefaults,
-         source: Source = .from(arguments: ProcessInfo.processInfo.arguments), now: @escaping () -> Date = Date.init,
+         source: Source = .from(arguments: ProcessInfo.processInfo.arguments),
+         lastCloudSync: @escaping @MainActor () -> Date? = { nil }, now: @escaping () -> Date = Date.init,
          calendar: Calendar = .current) {
         self.repository = repository
         self.budgets = budgets
         self.defaults = defaults
         self.source = source
+        self.lastCloudSync = lastCloudSync
         self.now = now
         self.calendar = calendar
     }
@@ -75,8 +85,13 @@ final class YearRecapModel {
     convenience init(environment: AppEnvironment) {
         self.init(repository: environment.transactionRepository,
                   budgets: { [settings = environment.settings] in settings.categoryBudgets },
-                  defaults: environment.defaults)
+                  defaults: environment.defaults,
+                  lastCloudSync: { [cloudSync = environment.cloudSync] in cloudSync.lastSync })
     }
+
+    /// When cloud sync last pulled changes from another device. Read by a view, so a pull
+    /// (which can bring in older history) reloads the story.
+    var cloudSyncStamp: Date? { lastCloudSync() }
 
     /// Works the story out again (cheap outside the window: nothing is read then).
     func reload() {

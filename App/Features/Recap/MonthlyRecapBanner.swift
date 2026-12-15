@@ -203,10 +203,11 @@ private struct MonthlyRecapStoryPresenter: ViewModifier {
                 }
             }
             .yearRecapStory(YearRecapModel.current)
-            // The year story follows the monthly one's reloads (a refresh, a sync, a category
-            // change all change last month's recap too) and the app coming back (the window may
-            // have opened or closed).
+            // The year story reloads itself after a bank sync. Here: a pull from another device,
+            // a change to last month's recap (a category edit, say), and the app coming back
+            // (the window may have opened or closed).
             .task { YearRecapModel.current?.reload() }
+            .onChange(of: YearRecapModel.current?.cloudSyncStamp) { _, _ in YearRecapModel.current?.reload() }
             .onChange(of: model.recap) { _, _ in YearRecapModel.current?.reload() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { YearRecapModel.current?.reload() }
