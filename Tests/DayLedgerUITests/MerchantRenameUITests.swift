@@ -40,7 +40,10 @@ final class MerchantRenameUITests: XCTestCase {
         let statement = app.descendants(matching: .any)["statementText"].firstMatch
         scrollTo(statement, in: app)
         XCTAssertTrue(statement.exists, app.debugDescription)
-        let statementText = statement.label + " " + String(describing: statement.value ?? "")
+        // The identifier can land on the row or on both of its texts: read them all.
+        let statementText = app.descendants(matching: .any).matching(identifier: "statementText")
+            .allElementsBoundByIndex.map { $0.label + " " + String(describing: $0.value ?? "") }
+            .joined(separator: " | ")
         XCTAssertTrue(statementText.contains("COSTA COFFEE"), "Statement: \(statementText)")
 
         // Back on Today the row shows the new name.
