@@ -223,6 +223,7 @@ final class AppEnvironment {
         MerchantRenameStore.start(in: self)
         BudgetSavedFeedback.start(in: self)
         ManualPaymentIntents.start(in: self)
+        GoalBudgetIntents.start(in: self)
         YearRecapModel.start(in: self)
     }
 
