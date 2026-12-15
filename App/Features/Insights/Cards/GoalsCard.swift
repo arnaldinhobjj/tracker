@@ -52,6 +52,7 @@ struct GoalsCard: View {
         .onChange(of: isListOpen) { reload() }
         // A sync can bring goals from the user's other devices.
         .onChange(of: environment.cloudSync.lastSync) { reload() }
+        .onChange(of: WeeklyReviewLauncher.shared.savedChanges) { reload() } // Shortcuts' "Add money to a goal".
     }
 
     /// "£330.00 of £1,700.00 saved".
