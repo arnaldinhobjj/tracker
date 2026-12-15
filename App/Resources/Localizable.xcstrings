@@ -2483,6 +2483,16 @@
         }
       }
     },
+    "Add a cash payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a cash payment"
+          }
+        }
+      }
+    },
     "Add a category": {
       "localizations": {
         "en-GB": {
@@ -2509,6 +2519,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add a note"
+          }
+        }
+      }
+    },
+    "Add a payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a payment"
           }
         }
       }
@@ -2593,6 +2613,16 @@
         }
       }
     },
+    "Added %@ at %@ to %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %@ at %@ to %@."
+          }
+        }
+      }
+    },
     "Added %lld events to your DayLedger calendar.": {
       "localizations": {
         "en-GB": {
@@ -2619,6 +2649,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Added 1 event to your DayLedger calendar."
+          }
+        }
+      }
+    },
+    "Adds a cash payment, or one on a card DayLedger isn't linked to, to today's spending.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds a cash payment, or one on a card DayLedger isn't linked to, to today's spending."
           }
         }
       }
@@ -4473,6 +4513,16 @@
         }
       }
     },
+    "Connect a bank in DayLedger first, then you can add payments by hand.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect a bank in DayLedger first, then you can add payments by hand."
+          }
+        }
+      }
+    },
     "Connect a bank in DayLedger to find your regular payments.": {
       "localizations": {
         "en-GB": {
@@ -5129,6 +5179,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "DayLedger couldn't find a column of dates and a column of amounts in it."
+          }
+        }
+      }
+    },
+    "DayLedger couldn't save that payment. Try adding it in the app.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger couldn't save that payment. Try adding it in the app."
           }
         }
       }
@@ -6993,6 +7053,26 @@
         }
       }
     },
+    "How much did you pay?": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much did you pay?"
+          }
+        }
+      }
+    },
+    "How much you paid, in pounds.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much you paid, in pounds."
+          }
+        }
+      }
+    },
     "How to cancel %@": {
       "localizations": {
         "en-GB": {
@@ -7699,6 +7779,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leave empty for all your budgets together."
+          }
+        }
+      }
+    },
+    "Leave empty for Other.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave empty for Other."
           }
         }
       }
@@ -9593,6 +9683,16 @@
         }
       }
     },
+    "Open DayLedger once, then try again.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open DayLedger once, then try again."
+          }
+        }
+      }
+    },
     "Open DayLedger to bring this month's budgets up to date.": {
       "localizations": {
         "en-GB": {
@@ -9679,6 +9779,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open today's spending"
+          }
+        }
+      }
+    },
+    "Opens DayLedger on the form for adding a payment by hand.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens DayLedger on the form for adding a payment by hand."
           }
         }
       }
@@ -11173,6 +11283,16 @@
         }
       }
     },
+    "Say where you paid, like Corner shop.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Say where you paid, like Corner shop."
+          }
+        }
+      }
+    },
     "Say “How much have I spent today in DayLedger” to hear today's total without opening the app.": {
       "localizations": {
         "en-GB": {
@@ -12649,6 +12769,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thanks for supporting DayLedger: every icon is yours to use."
+          }
+        }
+      }
+    },
+    "That amount doesn't look right. Try an amount in pounds, like 4.50.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That amount doesn't look right. Try an amount in pounds, like 4.50."
           }
         }
       }
@@ -14765,6 +14895,16 @@
         }
       }
     },
+    "Where did you pay?": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where did you pay?"
+          }
+        }
+      }
+    },
     "Where it goes": {
       "localizations": {
         "en-GB": {
@@ -14781,6 +14921,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Where you paid"
+          }
+        }
+      }
+    },
+    "Where you paid.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where you paid."
           }
         }
       }

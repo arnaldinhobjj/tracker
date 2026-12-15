@@ -48,9 +48,10 @@ targets:
       # Local StoreKit testing (Simulator / Xcode runs only); referenced by the scheme, not bundled.
       - path: App/Resources/DayLedger.storekit
         buildPhase: none
-      # The Control Centre control's intent. The system runs it inside the app to open it, so
-      # it has to be part of the app as well as the widget extension.
+      # The Control Centre controls' intents. The system runs them inside the app to open it, so
+      # they have to be part of the app as well as the widget extension.
       - path: Widget/OpenTodayIntent.swift
+      - path: Widget/OpenAddPaymentIntent.swift
     dependencies:
       - package: DayLedgerKit
         product: SharedModels

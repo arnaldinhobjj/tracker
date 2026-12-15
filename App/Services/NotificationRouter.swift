@@ -224,6 +224,20 @@ final class NotificationRouter {
 
     /// Closes the page an earlier tap opened, so a link to Today shows Today and not an
     /// unrelated transaction on top of it.
+    /// Closes a payment's page this router presented (a widget row or a notification opened it),
+    /// then runs `then` once it has gone, so a sheet can be shown in its place. Runs `then`
+    /// straight away when no such page is open.
+    func closePresentedTransaction(then: @escaping @MainActor () -> Void) {
+        guard let earlier = presentedSheet, earlier.presentingViewController != nil else {
+            then()
+            return
+        }
+        presentedSheet = nil
+        earlier.dismiss(animated: true) {
+            MainActor.assumeIsolated { then() }
+        }
+    }
+
     private func dismissPresentedTransaction() {
         guard let earlier = presentedSheet, earlier.presentingViewController != nil else { return }
         presentedSheet = nil

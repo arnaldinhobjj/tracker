@@ -222,6 +222,7 @@ final class AppEnvironment {
         PaydayForecastService.start(in: self)
         MerchantRenameStore.start(in: self)
         BudgetSavedFeedback.start(in: self)
+        ManualPaymentIntents.start(in: self)
         YearRecapModel.start(in: self)
     }
 
