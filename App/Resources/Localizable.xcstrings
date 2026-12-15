@@ -3943,6 +3943,16 @@
         }
       }
     },
+    "Check which column holds what. DayLedger guessed from the file. A currency column holds a three-letter code like GBP or EUR on each row; rows with a blank one are in pounds.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check which column holds what. DayLedger guessed from the file. A currency column holds a three-letter code like GBP or EUR on each row; rows with a blank one are in pounds."
+          }
+        }
+      }
+    },
     "Check you still want them before they renew.": {
       "localizations": {
         "en-GB": {
@@ -4719,6 +4729,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Create account"
+          }
+        }
+      }
+    },
+    "Currency": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currency"
           }
         }
       }
@@ -8743,6 +8763,16 @@
         }
       }
     },
+    "None (all in pounds)": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None (all in pounds)"
+          }
+        }
+      }
+    },
     "Not a subscription": {
       "localizations": {
         "en-GB": {
@@ -11369,6 +11399,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skipped %lld rows without a date or an amount."
+          }
+        }
+      }
+    },
+    "Skipped %lld rows without a date, an amount or a currency code.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped %lld rows without a date, an amount or a currency code."
           }
         }
       }
