@@ -146,7 +146,8 @@ public struct YearRecap: Hashable, Sendable {
         let days = lastFinished < period.start ? []
             : SpendingInsights.daily(inPeriod, in: period, now: lastFinished, calendar: calendar).filter { $0.day >= firstDay }
         recap.noSpendDays = days.filter { $0.amountMinor <= 0 }.count
-        recap.streak = streak(inPeriod, days: days, budgets: budgets, end: end, calendar: calendar)
+        recap.streak = streak(inPeriod, knownFrom: max(firstDay, year.start), days: days, budgets: budgets, end: end,
+                              calendar: calendar)
         return recap
     }
 
@@ -166,11 +167,20 @@ public struct YearRecap: Hashable, Sendable {
 
     /// With budgets: the longest run of days within the daily allowance (`underBudgetStreak`, as
     /// on Today). Without budgets: the longest run of days with nothing spent.
-    static func streak(_ inPeriod: [BankTransaction], days: [DailySpend], budgets: [SpendCategory: Int], end: Date,
-                       calendar: Calendar) -> MonthlyRecap.Streak? {
+    ///
+    /// - Parameter knownFrom: The first day of the period DayLedger knows. Days from there count,
+    ///   even before the period's first payment.
+    static func streak(_ inPeriod: [BankTransaction], knownFrom: Date, days: [DailySpend], budgets: [SpendCategory: Int],
+                       end: Date, calendar: Calendar) -> MonthlyRecap.Streak? {
+        // `underBudgetStreak` starts on the earliest transaction it is given: a left-out, empty
+        // marker on the first known day makes it start there instead of at the first payment.
+        let start = BankTransaction(id: "yearRecap.knownFrom", accountID: "", merchant: "", rawDescription: "", amountMinor: 0,
+                                    direction: .debit, bankCategory: "", category: .other, timestamp: knownFrom,
+                                    hasTime: false, isPending: false, isExcludedFromSpending: true)
         // Passing the period's end as "now" counts every finished day: the day `end` falls in
         // is today (unfinished) or, at the end of the year, the first day after it.
-        if let underBudget = BudgetCalculator.underBudgetStreak(inPeriod, budgets: budgets, now: end, calendar: calendar) {
+        if let underBudget = BudgetCalculator.underBudgetStreak(inPeriod + [start], budgets: budgets, now: end,
+                                                                calendar: calendar) {
             return underBudget.bestDays >= MonthlyRecap.minimumStreakDays
                 ? MonthlyRecap.Streak(kind: .withinAllowance, days: underBudget.bestDays) : nil
         }
