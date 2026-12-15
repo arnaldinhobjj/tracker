@@ -74,7 +74,7 @@ Replace the two links with the values in `Config/Local.xcconfig` before submitti
 - Both in the subscription group **DayLedger Pro**, at the same level, so switching is a crossgrade.
 - The app itself is free.
 - The paywall's "Save 33%" badge is worked out from the live prices (twelve months at £4.99 is £59.88).
-- Offer codes ("Give a free month"): a custom offer code, one month free. Don't put it in the app's config until the backend accepts subscriptions redeemed from a code (see README, Configuration).
+- Offer codes ("Give a free month"): a custom offer code, one month free. Deploy `verify-subscription` before putting it in the app's config: that version links a redeemed code to the signed-in account (see README, Configuration).
 
 ## Screenshots
 

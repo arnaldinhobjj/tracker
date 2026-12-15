@@ -20,11 +20,14 @@ struct SpendProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (SpendEntry) -> Void) {
+        // The large size names budgets: load the user's own categories or theirs read as Other.
+        WidgetCategories.load()
         let snapshot = context.isPreview ? .largePlaceholder : store?.load()
         completion(SpendEntry(date: Date(), snapshot: snapshot?.displayed(at: Date())))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SpendEntry>) -> Void) {
+        WidgetCategories.load()
         let now = Date()
         let calendar = Calendar.current
         let snapshot = store?.load()

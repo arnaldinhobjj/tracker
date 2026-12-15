@@ -163,14 +163,22 @@ public struct PaydayForecast: Hashable, Sendable {
         let yearly = RecurringPaymentDetector.detect(in: since(yearlyHistoryDays), now: now, calendar: calendar)
             .filter { !hiddenPaymentIDs.contains($0.id) }
         let payments = BillsCalendar.payments(regular, adding: RecurringPaymentDetector.yearlyRenewals(yearly, now: now, calendar: calendar))
-        return make(balances: balances, payments: payments, income: regularIncome(regularHistory, now: now, calendar: calendar),
+        return make(balances: balances, payments: payments,
+                    income: regularIncome(regularHistory, currency: balances.currency, now: now, calendar: calendar),
                     nextPayday: nextPayday, transactions: since(historyDays), firstDay: firstDay, now: now, calendar: calendar)
     }
 
     /// Money that comes in regularly (weekly, monthly or yearly), found the way regular payments
-    /// are, other than the pay itself (whoever paid the latest payday-sized income).
-    public static func regularIncome(_ transactions: [BankTransaction], now: Date, calendar: Calendar = .current) -> [RecurringPayment] {
-        let credits = transactions.filter { $0.direction == .credit && $0.category == .income && !$0.isExcludedFromSpending && !$0.isPending }
+    /// are, other than the pay itself (whoever paid the latest payday-sized income). Only credits
+    /// in `currency` count when it's given: a stream keeps no currency of its own.
+    public static func regularIncome(_ transactions: [BankTransaction], currency: String? = nil, now: Date,
+                                     calendar: Calendar = .current) -> [RecurringPayment] {
+        let credits = transactions.filter { (transaction: BankTransaction) -> Bool in
+            guard transaction.direction == .credit, transaction.category == .income,
+                  !transaction.isExcludedFromSpending, !transaction.isPending else { return false }
+            guard let currency else { return true }
+            return transaction.currency == currency
+        }
         let payer = credits.filter { $0.amountMinor >= SpendingInsights.paydayMinimumMinor && $0.timestamp <= now }
             .max { $0.timestamp < $1.timestamp }
             .map { RecurringPaymentDetector.merchantKey($0.merchant) }
@@ -241,6 +249,15 @@ public struct PaydayForecast: Hashable, Sendable {
         let due = expected(payments.filter { spendKeys.contains(RecurringPaymentDetector.merchantKey($0.merchant)) },
                            arrived: transactions.filter { $0.direction == .debit && !$0.isExcludedFromSpending },
                            today: today, payday: payday, now: now, calendar: calendar)
+        // The same for income: a stream only seen in another currency isn't added.
+        var creditCurrencies: [String: Set<String>] = [:]
+        for transaction in transactions where transaction.direction == .credit {
+            creditCurrencies[RecurringPaymentDetector.merchantKey(transaction.merchant), default: []].insert(transaction.currency)
+        }
+        let income = income.filter { stream in
+            guard let seen = creditCurrencies[RecurringPaymentDetector.merchantKey(stream.merchant)] else { return true }
+            return seen.contains(balances.currency)
+        }
         let incomeDue = expected(income, arrived: transactions.filter { $0.direction == .credit && $0.currency == balances.currency },
                                  today: today, payday: payday, now: now, calendar: calendar)
 
@@ -253,27 +270,38 @@ public struct PaydayForecast: Hashable, Sendable {
     }
 
     /// Each occurrence of `streams` from today up to the day before payday, soonest first. An
-    /// occurrence is left out when a transaction from the same merchant already went through
-    /// (or is pending) between `earlyDays` before it and now: it has come early and is in the
-    /// balance (or the pending payments) already.
+    /// occurrence is left out when a transaction from the same merchant, of a similar amount (the
+    /// detector's own test, so two plans at one merchant stay apart), already went through (or is
+    /// pending) between `earlyDays` before it and now: it has come early and is in the balance (or
+    /// the pending payments) already. Each transaction stands for one occurrence of one stream only.
     static func expected(_ streams: [RecurringPayment], arrived: [BankTransaction], today: Date, payday: Date, now: Date,
                          calendar: Calendar) -> [Payment] {
-        var arrivedByMerchant: [String: [Date]] = [:]
+        var pool: [String: [BankTransaction]] = [:]
         for transaction in arrived where transaction.timestamp <= now {
-            arrivedByMerchant[RecurringPaymentDetector.merchantKey(transaction.merchant), default: []].append(transaction.timestamp)
+            pool[RecurringPaymentDetector.merchantKey(transaction.merchant), default: []].append(transaction)
         }
-        var result: [Payment] = []
+        var occurrences: [(stream: RecurringPayment, date: Date)] = []
         for stream in streams {
-            let key = RecurringPaymentDetector.merchantKey(stream.merchant)
-            var unmatched = (arrivedByMerchant[key] ?? []).filter { $0 > stream.lastPaid }
             for date in BillsCalendar.occurrences(of: stream, from: today, to: payday, calendar: calendar) {
-                let windowStart = calendar.date(byAdding: .day, value: -earlyDays, to: date) ?? date
-                if let match = unmatched.firstIndex(where: { $0 >= windowStart }) {
-                    unmatched.remove(at: match)
-                    continue
-                }
-                result.append(Payment(merchant: stream.merchant, category: stream.category, amountMinor: stream.amountMinor, date: date))
+                occurrences.append((stream, date))
             }
+        }
+        // Soonest first, so an early charge goes to the occurrence it's most likely for.
+        occurrences.sort { $0.date != $1.date ? $0.date < $1.date : $0.stream.amountMinor > $1.stream.amountMinor }
+
+        var result: [Payment] = []
+        for (stream, date) in occurrences {
+            let key = RecurringPaymentDetector.merchantKey(stream.merchant)
+            let windowStart = calendar.date(byAdding: .day, value: -earlyDays, to: date) ?? date
+            let candidates = (pool[key] ?? []).enumerated().filter { _, transaction in
+                transaction.timestamp > stream.lastPaid && transaction.timestamp >= windowStart
+                    && RecurringPaymentDetector.isSimilar(transaction.amountMinor, stream.amountMinor)
+            }
+            if let best = candidates.min(by: { abs($0.element.amountMinor - stream.amountMinor) < abs($1.element.amountMinor - stream.amountMinor) }) {
+                pool[key]?.remove(at: best.offset)
+                continue
+            }
+            result.append(Payment(merchant: stream.merchant, category: stream.category, amountMinor: stream.amountMinor, date: date))
         }
         return result.sorted { $0.date != $1.date ? $0.date < $1.date : $0.merchant < $1.merchant }
     }

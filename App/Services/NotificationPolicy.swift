@@ -37,8 +37,9 @@ struct NotificationPolicy: Equatable, Sendable {
         /// The daily and weekly summaries. They arrive at the time the user chose, whatever the
         /// quiet hours, and never count towards the cap.
         case summary
-        /// A reminder the user asked for on one regular payment. Waits for quiet hours to end,
-        /// but doesn't count towards the cap.
+        /// A reminder about something with a date: one regular payment, a bank connection about
+        /// to expire, a free trial about to end. Waits for quiet hours to end, but doesn't count
+        /// towards the cap.
         case reminder
         /// Budget and large-payment alerts, which DayLedger sends on its own. They wait for quiet
         /// hours to end and count towards the cap.
@@ -57,6 +58,8 @@ struct NotificationPolicy: Equatable, Sendable {
         if id == NotificationRoute.dailySummaryID || id == NotificationRoute.weeklySummaryID { return .summary }
         if id.hasPrefix(NotificationRoute.renewalPrefix) { return .reminder }
         if id.hasPrefix(BankExpiryReminderService.notificationPrefix) { return .reminder }
+        // Scheduled days ahead: as an alert it would hold a cap slot until it fires.
+        if id == TrialReminderService.notificationID { return .reminder }
         return .alert
     }
 

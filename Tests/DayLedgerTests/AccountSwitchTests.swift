@@ -71,4 +71,19 @@ final class AccountSwitchTests: XCTestCase {
         XCTAssertNil(environment.defaults.object(forKey: "some.preference"))
         XCTAssertEqual(environment.defaults.string(forKey: DataEraser.lastAccountKey), newUser.uuidString)
     }
+
+    func testDifferentAccountForgetsThePreviousPersonsCategoriesStraightAway() async throws {
+        let environment = makeEnvironment()
+        defer { CustomCategories.replace(with: []) }
+        await DataEraser(environment: environment).wipeIfDifferentAccount(newUserID: UUID())
+        let mine = try XCTUnwrap(CustomCategories.adding(name: "Climbing", symbolName: "figure.climbing",
+                                                         colorHex: 0x3366CC, to: []))
+        CustomCategories.replace(with: mine)
+        XCTAssertEqual(CustomCategories.all.count, 1)
+
+        let wiped = await DataEraser(environment: environment).wipeIfDifferentAccount(newUserID: UUID())
+
+        XCTAssertTrue(wiped)
+        XCTAssertTrue(CustomCategories.all.isEmpty, "Not left in memory until the next launch")
+    }
 }

@@ -55,7 +55,12 @@ export function checkTransactionBelongsTo(
   if (!isProProduct(transaction.productId)) {
     throw new HttpError(400, "unknown_product", "This purchase is not a DayLedger Pro plan.");
   }
-  if (transaction.appAccountToken?.toLowerCase() !== userId.toLowerCase()) {
+  // Purchases made in the app carry `appAccountToken = user id`. Subscriptions started outside
+  // the app (an offer code redeemed in the App Store or Settings) carry no token: they belong to
+  // the signed-in account that first sends them. `subscriptions.original_transaction_id` is
+  // unique, so a second account sending the same subscription gets 409 subscription_in_use.
+  const token = transaction.appAccountToken;
+  if (token !== undefined && token !== null && token.toLowerCase() !== userId.toLowerCase()) {
     throw new HttpError(
       403,
       "account_mismatch",

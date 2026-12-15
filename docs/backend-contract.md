@@ -9,8 +9,12 @@ Change it here first, then on both sides.
 - **Login:** email + password, Sign in with Apple, Google — all via Supabase Auth (GoTrue).
 - **Payments:** App Store auto-renewable subscription, verified by our own Edge Functions
   (App Store Server API + App Store Server Notifications V2). No RevenueCat, no Stripe.
-- **Product:** `app.dayledger.pro.monthly`, group "DayLedger Pro", £4.99/month,
-  introductory offer: 7-day free trial (one per Apple ID, managed by Apple).
+- **Products:** group "DayLedger Pro", both at the same level (one per Apple ID at a time):
+  `app.dayledger.pro.monthly` at £4.99/month and `app.dayledger.pro.yearly` at £39.99/year, each
+  with a 7-day free trial as the introductory offer (one per Apple ID per group, managed by
+  Apple). The yearly plan can also carry a win-back offer (£19.99 for the first year) and the
+  group a one-month-free offer code. The backend accepts exactly the IDs in
+  `functions/_shared/entitlement.ts` (`PRO_PRODUCT_IDS`); anything else is 400 `unknown_product`.
 - **Local-first:** the app works without an account (Today, widgets, bank connections, Places,
   calendar diary). An account and DayLedger Pro unlock cloud sync and AI suggestions.
 - **Cloud data:** transactions, savings goals and the user's own categories sync to the user's
@@ -220,8 +224,14 @@ All responses are JSON. Errors: `{"error": "<code>", "message": "<human text>"}`
 Request: `{"signedTransaction": "<JWS from StoreKit 2 Transaction.jwsRepresentation>"}`
 
 1. Verify the JWS: `x5c` chain to Apple Root CA - G3 (bundled), ES256 signature.
-2. Check `bundleId == APPLE_BUNDLE_ID` and `appAccountToken == auth user id`
-   (the app always buys with `appAccountToken = user id`). Mismatch → 403 `account_mismatch`.
+2. Check `bundleId == APPLE_BUNDLE_ID` (else 403 `bundle_mismatch`), that it is an
+   auto-renewable subscription (else 400 `not_a_subscription`) for a Pro product (else 400
+   `unknown_product`), and that `appAccountToken`, when present, is the auth user id (the app
+   always buys with `appAccountToken = user id`). Mismatch → 403 `account_mismatch`.
+   A subscription with **no** `appAccountToken` (started outside the app, e.g. an offer code
+   redeemed in the App Store) is linked to the signed-in caller. `original_transaction_id` is
+   unique, so once one account holds it, another account sending it gets 409
+   `subscription_in_use`.
 3. Ask the App Store Server API for the latest status of `originalTransactionId`
    (`GET /inApps/v1/subscriptions/{transactionId}`, production then sandbox on 404), when the
    API key secrets are configured; otherwise trust the verified transaction alone.

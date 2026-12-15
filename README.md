@@ -124,7 +124,7 @@ All IDs live in `Config/Local.xcconfig`, which is **git-ignored**. `Config/Base.
 | `TRUELAYER_CLIENT_SECRET` | `…` | Optional, **Debug builds only**: talk to the TrueLayer sandbox without a backend. Release builds blank it (`Config/Release.xcconfig`). See below. |
 | `GOOGLE_IOS_CLIENT_ID` | `1234-abcd.apps.googleusercontent.com` | Google OAuth client of type iOS. |
 | `DL_TERMS_URL`, `DL_PRIVACY_URL` | `https:/$()/example.com/terms` | Terms and privacy policy links on the paywall (App Review requires them for subscriptions). |
-| `DL_INVITE_OFFER_CODE`, `DL_APP_STORE_ID` | `FREEMONTH`, `1234567890` | Optional. The custom offer code for **Give a free month** and the app's numeric Apple ID. Leave empty until the backend accepts subscriptions redeemed from an offer code (it rejects them today, see `App/Features/Account/InviteView.swift`); the Invite & codes section stays hidden while either is empty. |
+| `DL_INVITE_OFFER_CODE`, `DL_APP_STORE_ID` | `FREEMONTH`, `1234567890` | Optional. The custom offer code for **Give a free month** and the app's numeric Apple ID. Deploy `verify-subscription` first: it links a redeemed code (which has no `appAccountToken`) to the signed-in account. The Invite & codes section stays hidden while either is empty. |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | `https:/$()/xyz.supabase.co` | The DayLedger backend: accounts, DayLedger Pro, and the TrueLayer token exchange (see [`supabase/README.md`](supabase/README.md)). |
 
 The App Group is derived automatically as `group.$(DL_BUNDLE_ID)`.

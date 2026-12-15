@@ -13,12 +13,15 @@ enum NotificationDestination: Equatable, Sendable {
     case transaction(key: String)
     /// Regular payments, which are on Insights. The payment the reminder was about.
     case regularPayments(paymentID: String)
+    /// Settings, where the bank connections are listed with the days left on each and Renew.
+    case bankConnections
 
     /// The tab the destination is on.
     var tab: RootView.Tab {
         switch self {
         case .today, .transaction: return .today
         case .insights, .budgets, .regularPayments: return .insights
+        case .bankConnections: return .settings
         }
     }
 }
@@ -54,6 +57,7 @@ enum NotificationRoute {
         if let key = suffix(of: id, after: budgetPrefix) { return .budgets(budgetCategory(fromKey: key)) }
         if let key = suffix(of: id, after: largePaymentPrefix) { return .transaction(key: key) }
         if let paymentID = suffix(of: id, after: renewalPrefix) { return .regularPayments(paymentID: paymentID) }
+        if id.hasPrefix(BankExpiryReminderService.notificationPrefix) { return .bankConnections }
         return nil
     }
 
