@@ -46,7 +46,7 @@ final class RegularPaymentKindTests: XCTestCase {
     }
 
     func testASwitchedPaymentMovesGroupAndIsRemembered() {
-        let gym = payment("PureGym", .health, 2_499)
+        let gym = payment("Riverside Leisure Centre", .health, 2_499)
         var kinds = RegularPaymentKinds(defaults: defaults)
         XCTAssertEqual(kinds.kind(of: gym), .bill)
 
