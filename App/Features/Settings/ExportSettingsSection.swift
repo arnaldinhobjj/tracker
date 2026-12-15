@@ -154,7 +154,10 @@ struct ExportSettingsSection: View {
                 Button("Export this month's budgets (CSV)", systemImage: "square.and.arrow.up") {
                     let month = SpendingInsights.month(containing: Date())
                     let spending = SpendingInsights.byCategory(environment.transactionRepository.transactions(from: month.start, to: month.end))
-                    let statuses = BudgetCalculator.statuses(budgets: environment.settings.categoryBudgets, spending: spending)
+                    let rollover = BudgetRollover.carries(budgets: environment.settings.categoryBudgets, into: month) {
+                        environment.transactionRepository.transactions(from: $0, to: $1)
+                    }
+                    let statuses = BudgetCalculator.statuses(budgets: environment.settings.categoryBudgets, spending: spending, rollover: rollover)
                     export(name: "budgets", csv: CSVExport.budgets(statuses, month: month.start))
                 }
                 .accessibilityIdentifier("exportBudgets")

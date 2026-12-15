@@ -122,7 +122,8 @@ enum ReviewPromptPolicy {
         guard let dayBefore = calendar.date(byAdding: .day, value: -1, to: current.start) else { return nil }
         let month = SpendingInsights.month(containing: dayBefore, calendar: calendar)
         let spending = SpendingInsights.byCategory(transactions(month.start, month.end))
-        guard let summary = BudgetSummary(BudgetCalculator.statuses(budgets: budgets, spending: spending)) else { return nil }
+        let rollover = BudgetRollover.carries(budgets: budgets, into: month, calendar: calendar, transactions: transactions)
+        guard let summary = BudgetSummary(BudgetCalculator.statuses(budgets: budgets, spending: spending, rollover: rollover)) else { return nil }
         let parts = calendar.dateComponents([.year, .month], from: month.start)
         let key = String(format: "%04d-%02d", parts.year ?? 0, parts.month ?? 0)
         return FinishedMonth(key: key, end: month.end, limitMinor: summary.limitMinor, spentMinor: summary.spentMinor)

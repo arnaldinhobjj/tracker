@@ -49,9 +49,12 @@ extension BudgetCalculator {
     /// included), so spending during the day uses it up instead of shrinking it. Only the budgeted
     /// categories count, on both sides: a payment in a category without a budget doesn't touch it.
     ///
-    /// - Parameter transactions: The month's transactions (others are ignored).
+    /// - Parameters:
+    ///   - transactions: The month's transactions (others are ignored).
+    ///   - rollover: What each budget carries in from last month (`BudgetRollover.carries`).
     public static func dailyAllowance(budgets: [SpendCategory: Int], transactions: [BankTransaction],
-                                      month: DateInterval, now: Date, calendar: Calendar = .current) -> DailyAllowance? {
+                                      month: DateInterval, now: Date, calendar: Calendar = .current,
+                                      rollover: [SpendCategory: Int] = [:]) -> DailyAllowance? {
         guard now >= month.start, now < month.end else { return nil }
         let today = calendar.startOfDay(for: now)
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? month.end
@@ -59,7 +62,7 @@ extension BudgetCalculator {
         let before = inMonth.filter { $0.timestamp < today }
         let duringToday = inMonth.filter { $0.timestamp >= today && $0.timestamp < tomorrow }
 
-        guard let summaryBefore = BudgetSummary(statuses(budgets: budgets, spending: SpendingInsights.byCategory(before))),
+        guard let summaryBefore = BudgetSummary(statuses(budgets: budgets, spending: SpendingInsights.byCategory(before), rollover: rollover)),
               let summaryToday = BudgetSummary(statuses(budgets: budgets, spending: SpendingInsights.byCategory(duringToday)))
         else { return nil }
 

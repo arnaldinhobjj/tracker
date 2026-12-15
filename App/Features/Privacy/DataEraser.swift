@@ -84,6 +84,7 @@ struct DataEraser {
         }
         UsageCounts.keepDeletionsOwed(usageDeletions, in: environment.defaults)
         Self.forgetCustomCategories()
+        MerchantRenameStore.current?.reload()
         environment.renewalReminders.cancelAll()
         environment.settings.resetToDefaults()
         // The summaries are now off: remove the ones already scheduled.
@@ -150,6 +151,7 @@ struct DataEraser {
         }
         UsageCounts.keepDeletionsOwed(usageDeletions, in: defaults)
         Self.forgetCustomCategories()
+        MerchantRenameStore.current?.reload()
         environment.renewalReminders.cancelAll()
         environment.settings.resetToDefaults()
         // The summaries are now off: remove the ones already scheduled.

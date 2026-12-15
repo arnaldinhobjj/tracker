@@ -105,6 +105,99 @@ struct ShareCardText: Equatable {
         }
     }
 
+    /// A screen of the year story. Same privacy rule: `YearRecapShareContent` holds no amounts.
+    init(year content: YearRecapShareContent) {
+        let year = String(content.year)
+        let previous = String(content.year - 1)
+        let reviewKicker = String(localized: "\(year) in review")
+        switch content {
+        case .total(_, let change, let paymentCount):
+            kicker = reviewKicker
+            footnote = paymentCount > 0 ? Self.paymentsLine(paymentCount) : nil
+            switch change {
+            case .none:
+                symbolName = "calendar"
+                lead = String(localized: "I tracked")
+                headline = year
+                detail = String(localized: "day by day.")
+            case .some(let percent) where percent < 0:
+                symbolName = "chart.line.downtrend.xyaxis"
+                lead = String(localized: "I spent")
+                headline = String(localized: "\(-percent)% less")
+                detail = String(localized: "than in \(previous).")
+            case .some(let percent) where percent > 0:
+                symbolName = "chart.line.uptrend.xyaxis"
+                lead = String(localized: "I spent")
+                headline = String(localized: "\(percent)% more")
+                detail = String(localized: "than in \(previous).")
+            case .some:
+                symbolName = "equal.circle"
+                lead = String(localized: "I spent")
+                headline = String(localized: "The same")
+                detail = String(localized: "as in \(previous).")
+            }
+
+        case .topCategories(_, let categories, let shares):
+            kicker = String(localized: "Top categories of \(year)")
+            symbolName = categories.first?.symbolName ?? "chart.pie"
+            lead = String(localized: "Most of my spending went on")
+            headline = categories.first?.displayName ?? ""
+            let firstShare = shares.first ?? 0
+            detail = String(localized: "\(firstShare)% of my year.")
+            let others = zip(categories, shares).dropFirst().map { category, share in
+                String(localized: "\(category.displayName) (\(share)%)")
+            }
+            footnote = others.isEmpty ? nil : String(localized: "Then \(others.formatted(.list(type: .and))).")
+
+        case .months(_, let biggest, let quietest):
+            kicker = reviewKicker
+            symbolName = "calendar"
+            lead = String(localized: "My biggest month was")
+            headline = biggest.formatted(.dateTime.month(.wide))
+            let quietestName = quietest.formatted(.dateTime.month(.wide))
+            detail = String(localized: "The quietest was \(quietestName).")
+            footnote = nil
+
+        case .streak(_, let kind, let days):
+            kicker = String(localized: "Longest streak of \(year)")
+            symbolName = "flame"
+            lead = String(localized: "My longest run was")
+            headline = StreakCardText.days(days)
+            detail = switch kind {
+            case .withinAllowance: String(localized: "in a row within my daily allowance.")
+            case .noSpend: String(localized: "in a row with nothing spent.")
+            }
+            footnote = nil
+
+        case .noSpendDays(_, let days):
+            kicker = reviewKicker
+            symbolName = "leaf"
+            lead = String(localized: "I had")
+            headline = StreakCardText.days(days)
+            detail = String(localized: "with no spending at all.")
+            footnote = nil
+
+        case .payments(_, let count):
+            kicker = reviewKicker
+            symbolName = "creditcard"
+            lead = String(localized: "I tracked")
+            headline = Self.paymentsLine(count)
+            detail = String(localized: "day by day.")
+            footnote = nil
+        }
+    }
+
+    /// "1 payment", "312 payments".
+    static func paymentsLine(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 payment") : String(localized: "\(count) payments")
+    }
+
+    /// The title of the share sheet's preview for a year story screen.
+    static func shareTitle(year content: YearRecapShareContent) -> String {
+        let year = String(content.year)
+        return String(localized: "My \(year) on DayLedger")
+    }
+
     /// The title of the share sheet's preview.
     static func shareTitle(_ content: ShareCardContent) -> String {
         if let month = content.month { return String(localized: "My \(monthName(month)) on DayLedger") }
@@ -127,12 +220,22 @@ struct ShareCardText: Equatable {
 /// The image that is shared: one figure on a dark card with small DayLedger branding. Drawn at a
 /// fixed size and text size so every shared image looks the same, whatever the phone's settings.
 struct ShareCard: View {
-    let content: ShareCardContent
+    let text: ShareCardText
 
     /// Points; rendered at 3x, this is 1080 by 1350 pixels (a 4:5 portrait post).
     static let size = CGSize(width: 360, height: 450)
 
-    private var text: ShareCardText { ShareCardText(content) }
+    init(content: ShareCardContent) {
+        text = ShareCardText(content)
+    }
+
+    init(year content: YearRecapShareContent) {
+        text = ShareCardText(year: content)
+    }
+
+    init(text: ShareCardText) {
+        self.text = text
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Design.Spacing.lg) {
@@ -197,8 +300,8 @@ struct ShareCard: View {
 
     /// The card as an image to share. Nil if it could not be drawn.
     @MainActor
-    static func image(for content: ShareCardContent) -> Image? {
-        let renderer = ImageRenderer(content: ShareCard(content: content))
+    static func image(for text: ShareCardText) -> Image? {
+        let renderer = ImageRenderer(content: ShareCard(text: text))
         renderer.scale = 3
         return renderer.uiImage.map { Image(uiImage: $0) }
     }
@@ -207,17 +310,32 @@ struct ShareCard: View {
 /// A share button for a card: the image is drawn when the button appears (and again when the card
 /// changes), then handed to the share sheet.
 struct ShareCardButton: View {
-    let content: ShareCardContent
+    /// What the card says.
+    let text: ShareCardText
+    /// The title of the share sheet's preview.
+    let title: String
     /// For UI tests.
     let identifier: String
 
     @State private var image: Image?
-    @State private var drawnFor: ShareCardContent?
+    @State private var drawnFor: ShareCardText?
+
+    init(content: ShareCardContent, identifier: String) {
+        text = ShareCardText(content)
+        title = ShareCardText.shareTitle(content)
+        self.identifier = identifier
+    }
+
+    init(year content: YearRecapShareContent, identifier: String) {
+        text = ShareCardText(year: content)
+        title = ShareCardText.shareTitle(year: content)
+        self.identifier = identifier
+    }
 
     var body: some View {
         Group {
-            if let image, drawnFor == content {
-                ShareLink(item: image, preview: SharePreview(ShareCardText.shareTitle(content), image: image)) {
+            if let image, drawnFor == text {
+                ShareLink(item: image, preview: SharePreview(title, image: image)) {
                     label
                 }
             } else {
@@ -230,9 +348,9 @@ struct ShareCardButton: View {
         .accessibilityLabel("Share")
         .accessibilityHint("Shares an image with percentages and days only, no amounts")
         .accessibilityIdentifier(identifier)
-        .task(id: content) {
-            image = ShareCard.image(for: content)
-            drawnFor = content
+        .task(id: text) {
+            image = ShareCard.image(for: text)
+            drawnFor = text
         }
     }
 
@@ -253,6 +371,8 @@ struct ShareCardButton: View {
             ShareCard(content: .topCategory(month: month, category: .groceries, sharePercent: 33))
             ShareCard(content: .biggestChange(month: month, category: .eatingOut, changePercent: nil))
             ShareCard(content: .streak(currentDays: 12, bestDays: 34, badgesEarned: 1, badgeCount: 3))
+            ShareCard(year: .topCategories(year: 2026, categories: [.groceries, .eatingOut, .transport],
+                                           sharePercents: [28, 14, 9]))
         }
         .padding()
     }

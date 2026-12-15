@@ -82,6 +82,7 @@ final class AppEnvironment {
         transactionRepository = TransactionRepository(container: modelContainer)
         transactionSync = TransactionSyncService(bank: bankService, repository: transactionRepository, defaults: defaults)
         CustomCategories.load(from: defaults) // Before anything reads a stored category.
+        BudgetRollover.register(defaults: defaults) // Which budgets carry last month over.
         CategoryListChanges.start() // Siri and widgets follow the list.
         let settings = AppSettings(defaults: defaults)
         self.settings = settings
@@ -160,7 +161,7 @@ final class AppEnvironment {
         renewalReminders = RenewalReminderService(settings: settings, repository: transactionRepository, scheduler: notifications)
         subscriptions.trialReminder = TrialReminderService(defaults: defaults, scheduler: notifications)
         // The lock cover lives in its own window above sheets and alerts.
-        let lock = AppLock(settings: settings, authenticator: SystemDeviceAuthenticator())
+        let lock = AppLock(settings: settings, authenticator: SystemDeviceAuthenticator(), defaults: defaults)
         let lockWindow = AppLockWindow()
         lock.onChange = { [weak lock] in
             if let lock { lockWindow.update(for: lock) }
@@ -219,7 +220,10 @@ final class AppEnvironment {
         ComeBackNudgeService.start(in: self)
         AccountBalanceService.start(in: self)
         PaydayForecastService.start(in: self)
+        MerchantRenameStore.start(in: self)
         BudgetSavedFeedback.start(in: self)
+        ManualPaymentIntents.start(in: self)
+        YearRecapModel.start(in: self)
     }
 
     /// Connects the account, the subscription and cloud sync.
