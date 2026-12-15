@@ -1,13 +1,17 @@
 import SharedModels
 import SwiftUI
 
-/// The row of filter chips above the history: category, amount and period, plus a chip that
-/// turns them all off. Each chip opens a menu; a chip that is set is tinted and names its choice.
-/// Amount and period offer presets and a custom range, which is entered on a sheet.
+/// The row of filter chips above the history: category, amount, period and (once a note holds a
+/// #tag) tag, plus a chip that turns them all off. Each chip opens a menu; a chip that is set is
+/// tinted and names its choice. Amount and period offer presets and a custom range, which is
+/// entered on a sheet; the tag chip lists the tags in use and opens the Tags page.
 struct HistoryFilterBar: View {
     @Bindable var model: HistoryViewModel
     @State private var isEditingAmount = false
     @State private var isEditingDates = false
+    @State private var isShowingTags = false
+    /// Tags found in the notes, A to Z (read when the history appears or its list changes).
+    @State private var tagsInUse: [TransactionTag] = []
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -61,6 +65,28 @@ struct HistoryFilterBar: View {
                     }
                     .accessibilityIdentifier("customDateFilter")
                 }
+                if !tagsInUse.isEmpty || model.tag != nil {
+                    FilterChip(
+                        title: "Tag", systemImage: "number",
+                        value: model.tag?.displayName, identifier: "tagFilter"
+                    ) {
+                        FilterOption(title: Text("Any tag"), isOn: model.tag == nil) {
+                            model.tag = nil
+                        }
+                        ForEach(tagsInUse, id: \.self) { tag in
+                            FilterOption(title: Text(verbatim: tag.displayName), isOn: model.tag == tag) {
+                                model.tag = tag
+                            }
+                        }
+                        Divider()
+                        Button {
+                            isShowingTags = true
+                        } label: {
+                            Label("All tags…", systemImage: "list.bullet")
+                        }
+                        .accessibilityIdentifier("allTags")
+                    }
+                }
                 if model.hasActiveFilters {
                     Button {
                         model.clearFilters()
@@ -83,6 +109,16 @@ struct HistoryFilterBar: View {
         .sheet(isPresented: $isEditingDates) {
             CustomDateSheet(range: model.customDateRange) { model.customDateRange = $0 }
         }
+        .sheet(isPresented: $isShowingTags) {
+            TagsView(repository: model.repository, selected: model.tag) { model.tag = $0 }
+        }
+        .onAppear(perform: reloadTags)
+        .onChange(of: model.days) { reloadTags() }
+    }
+
+    private func reloadTags() {
+        let tags = TransactionTags.tagsInUse(TaggedPayments.all(in: model.repository))
+        if tags != tagsInUse { tagsInUse = tags }
     }
 }
 
