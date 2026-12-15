@@ -23,7 +23,9 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     # Localisation: Text/String(localized:) literals are extracted into the String Catalogs
-    # (App/Resources/Localizable.xcstrings, Widget/Localizable.xcstrings) when building in Xcode.
+    # (App/Resources, Widget, Watch/App and Watch/Complications Localizable.xcstrings) when
+    # building in Xcode. Each target reads its own catalog, so a string shown on the watch goes
+    # in the watch catalogs even when the iPhone catalog has it too.
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
 

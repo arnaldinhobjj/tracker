@@ -104,7 +104,7 @@ private struct VisitRow: View {
 
     private var timeRange: String {
         let start = row.visit.arrival.formatted(date: .omitted, time: .shortened)
-        guard let departure = row.visit.departure else { return "Since \(start)" }
+        guard let departure = row.visit.departure else { return String(localized: "Since \(start)") }
         return "\(start)–\(departure.formatted(date: .omitted, time: .shortened))"
     }
 }

@@ -39,7 +39,7 @@ public struct BackendAIProvider: AIProvider {
             throw Self.map(error)
         }
         guard let response = try? JSONDecoder().decode(Response.self, from: data) else {
-            throw AIError.invalidResponse("Unexpected response from DayLedger's AI service.")
+            throw AIError.invalidResponse(String(localized: "Unexpected response from DayLedger's AI service."))
         }
         return response.text
     }
@@ -53,12 +53,12 @@ public struct BackendAIProvider: AIProvider {
         let body = error.body.flatMap { $0.data(using: .utf8) }.flatMap { try? JSONDecoder().decode(Body.self, from: $0) }
         switch (error.statusCode, body?.error) {
         case (403?, "not_entitled"?): return .notEntitled
-        case (429?, _): return .dailyLimitReached(body?.message ?? "You've reached today's limit. Try again tomorrow.")
+        case (429?, _): return .dailyLimitReached(body?.message ?? String(localized: "You've reached today's limit. Try again tomorrow."))
         case (422?, "refused"?): return .refused
         case (502?, "truncated"?): return .truncated
         case (503?, _): return .overloaded
         case (let status?, _) where status >= 400:
-            return .providerError(status: status, message: body?.message ?? "Error \(status)")
+            return .providerError(status: status, message: body?.message ?? String(localized: "Error \(status)"))
         default:
             switch error {
             case .offline: return .offline

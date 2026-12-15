@@ -1,0 +1,136 @@
+{
+  "sourceLanguage": "en-GB",
+  "strings": {
+    "%@ left today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left today"
+          }
+        }
+      }
+    },
+    "%lld payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld payments"
+          }
+        }
+      }
+    },
+    "%lld-day streak": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-day streak"
+          }
+        }
+      }
+    },
+    "1 payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 payment"
+          }
+        }
+      }
+    },
+    "1-day streak": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1-day streak"
+          }
+        }
+      }
+    },
+    "Connect a bank in DayLedger on your iPhone.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect a bank in DayLedger on your iPhone."
+          }
+        }
+      }
+    },
+    "Open DayLedger on your iPhone to see today's spending here.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open DayLedger on your iPhone to see today's spending here."
+          }
+        }
+      }
+    },
+    "Over today's allowance": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over today's allowance"
+          }
+        }
+      }
+    },
+    "Set budgets in DayLedger on your iPhone to see what's left today and your streak.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set budgets in DayLedger on your iPhone to see what's left today and your streak."
+          }
+        }
+      }
+    },
+    "Spent today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent today"
+          }
+        }
+      }
+    },
+    "Streak ended today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streak ended today"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "Updated %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -82,7 +82,7 @@ final class AccountController {
               let tokenData = credential.identityToken,
               let idToken = String(data: tokenData, encoding: .utf8),
               let rawNonce else {
-            throw AuthError.other("Apple didn't return a sign-in token. Please try again.")
+            throw AuthError.other(String(localized: "Apple didn't return a sign-in token. Please try again."))
         }
         let session = try await auth.signInWithApple(idToken: idToken, rawNonce: rawNonce)
         didSignIn(session.user)

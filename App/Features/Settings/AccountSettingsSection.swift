@@ -116,27 +116,27 @@ struct AccountSettingsSection: View {
     }
 
     private var planDescription: String {
-        if account.isDeveloperAccount { return "Developer (unlimited)" }
+        if account.isDeveloperAccount { return String(localized: "Developer (unlimited)") }
         guard let entitlement = subscriptions.entitlement else { return "Checking…" }
         switch entitlement.status {
-        case .trial: return "DayLedger Pro – free trial"
-        case .active: return "DayLedger Pro"
-        case .gracePeriod: return "DayLedger Pro – payment problem"
-        case .billingRetry: return "Payment problem"
-        case .expired: return "Expired"
-        case .revoked, .refunded: return "Cancelled by Apple"
-        case .none: return "No subscription"
-        case .unknown: return entitlement.active ? "DayLedger Pro" : "Unknown"
+        case .trial: return String(localized: "DayLedger Pro – free trial")
+        case .active: return String(localized: "DayLedger Pro")
+        case .gracePeriod: return String(localized: "DayLedger Pro – payment problem")
+        case .billingRetry: return String(localized: "Payment problem")
+        case .expired: return String(localized: "Expired")
+        case .revoked, .refunded: return String(localized: "Cancelled by Apple")
+        case .none: return String(localized: "No subscription")
+        case .unknown: return entitlement.active ? String(localized: "DayLedger Pro") : String(localized: "Unknown")
         }
     }
 
     private var planDate: (label: String, date: Date)? {
         guard !account.isDeveloperAccount, let entitlement = subscriptions.entitlement, let expiresAt = entitlement.expiresAt else { return nil }
         switch entitlement.status {
-        case .trial: return ("Trial ends", expiresAt)
-        case .active: return (entitlement.autoRenew == false ? "Ends" : "Renews", expiresAt)
-        case .gracePeriod: return ("Update payment by", expiresAt)
-        case .expired: return ("Ended", expiresAt)
+        case .trial: return (String(localized: "Trial ends"), expiresAt)
+        case .active: return (entitlement.autoRenew == false ? String(localized: "Ends") : String(localized: "Renews"), expiresAt)
+        case .gracePeriod: return (String(localized: "Update payment by"), expiresAt)
+        case .expired: return (String(localized: "Ended"), expiresAt)
         default: return nil
         }
     }
@@ -156,7 +156,7 @@ struct AccountSettingsSection: View {
             let report = await DataEraser(environment: environment).eraseAll(deleteCalendars: false)
             isWorking = false
             if let reason = report.abortedReason {
-                error = UserFacingError(title: "Account not deleted", message: reason, action: .retry)
+                error = UserFacingError(title: String(localized: "Account not deleted"), message: reason, action: .retry)
             } else {
                 onDataErased()
             }

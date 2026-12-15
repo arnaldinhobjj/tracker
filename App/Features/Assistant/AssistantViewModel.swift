@@ -55,7 +55,7 @@ final class AssistantViewModel {
             rejectedCount = result.rejected.count
             decisions = Dictionary(uniqueKeysWithValues: result.proposals.map { ($0.id, Decision.pending) })
             if proposals.isEmpty {
-                resultMessage = "No suggestions this time. DayLedger needs a few weeks of visits to spot a routine."
+                resultMessage = String(localized: "No suggestions this time. DayLedger needs a few weeks of visits to spot a routine.")
             }
         } catch {
             self.error = UserFacingError(error)
@@ -82,7 +82,8 @@ final class AssistantViewModel {
             let count = try await environment.calendarSync.createEvents(for: approved)
             let createdIDs = Set(approved.map(\.id))
             proposals.removeAll { createdIDs.contains($0.id) }
-            resultMessage = "Added \(count) event\(count == 1 ? "" : "s") to your DayLedger calendar."
+            resultMessage = count == 1 ? String(localized: "Added 1 event to your DayLedger calendar.")
+                                       : String(localized: "Added \(count) events to your DayLedger calendar.")
             error = nil
         } catch {
             self.error = UserFacingError(error)

@@ -47,15 +47,24 @@ public struct WinBackOffer: Equatable, Sendable {
 
         /// "1 year", "3 months".
         var countPhrase: String {
-            "\(value) \(unitName)\(value == 1 ? "" : "s")"
+            switch (unit, value) {
+            case (.day, 1): return String(localized: "1 day")
+            case (.day, _): return String(localized: "\(value) days")
+            case (.week, 1): return String(localized: "1 week")
+            case (.week, _): return String(localized: "\(value) weeks")
+            case (.month, 1): return String(localized: "1 month")
+            case (.month, _): return String(localized: "\(value) months")
+            case (.year, 1): return String(localized: "1 year")
+            case (.year, _): return String(localized: "\(value) years")
+            }
         }
 
         private var unitName: String {
             switch unit {
-            case .day: return "day"
-            case .week: return "week"
-            case .month: return "month"
-            case .year: return "year"
+            case .day: return String(localized: "day")
+            case .week: return String(localized: "week")
+            case .month: return String(localized: "month")
+            case .year: return String(localized: "year")
             }
         }
     }
@@ -145,39 +154,39 @@ public enum WinBack {
     ///   - regularDisplayPrice: the plan's normal price as shown elsewhere, e.g. "£39.99/year".
     public static func copy(offer: WinBackOffer?, regularPrice: Decimal, regularPeriod: WinBackOffer.Period,
                             regularDisplayPrice: String) -> LapsedPaywallCopy {
-        let headline = "Welcome back"
+        let headline = String(localized: "Welcome back")
         guard let offer else {
             return LapsedPaywallCopy(headline: headline,
-                                     subtitle: "Your DayLedger Pro subscription has ended. Resubscribe to turn sync, backup and AI suggestions back on.",
-                                     button: "Resubscribe",
+                                     subtitle: String(localized: "Your DayLedger Pro subscription has ended. Resubscribe to turn sync, backup and AI suggestions back on."),
+                                     button: String(localized: "Resubscribe"),
                                      priceLine: regularDisplayPrice,
                                      badge: nil)
         }
         let total = offer.totalPeriod
         if offer.paymentMode == .freeTrial {
             return LapsedPaywallCopy(headline: headline,
-                                     subtitle: "Come back to DayLedger Pro with your first \(total.ordinalPhrase) free.",
-                                     button: "Resubscribe free for \(total.countPhrase)",
-                                     priceLine: "Free for \(total.countPhrase), then \(regularDisplayPrice)",
-                                     badge: "\(total.countPhrase) free")
+                                     subtitle: String(localized: "Come back to DayLedger Pro with your first \(total.ordinalPhrase) free."),
+                                     button: String(localized: "Resubscribe free for \(total.countPhrase)"),
+                                     priceLine: String(localized: "Free for \(total.countPhrase), then \(regularDisplayPrice)"),
+                                     badge: String(localized: "\(total.countPhrase) free"))
         }
         let priceLine: String
         if offer.paymentMode == .payAsYouGo, offer.periodCount > 1 {
-            priceLine = "\(offer.displayPrice) per \(offer.period.ordinalPhrase) for the first \(total.ordinalPhrase), then \(regularDisplayPrice)"
+            priceLine = String(localized: "\(offer.displayPrice) per \(offer.period.ordinalPhrase) for the first \(total.ordinalPhrase), then \(regularDisplayPrice)")
         } else {
-            priceLine = "\(offer.displayPrice) for the first \(total.ordinalPhrase), then \(regularDisplayPrice)"
+            priceLine = String(localized: "\(offer.displayPrice) for the first \(total.ordinalPhrase), then \(regularDisplayPrice)")
         }
         if let saving = savingPercent(offer: offer, regularPrice: regularPrice, regularPeriod: regularPeriod) {
             return LapsedPaywallCopy(headline: headline,
-                                     subtitle: "Come back to DayLedger Pro and save \(saving)% on your first \(total.ordinalPhrase).",
-                                     button: "Resubscribe and save \(saving)%",
+                                     subtitle: String(localized: "Come back to DayLedger Pro and save \(saving)% on your first \(total.ordinalPhrase)."),
+                                     button: String(localized: "Resubscribe and save \(saving)%"),
                                      priceLine: priceLine,
-                                     badge: "\(saving)% off first \(total.ordinalPhrase)")
+                                     badge: String(localized: "\(saving)% off first \(total.ordinalPhrase)"))
         }
         return LapsedPaywallCopy(headline: headline,
-                                 subtitle: "Come back to DayLedger Pro for \(offer.displayPrice) for your first \(total.ordinalPhrase).",
-                                 button: "Resubscribe",
+                                 subtitle: String(localized: "Come back to DayLedger Pro for \(offer.displayPrice) for your first \(total.ordinalPhrase)."),
+                                 button: String(localized: "Resubscribe"),
                                  priceLine: priceLine,
-                                 badge: "Welcome back offer")
+                                 badge: String(localized: "Welcome back offer"))
     }
 }

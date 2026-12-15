@@ -78,22 +78,22 @@ public struct SpendCategory: RawRepresentable, Codable, CaseIterable, Sendable, 
     public var displayName: String {
         if isCustom { return custom?.name ?? Self.other.displayName }
         switch rawValue {
-        case Self.groceries.rawValue: return "Groceries"
-        case Self.eatingOut.rawValue: return "Eating out"
-        case Self.coffee.rawValue: return "Coffee"
-        case Self.transport.rawValue: return "Transport"
-        case Self.shopping.rawValue: return "Shopping"
-        case Self.bills.rawValue: return "Bills"
-        case Self.subscriptions.rawValue: return "Subscriptions"
-        case Self.car.rawValue: return "Car"
-        case Self.home.rawValue: return "Home"
-        case Self.entertainment.rawValue: return "Entertainment"
-        case Self.health.rawValue: return "Health & fitness"
-        case Self.travel.rawValue: return "Travel"
-        case Self.cash.rawValue: return "Cash"
-        case Self.transfer.rawValue: return "Transfer"
-        case Self.income.rawValue: return "Income"
-        default: return "Other"
+        case Self.groceries.rawValue: return String(localized: "Groceries")
+        case Self.eatingOut.rawValue: return String(localized: "Eating out")
+        case Self.coffee.rawValue: return String(localized: "Coffee")
+        case Self.transport.rawValue: return String(localized: "Transport")
+        case Self.shopping.rawValue: return String(localized: "Shopping")
+        case Self.bills.rawValue: return String(localized: "Bills")
+        case Self.subscriptions.rawValue: return String(localized: "Subscriptions")
+        case Self.car.rawValue: return String(localized: "Car")
+        case Self.home.rawValue: return String(localized: "Home")
+        case Self.entertainment.rawValue: return String(localized: "Entertainment")
+        case Self.health.rawValue: return String(localized: "Health & fitness")
+        case Self.travel.rawValue: return String(localized: "Travel")
+        case Self.cash.rawValue: return String(localized: "Cash")
+        case Self.transfer.rawValue: return String(localized: "Transfer")
+        case Self.income.rawValue: return String(localized: "Income")
+        default: return String(localized: "Other")
         }
     }
 
