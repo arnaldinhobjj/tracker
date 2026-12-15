@@ -3363,6 +3363,16 @@
         }
       }
     },
+    "App version: %@ (%@)\niOS: %@\nDevice: %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App version: %@ (%@)\niOS: %@\nDevice: %@"
+          }
+        }
+      }
+    },
     "Appearance": {
       "localizations": {
         "en-GB": {
@@ -3429,6 +3439,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Approve suggestions to add them"
+          }
+        }
+      }
+    },
+    "DayLedger support": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger support"
+          }
+        }
+      }
+    },
+    "Email support": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email support"
+          }
+        }
+      }
+    },
+    "Help & feedback": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help & feedback"
+          }
+        }
+      }
+    },
+    "Privacy policy": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy policy"
+          }
+        }
+      }
+    },
+    "Rate DayLedger": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rate DayLedger"
+          }
+        }
+      }
+    },
+    "Support emails include the app version, iOS version and device model, and nothing about your money.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Support emails include the app version, iOS version and device model, and nothing about your money."
           }
         }
       }
