@@ -49,8 +49,14 @@ Deno.test("a verified trial transaction for the caller resolves to trial", async
 Deno.test("appAccountToken of another user is rejected with 403 account_mismatch", async () => {
   const jws = await signJws(tx({ appAccountToken: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }), chain);
   await expectHttpError(resolveSubscription(jws, USER, deps()), 403, "account_mismatch");
-  const noToken = await signJws(tx({ appAccountToken: undefined }), chain);
-  await expectHttpError(resolveSubscription(noToken, USER, deps()), 403, "account_mismatch");
+});
+
+Deno.test("a subscription without appAccountToken (offer code) links to the caller", async () => {
+  const noToken = await signJws(tx({ appAccountToken: undefined, offerType: 3 }), chain);
+  const state = await resolveSubscription(noToken, USER, deps());
+  assertEquals(state.status, "active");
+  assertEquals(state.appAccountToken, null);
+  assertEquals(state.originalTransactionId, "2000000001");
 });
 
 Deno.test("a transaction for another bundle id is rejected", async () => {

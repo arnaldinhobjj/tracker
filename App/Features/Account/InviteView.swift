@@ -10,10 +10,9 @@ import UIKit
 /// whole section is hidden until `AppConfiguration.inviteOffer` is set, and while sample data is
 /// on (sample data stays silent and shares nothing).
 ///
-/// Both rows wait for that setting on purpose: a redeemed code's transaction has no
-/// `appAccountToken`, and the backend's `verify-subscription` rejects those (`account_mismatch`),
-/// so a redeemed code would not unlock Pro yet. Set the offer code only once the backend can link
-/// such a subscription to the account that redeemed it.
+/// A redeemed code's transaction has no `appAccountToken`; the backend's `verify-subscription`
+/// links such a subscription to the account that is signed in when the app first sends it (a
+/// second account gets `subscription_in_use`). Deploy that function before setting the code.
 struct InviteSettingsSection: View {
     let environment: AppEnvironment
 

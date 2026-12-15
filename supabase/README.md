@@ -122,12 +122,27 @@ the latest status; set them before launch.
 **Subscription product**
 
 1. Your app → Monetization → **Subscriptions** → create group **DayLedger Pro**.
-2. Add an auto-renewable subscription: Reference name *DayLedger Pro Monthly*, Product ID
-   **`app.dayledger.pro.monthly`**, duration **1 month**, price **£4.99** (UK storefront; let
-   Apple derive the other storefronts).
-3. Subscription Prices → **Introductory Offer** → **Free**, **1 week** (the 7-day free trial),
-   all storefronts. Apple enforces one trial per Apple ID per group.
-4. Add localization and the review screenshot, then submit it with the app version.
+2. Add two auto-renewable subscriptions to the group, at the **same level** (so a user holds
+   one at a time and can switch):
+   - Reference name *DayLedger Pro Monthly*, Product ID **`app.dayledger.pro.monthly`**,
+     duration **1 month**, price **£4.99**.
+   - Reference name *DayLedger Pro Yearly*, Product ID **`app.dayledger.pro.yearly`**,
+     duration **1 year**, price **£39.99**.
+
+   Prices are for the UK storefront; let Apple derive the other storefronts. The IDs must match
+   `PRO_PRODUCT_IDS` in `functions/_shared/entitlement.ts` and `ProPlan` in the app.
+3. On each plan: Subscription Prices → **Introductory Offer** → **Free**, **1 week** (the 7-day
+   free trial), all storefronts. Apple enforces one trial per Apple ID per group.
+4. Optional offers:
+   - **Win-back offer** on the yearly plan: **£19.99 for the first year**, for people whose
+     subscription ended. The app shows it on the Welcome back paywall (iOS 18+) without an
+     offer ID in code.
+   - **Offer code** (Subscriptions → DayLedger Pro → Offer Codes): a custom code for **one
+     month free**. Put it in `DL_INVITE_OFFER_CODE` and the app's numeric App Store ID in
+     `DL_APP_STORE_ID` (`Config/Base.xcconfig`) to show **Settings → Invite & codes**. A redeemed
+     code has no `appAccountToken`; `verify-subscription` links it to the account that is
+     signed in when the app first sends it, so deploy that function before setting the code.
+5. Add localization and the review screenshot, then submit them with the app version.
 
 **App Store Server Notifications V2** (your app → App Information → App Store Server
 Notifications)
@@ -177,3 +192,5 @@ under `supabase/`.
 - **Account deletion** removes the auth user and, by cascade, every row including the
   subscription record. The App Store subscription itself keeps running until the user cancels
   it in Settings; a new account cannot claim it because its `appAccountToken` is the old id.
+  (A subscription started from an offer code has no `appAccountToken`, so after the old account
+  is deleted the next account that signs in on that Apple ID can claim it.)
