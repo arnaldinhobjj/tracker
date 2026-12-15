@@ -180,7 +180,9 @@ struct NotificationSettingsSection: View {
         // An alert of a kind just turned off may be waiting for quiet hours to end: remove it.
         if !isOn, let scheduler = environment.notificationScheduler as? PolicyNotificationScheduler {
             switch kind {
-            case .budgetAlerts: scheduler.cancelHeldAlerts(withPrefix: NotificationRoute.budgetPrefix)
+            case .budgetAlerts:
+                // The pace alert shares the prefix but has its own switch.
+                scheduler.cancelHeldAlerts(withPrefix: NotificationRoute.budgetPrefix, excluding: PaceAlertService.notificationPrefix)
             case .paceAlert: scheduler.cancelHeldAlerts(withPrefix: PaceAlertService.notificationPrefix)
             case .largePaymentAlerts: scheduler.cancelHeldAlerts(withPrefix: NotificationRoute.largePaymentPrefix)
             case .dailySummary, .weeklySummary, .comeBackNudges, .trialReminder: break

@@ -259,9 +259,10 @@ final class PolicyNotificationScheduler: NotificationScheduling {
 
     /// Removes the alerts that are waiting for quiet hours to end and whose ID starts with
     /// `prefix`: the user has turned that kind of alert off, so it must not appear later.
-    func cancelHeldAlerts(withPrefix prefix: String) {
+    /// IDs starting with `excludedPrefix` are kept: they belong to another switch.
+    func cancelHeldAlerts(withPrefix prefix: String, excluding excludedPrefix: String? = nil) {
         tidyHeldAlerts()
-        for id in heldAlertIDs where id.hasPrefix(prefix) { cancel(id: id) }
+        for id in heldAlertIDs where id.hasPrefix(prefix) && !(excludedPrefix.map(id.hasPrefix) ?? false) { cancel(id: id) }
     }
 
     /// Quiet hours changed: move what is still waiting (reminders, and alerts held since this
