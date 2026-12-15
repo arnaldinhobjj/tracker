@@ -173,8 +173,8 @@ struct RootView: View {
             }
         case .insights:
             InsightsView(model: insights, assistant: spendingAssistant, environment: environment)
-                // The way back to last month's recap once its banner has gone.
-                .safeAreaInset(edge: .bottom, spacing: 0) { MonthlyRecapEntry(model: recap) }
+                // The This month card links last month's recap once its banner has gone.
+                .environment(recap)
         case .places:
             PlacesView(environment: environment)
         case .suggestions:
