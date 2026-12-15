@@ -2,9 +2,9 @@ name: Page screenshots
 
 # A screenshot of every iPhone page (PageScreenshotsUITests, with the UI-test mock data). Runs
 # when that test or this workflow changes, or by hand. The PNGs are uploaded as the
-# "page-screenshots" artifact and committed to the same branch under screenshots/iphone/, so they
-# can be seen without the Actions UI. Commits made with GITHUB_TOKEN don't start workflows, so
-# this can't loop.
+# "page-screenshots" artifact and, on any branch but main, committed to that branch under
+# screenshots/iphone/, so they can be seen without the Actions UI. On main they are only uploaded.
+# Commits made with GITHUB_TOKEN don't start workflows, so this can't loop.
 
 on:
   push:
@@ -85,6 +85,8 @@ jobs:
           if-no-files-found: ignore
 
       - name: Commit screenshots to the branch
+        # Never on main: there the PNGs are only uploaded as the artifact above.
+        if: github.ref != 'refs/heads/main'
         run: |
           ls "$RUNNER_TEMP"/screenshots/*.png >/dev/null
           git fetch -q origin "$GITHUB_REF_NAME"
