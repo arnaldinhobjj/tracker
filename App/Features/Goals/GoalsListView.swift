@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Every savings goal with its progress, soonest target date first. Opens from the Goals card in
 /// Insights. A goal is added with the + button, opened by tapping it and deleted by swiping.
+/// Goals marked as done are listed apart, under Completed, most recently done first.
 struct GoalsListView: View {
     let environment: AppEnvironment
     @State private var model: GoalsModel
@@ -19,7 +20,7 @@ struct GoalsListView: View {
 
     var body: some View {
         List {
-            if model.overview.isEmpty {
+            if model.overview.hasNoGoals {
                 ContentUnavailableView {
                     Label("No goals yet", systemImage: "target")
                 } description: {
@@ -30,6 +31,21 @@ struct GoalsListView: View {
                         .accessibilityIdentifier("addFirstGoal")
                 }
                 .listRowBackground(Color.clear)
+            } else if model.overview.isEmpty {
+                // Every goal is done.
+                Section {
+                    ContentUnavailableView {
+                        Label("Every goal reached", systemImage: "checkmark.seal")
+                    } description: {
+                        Text("Nice work. Add another goal to keep saving.")
+                    } actions: {
+                        Button("Add a goal") { isAddingGoal = true }
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("addNextGoal")
+                    }
+                }
+                .listRowBackground(Color.clear)
+                completedSection
             } else {
                 Section {
                     StatTile("Saved towards your goals",
@@ -64,6 +80,7 @@ struct GoalsListView: View {
                 } footer: {
                     Text("Goals are kept on this iPhone and, with DayLedger Pro sync on, in your account, encrypted.")
                 }
+                completedSection
             }
         }
         .navigationTitle("Savings goals")
@@ -100,6 +117,33 @@ struct GoalsListView: View {
             Button("Cancel", role: .cancel) { pendingDelete = nil }
         } message: {
             Text("The goal and what you've saved towards it are removed from DayLedger. Your money isn't touched.")
+        }
+    }
+
+    /// The goals marked as done, with the day they were done. Tapping one opens its page.
+    @ViewBuilder private var completedSection: some View {
+        if !model.overview.completed.isEmpty {
+            Section("Completed") {
+                ForEach(model.overview.completed) { done in
+                    Button {
+                        openGoalID = done.id
+                    } label: {
+                        HStack(spacing: Design.Spacing.sm) {
+                            GoalRow(goal: done.goal, completedAt: done.completedAt)
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Design.Palette.textSecondary)
+                                .accessibilityHidden(true)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("completedGoalRow")
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button("Delete", role: .destructive) { pendingDelete = done.goal }
+                    }
+                }
+            }
         }
     }
 

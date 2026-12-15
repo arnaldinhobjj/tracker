@@ -61,7 +61,8 @@ struct GoalsCard: View {
     }
 
     private func reload() {
-        let latest = GoalsOverview(environment.cloudSync.goals.goals())
+        // Goals marked as done are left off the card (they're under Completed in the list).
+        let latest = GoalsOverview(environment.cloudSync.goals.goals(), completed: CompletedGoals(defaults: environment.defaults))
         if latest != overview { overview = latest }
     }
 }

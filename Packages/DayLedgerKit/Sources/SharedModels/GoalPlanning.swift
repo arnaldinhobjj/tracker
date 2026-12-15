@@ -193,7 +193,10 @@ public struct GoalDraft: Equatable, Sendable {
 public struct GoalsOverview: Equatable, Sendable {
     /// Goals still being saved for first (soonest target date first, overdue ones therefore at
     /// the top, then those without a date by name), reached goals last.
+    /// Done goals (see `CompletedGoals`) are not among them, nor in the totals.
     public var goals: [SavingsGoal]
+    /// The goals marked as done, most recently done first.
+    public var completed: [CompletedGoal]
     /// Put aside across every goal. Each goal counts up to its target.
     public var savedMinor: Int
     /// What every goal costs together.
@@ -202,7 +205,14 @@ public struct GoalsOverview: Equatable, Sendable {
     /// What the goals with a target date need a month together. 0 when none does.
     public var monthlyNeededMinor: Int
 
-    public init(_ goals: [SavingsGoal], now: Date = Date(), calendar: Calendar = .current) {
+    /// - Parameter completed: The goals marked as done. A mark counts only while its goal is reached.
+    public init(_ allGoals: [SavingsGoal], completed marks: CompletedGoals = CompletedGoals(),
+                now: Date = Date(), calendar: Calendar = .current) {
+        let goals = allGoals.filter { !marks.isDone($0) }
+        completed = allGoals.compactMap { goal in
+            marks.isDone(goal) ? marks.date(for: goal.id).map { CompletedGoal(goal: goal, completedAt: $0) } : nil
+        }
+        .sorted { $0.completedAt != $1.completedAt ? $0.completedAt > $1.completedAt : $0.id < $1.id }
         self.goals = Self.ordered(goals)
         savedMinor = goals.reduce(0) { $0 + min(max(0, $1.savedMinor), max(0, $1.targetMinor)) }
         targetMinor = goals.reduce(0) { $0 + max(0, $1.targetMinor) }
@@ -210,7 +220,11 @@ public struct GoalsOverview: Equatable, Sendable {
         monthlyNeededMinor = goals.reduce(0) { $0 + ($1.monthlyAmountNeededMinor(now: now, calendar: calendar) ?? 0) }
     }
 
+    /// No goal being saved for (done goals don't count).
     public var isEmpty: Bool { goals.isEmpty }
+
+    /// No goal at all, being saved for or done.
+    public var hasNoGoals: Bool { goals.isEmpty && completed.isEmpty }
 
     /// Saved as a share of all targets, from 0 to 1.
     public var fraction: Double {
@@ -240,5 +254,79 @@ public struct GoalsOverview: Equatable, Sendable {
             let names = first.name.localizedCaseInsensitiveCompare(second.name)
             return names == .orderedSame ? first.id < second.id : names == .orderedAscending
         }
+    }
+}
+
+// MARK: - Done goals
+
+/// The goals the user marked as done once they reached them, with the day they did. Done goals
+/// leave the list's main section and the Goals card for a Completed section.
+///
+/// Kept in the app's preferences (`environment.defaults`, emptied by "Delete all my data") rather
+/// than with the goal itself, so the goal store's schema and the synced goal stay as they are.
+/// The mark is therefore on this device only.
+public struct CompletedGoals: Equatable, Sendable {
+    public static let defaultsKey = "goals.completedDates"
+
+    /// Goal id to the moment it was marked as done.
+    public private(set) var dates: [String: Date]
+
+    public init(_ dates: [String: Date] = [:]) {
+        self.dates = dates
+    }
+
+    /// The marks stored in `defaults`; none when nothing (or something unreadable) is stored.
+    public init(defaults: UserDefaults) {
+        let stored = defaults.dictionary(forKey: Self.defaultsKey) as? [String: Double] ?? [:]
+        dates = stored.mapValues { Date(timeIntervalSince1970: $0) }
+    }
+
+    /// Stores the marks in `defaults`, removing the key when there are none.
+    public func save(to defaults: UserDefaults) {
+        if dates.isEmpty {
+            defaults.removeObject(forKey: Self.defaultsKey)
+        } else {
+            defaults.set(dates.mapValues(\.timeIntervalSince1970), forKey: Self.defaultsKey)
+        }
+    }
+
+    /// When the goal was marked as done. Nil while it isn't.
+    public func date(for id: String) -> Date? { dates[id] }
+
+    /// Marks the goal as done at `date`. Only a reached goal can be: false (and no change) otherwise.
+    @discardableResult
+    public mutating func markDone(_ goal: SavingsGoal, at date: Date) -> Bool {
+        guard goal.isReached else { return false }
+        dates[goal.id] = date
+        return true
+    }
+
+    /// Takes the mark off (the user moved it back, or deleted the goal).
+    public mutating func remove(id: String) {
+        dates[id] = nil
+    }
+
+    /// Drops marks for goals that are gone, or no longer reached (the target was raised, or the
+    /// saved amount lowered, after the goal was marked). Such a goal goes back to being saved for.
+    public mutating func keepOnlyReached(in goals: [SavingsGoal]) {
+        let reached = Set(goals.filter(\.isReached).map(\.id))
+        dates = dates.filter { reached.contains($0.key) }
+    }
+
+    /// True when the goal counts as done: marked, and still reached.
+    public func isDone(_ goal: SavingsGoal) -> Bool {
+        goal.isReached && dates[goal.id] != nil
+    }
+}
+
+/// A goal the user marked as done, with the day they did.
+public struct CompletedGoal: Equatable, Sendable, Identifiable {
+    public var goal: SavingsGoal
+    public var completedAt: Date
+    public var id: String { goal.id }
+
+    public init(goal: SavingsGoal, completedAt: Date) {
+        self.goal = goal
+        self.completedAt = completedAt
     }
 }

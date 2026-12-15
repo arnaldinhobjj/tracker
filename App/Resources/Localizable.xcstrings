@@ -4273,6 +4273,16 @@
         }
       }
     },
+    "Completed": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed"
+          }
+        }
+      }
+    },
     "Confirm category": {
       "localizations": {
         "en-GB": {
@@ -5543,6 +5553,16 @@
         }
       }
     },
+    "Done on %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done on %@"
+          }
+        }
+      }
+    },
     "Down %@ over %lld days": {
       "localizations": {
         "en-GB": {
@@ -5919,6 +5939,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Events proposed from an anonymised summary of your routine. Nothing is added until you approve it."
+          }
+        }
+      }
+    },
+    "Every goal reached": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every goal reached"
           }
         }
       }
@@ -7763,6 +7793,16 @@
         }
       }
     },
+    "Mark as done": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as done"
+          }
+        }
+      }
+    },
     "May have stopped": {
       "localizations": {
         "en-GB": {
@@ -8183,12 +8223,32 @@
         }
       }
     },
+    "Move back to goals": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move back to goals"
+          }
+        }
+      }
+    },
     "Moved to %@": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Moved to %@"
+          }
+        }
+      }
+    },
+    "Moving it back puts it with the goals you're saving for, and on the Goals card.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving it back puts it with the goals you're saving for, and on the Goals card."
           }
         }
       }
@@ -8449,6 +8509,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Next: %@"
+          }
+        }
+      }
+    },
+    "Nice work. Add another goal to keep saving.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nice work. Add another goal to keep saving."
           }
         }
       }
@@ -14455,6 +14525,16 @@
         }
       }
     },
+    "You did it!": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You did it!"
+          }
+        }
+      }
+    },
     "You didn't spend anything yesterday.": {
       "localizations": {
         "en-GB": {
@@ -14691,6 +14771,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "You've reached today's limit. Try again tomorrow."
+          }
+        }
+      }
+    },
+    "You've saved what %@ takes. Mark it as done to move it to Completed.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You've saved what %@ takes. Mark it as done to move it to Completed."
           }
         }
       }

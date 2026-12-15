@@ -26,6 +26,11 @@ enum GoalText {
         }
     }
 
+    /// "Done on 15 December 2026": a goal marked as done.
+    static func completed(_ date: Date) -> String {
+        String(localized: "Done on \(GoalText.date(date))")
+    }
+
     /// "12 June 2027".
     static func date(_ date: Date) -> String {
         date.formatted(.dateTime.day().month(.wide).year())
@@ -42,9 +47,11 @@ enum GoalText {
 }
 
 /// One goal in a list: a progress ring, its name, how much is saved and what it still takes.
-/// VoiceOver reads it as one item.
+/// VoiceOver reads it as one item. A done goal shows the day it was done instead of what it takes.
 struct GoalRow: View {
     let goal: SavingsGoal
+    /// When the goal was marked as done; nil while it is being saved for.
+    var completedAt: Date?
     var now = Date()
 
     var body: some View {
@@ -60,7 +67,7 @@ struct GoalRow: View {
                     .monospacedDigit()
                     .foregroundStyle(Design.Palette.textPrimary)
                     .animatedNumber(goal.savedMinor)
-                Text(verbatim: GoalText.status(status, targetDate: goal.targetDate))
+                Text(verbatim: completedAt.map(GoalText.completed) ?? GoalText.status(status, targetDate: goal.targetDate))
                     .font(.footnote)
                     .foregroundStyle(Design.Palette.textSecondary)
             }
@@ -79,6 +86,7 @@ struct GoalRow: View {
                                   targetDate: Calendar.current.date(byAdding: .month, value: 6, to: Date())))
         GoalRow(goal: SavingsGoal(name: "Rainy day fund", targetMinor: 50_000, savedMinor: 12_500))
         GoalRow(goal: SavingsGoal(name: "New bike", targetMinor: 85_000, savedMinor: 85_000))
+        GoalRow(goal: SavingsGoal(name: "Concert", targetMinor: 18_000, savedMinor: 18_000), completedAt: Date())
         GoalRow(goal: SavingsGoal(name: "Laptop", targetMinor: 99_900, savedMinor: 10_000,
                                   targetDate: Calendar.current.date(byAdding: .day, value: -3, to: Date())))
     }
