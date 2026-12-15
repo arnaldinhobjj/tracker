@@ -74,6 +74,9 @@ enum QuickAction: String, CaseIterable, Sendable {
 enum QuickActionSheet: String, Identifiable, Sendable {
     case addToGoal
     case search
+    /// Add a payment by hand, over Today. Not on the Home Screen menu: the Control Centre's
+    /// "Add payment" control asks for it (`AddPaymentRoute`).
+    case addPayment
 
     var id: String { rawValue }
 }
@@ -111,6 +114,9 @@ final class QuickActionCenter {
 
     /// The action waiting to be shown.
     var pending: QuickAction?
+    /// A sheet asked for from elsewhere (the Control Centre's "Add payment"), waiting to be shown
+    /// over Today the same way.
+    var pendingSheet: QuickActionSheet?
     /// The sheet on screen.
     var presented: QuickActionSheet?
 
@@ -125,9 +131,17 @@ final class QuickActionCenter {
     /// Shows the pending action: its tab through `AppNavigation`, and its sheet. Something an
     /// earlier link, notification or widget tap opened is closed first, so it can't cover it.
     func showPending(navigation: AppNavigation? = nil, items: ItemLinkCenter? = nil) {
-        guard let action = pending else { return }
         let navigation = navigation ?? .shared
         let items = items ?? .shared
+        if let sheet = pendingSheet {
+            pendingSheet = nil
+            pending = nil
+            navigation.requestedTab = .today
+            items.close()
+            presented = sheet
+            return
+        }
+        guard let action = pending else { return }
         pending = nil
         if action == .today {
             // The same as the widget's link: Today, with anything on top of it closed.
@@ -139,9 +153,15 @@ final class QuickActionCenter {
         presented = action.sheet
     }
 
+    /// Asks for `sheet` over Today; it shows once the app is active (`QuickActionHost`).
+    func request(sheet: QuickActionSheet) {
+        pendingSheet = sheet
+    }
+
     /// Other data (sample data on or off, developer sign-in): drop what was asked for before.
     func reset() {
         pending = nil
+        pendingSheet = nil
         presented = nil
     }
 
@@ -211,6 +231,9 @@ private struct QuickActionHost: ViewModifier {
             .onChange(of: center.pending) { _, pending in
                 if pending != nil, scenePhase == .active { center.showPending() }
             }
+            .onChange(of: center.pendingSheet) { _, sheet in
+                if sheet != nil, scenePhase == .active { center.showPending() }
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { center.showPending() }
             }
@@ -223,6 +246,10 @@ private struct QuickActionHost: ViewModifier {
                    arguments.indices.contains(flag + 1),
                    let action = QuickAction.allCases.first(where: { "\($0)" == arguments[flag + 1] }) {
                     center.pending = action
+                } else if environment.isUITesting, let flag = arguments.firstIndex(of: Self.uiTestArgument),
+                          arguments.indices.contains(flag + 1), arguments[flag + 1] == "addPayment" {
+                    // The Control Centre's "Add payment" control.
+                    AddPaymentRoute.open(center: center)
                 }
                 // A launch from a quick action: the tap arrived before the screens existed.
                 center.showPending()
@@ -236,7 +263,7 @@ private struct QuickActionSheetView: View {
     let environment: AppEnvironment
     @Environment(\.dismiss) private var dismiss
 
-    /// A payment was changed from Search. Today, Insights and the recap sit under this sheet and
+    /// A payment was changed from Search, or added by hand. Today, Insights and the recap sit under this sheet and
     /// don't reappear when it closes, so they are reloaded the way `RootView` reloads them after
     /// the weekly review (also a sheet over them); the widget, calendar and cloud are updated too.
     private func transactionChanged() {
@@ -245,11 +272,24 @@ private struct QuickActionSheetView: View {
     }
 
     var body: some View {
+        if sheet == .addPayment {
+            // The form has its own navigation bar, with Cancel and Add.
+            AddTransactionView(repository: environment.transactionRepository) {
+                transactionChanged()
+            }
+        } else {
+            navigationSheet
+        }
+    }
+
+    private var navigationSheet: some View {
         NavigationStack {
             Group {
                 switch sheet {
                 case .addToGoal:
                     QuickAddToGoalView(environment: environment)
+                case .addPayment:
+                    EmptyView()
                 case .search:
                     HistoryView(model: HistoryViewModel(repository: environment.transactionRepository)) {
                         // A category changed from the search: the same as an edit on Today.
