@@ -97,7 +97,8 @@ final class AddPaymentIntentTests: XCTestCase {
         XCTAssertEqual(center.pendingSheet, .addPayment)
         XCTAssertNil(center.presented, "Nothing is shown before the app is ready")
 
-        center.showPending(navigation: navigation, items: items)
+        // No payment page open from a widget or notification: the form shows straight away.
+        center.showPending(navigation: navigation, items: items, router: NotificationRouter())
         XCTAssertNil(center.pendingSheet)
         XCTAssertEqual(center.presented, .addPayment)
         XCTAssertEqual(navigation.requestedTab, .today)

@@ -130,7 +130,7 @@ final class QuickActionCenter {
 
     /// Shows the pending action: its tab through `AppNavigation`, and its sheet. Something an
     /// earlier link, notification or widget tap opened is closed first, so it can't cover it.
-    func showPending(navigation: AppNavigation? = nil, items: ItemLinkCenter? = nil) {
+    func showPending(navigation: AppNavigation? = nil, items: ItemLinkCenter? = nil, router: NotificationRouter? = nil) {
         let navigation = navigation ?? .shared
         let items = items ?? .shared
         if let sheet = pendingSheet {
@@ -138,7 +138,11 @@ final class QuickActionCenter {
             pending = nil
             navigation.requestedTab = .today
             items.close()
-            presented = sheet
+            // A payment's page a widget row or notification opened is presented by UIKit, apart
+            // from SwiftUI's sheets: close it first, or the form couldn't show over it.
+            (router ?? .shared).closePresentedTransaction { [weak self] in
+                self?.presented = sheet
+            }
             return
         }
         guard let action = pending else { return }
