@@ -107,6 +107,19 @@ final class BudgetRolloverTests: XCTestCase {
         XCTAssertEqual(without?.allowanceMinor, 500)
     }
 
+    func testStreakJudgesDaysAgainstTheRolledOverAllowance() {
+        // November: £155 of a £310 budget, so December starts with £155 more (£465 over 31 days).
+        let transactions = [tx("nov", 15_500, date(11, 10)), tx("dec", 1_200, date(12, 1))]
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 20))!
+        let rolled = BudgetCalculator.underBudgetStreak(transactions, budgets: [.groceries: 31_000], now: now,
+                                                        calendar: calendar, rollover: [.groceries])
+        XCTAssertEqual(rolled?.todayAllowanceMinor, 1_500, "The same allowance Today shows")
+        XCTAssertEqual(rolled?.isTodaySafe, true)
+        let plain = BudgetCalculator.underBudgetStreak(transactions, budgets: [.groceries: 31_000], now: now, calendar: calendar)
+        XCTAssertEqual(plain?.todayAllowanceMinor, 1_000)
+        XCTAssertEqual(plain?.isTodaySafe, false)
+    }
+
     // MARK: The switch
 
     func testSwitchIsOffByDefaultAndKeptInDefaults() {

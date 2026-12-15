@@ -203,7 +203,8 @@ final class TodayViewModel {
         let start = WidgetSnapshot.Streak.historyStart(now: current, calendar: calendar)
         // Quiet days at the start of the window still count, back to the first transaction ever.
         return StreakMilestones.make(from: repository.transactions(from: start, to: current.addingTimeInterval(1)),
-                                     budgets: budgets, now: current, countingFrom: max(start, earliest), calendar: calendar)
+                                     budgets: budgets, now: current, countingFrom: max(start, earliest), calendar: calendar,
+                                     rollover: BudgetRollover.enabledCategories)
     }
 
     /// Needs a year or so of history to spot yearly payments.
@@ -265,6 +266,8 @@ final class TodayViewModel {
         var budgets: [SpendCategory: Int]
         var hidden: Set<String>
         var customCategoryIDs: [String]
+        /// The budgets that roll over: switching one changes the limits without changing `budgets`.
+        var rollover = BudgetRollover.enabledCategories
     }
 
     private func currentReloadKey() -> ReloadKey {
