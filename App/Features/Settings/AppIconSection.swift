@@ -71,13 +71,94 @@ enum AppIconAction: Equatable {
     case unavailable
 }
 
-/// Settings → Appearance: the row that opens the icon picker.
+/// Light or dark: follow the system (the default), or always use one. Applied to the whole app
+/// from `DayLedgerApp`; widgets, the watch and notifications keep following the system.
+enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
+    case system
+    case light
+    case dark
+
+    /// The key in `environment.defaults` ("Delete all my data" clears it, back to System).
+    static let defaultsKey = "appearance.colorScheme"
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .system: return "System"
+        case .light: return "Light"
+        case .dark: return "Dark"
+        }
+    }
+
+    /// What `preferredColorScheme` takes: nil follows the system.
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+
+    /// The stored choice. Nothing stored, or a value this version doesn't know, reads as System.
+    init(storedValue: String?) {
+        self = storedValue.flatMap(Self.init(rawValue:)) ?? .system
+    }
+
+    /// The choice stored in these defaults.
+    static func stored(in defaults: UserDefaults) -> AppAppearance {
+        AppAppearance(storedValue: defaults.string(forKey: defaultsKey))
+    }
+}
+
+extension View {
+    /// Applies the Light / Dark / System choice stored in `defaults`, and follows it when it
+    /// changes (or is cleared by "Delete all my data").
+    func appAppearance(defaults: UserDefaults) -> some View {
+        modifier(AppAppearanceModifier(defaults: defaults))
+    }
+}
+
+private struct AppAppearanceModifier: ViewModifier {
+    @AppStorage private var storedValue: String
+
+    init(defaults: UserDefaults) {
+        _storedValue = AppStorage(wrappedValue: AppAppearance.system.rawValue, AppAppearance.defaultsKey, store: defaults)
+    }
+
+    func body(content: Content) -> some View {
+        content.preferredColorScheme(AppAppearance(storedValue: storedValue).colorScheme)
+    }
+}
+
+/// Settings → Appearance: Light / Dark / System, and the row that opens the icon picker.
 struct AppIconSettingsSection: View {
     let environment: AppEnvironment
 
+    @AppStorage private var appearance: AppAppearance
+
+    init(environment: AppEnvironment) {
+        self.environment = environment
+        _appearance = AppStorage(wrappedValue: .system, AppAppearance.defaultsKey, store: environment.defaults)
+    }
+
     var body: some View {
-        if UIApplication.shared.supportsAlternateIcons {
-            Section("Appearance") {
+        Section("Appearance") {
+            VStack(alignment: .leading, spacing: Design.Spacing.sm) {
+                Label("Light or dark", systemImage: "circle.lefthalf.filled")
+                    .accessibilityHidden(true)
+                Picker("Light or dark", selection: $appearance) {
+                    ForEach(AppAppearance.allCases) { choice in
+                        Text(choice.title).tag(choice)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .accessibilityIdentifier("appearancePicker")
+            }
+            .padding(.vertical, Design.Spacing.xxs)
+
+            if UIApplication.shared.supportsAlternateIcons {
                 NavigationLink {
                     AppIconPickerView(environment: environment)
                 } label: {
