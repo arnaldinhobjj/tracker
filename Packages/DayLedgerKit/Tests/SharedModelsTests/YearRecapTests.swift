@@ -134,6 +134,12 @@ final class YearRecapTests: XCTestCase {
         XCTAssertEqual(result?.streak?.days, 99)
     }
 
+    func testAllowanceStreakCountsKnownDaysBeforeTheYearsFirstPayment() {
+        // History from 2024; the first 2025 payment on 20 January; budgets nothing comes near.
+        let result = recap([tx(500, date(2024, 12, 1)), tx(100, date(2025, 1, 20))], budgets: [.groceries: 10_000_000])
+        XCTAssertEqual(result?.streak, MonthlyRecap.Streak(kind: .withinAllowance, days: 365))
+    }
+
     // MARK: Offer
 
     func testOfferWindowRunsFromMidDecemberToMidJanuary() {
