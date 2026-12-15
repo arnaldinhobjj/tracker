@@ -72,6 +72,8 @@ final class YearRecapModelTests: XCTestCase {
         XCTAssertEqual(YearRecapModel.Source.from(arguments: ["app", "-UITestMockData", "-UITestRecap"]), .off,
                        "The monthly recap's tests keep their banner")
         XCTAssertEqual(YearRecapModel.Source.from(arguments: ["app", "-UITestMockData", "-UITestYearRecap"]), .sample)
+        XCTAssertEqual(YearRecapModel.Source.from(arguments: ["app", "-sampleData.active", "YES"]), .off,
+                       "Sample-data UI tests keep their screens")
 
         let off = try makeModel(now: date(2024, 12, 20), defaults: makeDefaults(), source: .off)
         XCTAssertNil(off.recap)
@@ -82,6 +84,8 @@ final class YearRecapModelTests: XCTestCase {
         XCTAssertEqual(sample.recap?.isWholeYear, true)
         XCTAssertNotNil(sample.recap?.previousTotalMinor, "Two years of sample data cover the comparison")
         XCTAssertTrue(sample.showsBanner)
+        XCTAssertTrue(sample.usesSampleData)
+        XCTAssertFalse(try makeModel(now: date(2024, 12, 20), defaults: makeDefaults()).usesSampleData)
         sample.dismissBanner()
         sample.reload()
         XCTAssertFalse(sample.showsBanner)
