@@ -333,6 +333,8 @@ final class AppEnvironment {
 
         if processInfo.arguments.contains("-UITestMockData") {
             let defaults = UserDefaults(suiteName: "uitests.\(UUID().uuidString)") ?? .standard
+            // The App Store screenshots ask for the sample budgets, so Today shows what's left to spend.
+            if processInfo.arguments.contains("-UITestBudgets") { defaults.set(BudgetCalculator.encode(SampleData.budgets), forKey: "settings.categoryBudgets") }
             return AppEnvironment(
                 configuration: configuration,
                 modelContainer: PersistenceController.makeContainer(appGroupID: "", inMemory: true),

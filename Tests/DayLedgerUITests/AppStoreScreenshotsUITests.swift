@@ -56,7 +56,9 @@ final class AppStoreScreenshotsUITests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad screenshots only")
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = arguments
+        // UK English and the sample budgets, so dates read "Tuesday 15 December" and Today shows
+        // what's left to spend.
+        app.launchArguments = arguments + ["-UITestBudgets", "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB"]
         app.launch()
         return app
     }
