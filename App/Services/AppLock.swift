@@ -153,10 +153,11 @@ final class AppLock {
         case .background:
             isCovered = true
             let delay = requireAfter
-            if delay == .immediately {
+            if delay == .immediately || isLocked {
+                // Also when already locked (say Face ID was cancelled): ask again on the way back.
                 isLocked = true
                 promptsWhenActive = true
-            } else if !isLocked && backgroundedAt == nil {
+            } else if backgroundedAt == nil {
                 // Locks on return if the app was away for the delay or longer.
                 backgroundedAt = now()
             }

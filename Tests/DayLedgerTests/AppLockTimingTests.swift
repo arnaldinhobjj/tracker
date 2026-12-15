@@ -7,10 +7,11 @@ import XCTest
 final class AppLockTimingTests: XCTestCase {
     private final class FakeAuthenticator: DeviceAuthenticating {
         var requests = 0
+        var succeeds = true
         func canAuthenticate() -> Bool { true }
         func authenticate(reason: String) async -> Bool {
             requests += 1
-            return true
+            return succeeds
         }
     }
 
@@ -125,6 +126,21 @@ final class AppLockTimingTests: XCTestCase {
         for _ in 0..<20 where lock.isLocked { await Task.yield() }
         XCTAssertFalse(lock.isLocked)
         XCTAssertEqual(authenticator.requests, 2)
+    }
+
+    func testAsksAgainAfterACancelledPromptAndATripAway() async {
+        let lock = await makeUnlockedLock(.oneMinute)
+        authenticator.succeeds = false
+        leave(lock, for: 61)
+        for _ in 0..<20 where authenticator.requests < 2 { await Task.yield() }
+        XCTAssertEqual(authenticator.requests, 2, "The automatic prompt was shown and cancelled")
+        XCTAssertTrue(lock.isLocked)
+
+        authenticator.succeeds = true
+        leave(lock, for: 5) // Still locked, so the delay doesn't apply.
+        for _ in 0..<20 where lock.isLocked { await Task.yield() }
+        XCTAssertEqual(authenticator.requests, 3, "Coming back asks again by itself, as before")
+        XCTAssertFalse(lock.isLocked)
     }
 
     func testTurningTheLockOffForgetsATripInProgress() async {
