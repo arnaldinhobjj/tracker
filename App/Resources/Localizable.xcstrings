@@ -351,6 +351,16 @@
         }
       }
     },
+    "%@ less after last month's overspend.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ less after last month's overspend."
+          }
+        }
+      }
+    },
     "%@ less income than the month before.": {
       "localizations": {
         "en-GB": {
@@ -3173,46 +3183,6 @@
         }
       }
     },
-    "Dark": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dark"
-          }
-        }
-      }
-    },
-    "Light": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Light"
-          }
-        }
-      }
-    },
-    "Light or dark": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Light or dark"
-          }
-        }
-      }
-    },
-    "System": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "System"
-          }
-        }
-      }
-    },
     "as in %@.": {
       "localizations": {
         "en-GB": {
@@ -4979,6 +4949,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Daily summary"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
           }
         }
       }
@@ -7273,6 +7253,16 @@
         }
       }
     },
+    "Includes %@ rolled over from last month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Includes %@ rolled over from last month."
+          }
+        }
+      }
+    },
     "Includes %@ still pending": {
       "localizations": {
         "en-GB": {
@@ -7759,6 +7749,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Less the %@ already spent today"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        }
+      }
+    },
+    "Light or dark": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light or dark"
           }
         }
       }
@@ -10963,6 +10973,26 @@
         }
       }
     },
+    "Roll over": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roll over"
+          }
+        }
+      }
+    },
+    "Roll over %@ budget": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roll over %@ budget"
+          }
+        }
+      }
+    },
     "Same days last year": {
       "localizations": {
         "en-GB": {
@@ -12379,6 +12409,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Synced just now"
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
           }
         }
       }
@@ -14791,6 +14831,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "with nothing spent at all."
+          }
+        }
+      }
+    },
+    "With Roll over on, what's left at the end of a month is added to the next month's budget, and an overspend comes off it.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With Roll over on, what's left at the end of a month is added to the next month's budget, and an overspend comes off it."
           }
         }
       }

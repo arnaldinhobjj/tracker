@@ -22,6 +22,8 @@ struct InsightsCacheKey: Hashable, Sendable {
     var largePaymentThresholdMinor: Int
     /// The user's own categories: a deleted one reads as Other without any transaction changing.
     var customCategoryIDs: [String]
+    /// The budgets that roll over (turning one on changes this month's limit).
+    var rolloverCategories = BudgetRollover.enabledCategories
 
     init(month: DateInterval, data: TransactionDataVersion, now: Date, calendar: Calendar, budgets: [SpendCategory: Int],
          hiddenRegularPayments: Set<String>, largePaymentThresholdMinor: Int, customCategoryIDs: [String]) {
@@ -143,6 +145,9 @@ struct InsightsInput: Sendable {
     var budgets: [SpendCategory: Int]
     var hiddenRegularPayments: Set<String>
     var largePaymentThresholdMinor: Int
+    /// The budgets that roll over, read with the rest of the settings (not again off the main
+    /// thread, where a change since would be cached under the old key).
+    var rolloverCategories = BudgetRollover.enabledCategories
 
     /// The same as `TransactionRepository.transactions(from:to:)` for a span inside the window:
     /// `start` inclusive, `end` exclusive, newest first.
@@ -303,7 +308,9 @@ struct InsightsSnapshot: Sendable {
         projectedTotalMinor = isCurrentMonth
             ? SpendingInsights.projectedMonthEndMinor(spentMinor: totalMinor, month: month, now: current) : nil
 
-        budgets = BudgetCalculator.statuses(budgets: input.budgets, spending: byCategory)
+        budgets = BudgetCalculator.statuses(budgets: input.budgets, spending: byCategory,
+                                            rollover: BudgetRollover.carries(budgets: input.budgets, enabled: input.rolloverCategories,
+                                                                             lastMonth: previousTransactions))
         unbudgetedMinor = BudgetCalculator.unbudgetedSpendMinor(budgets: input.budgets, spending: byCategory)
         largestUnbudgeted = BudgetCalculator.largestUnbudgeted(budgets: input.budgets, spending: byCategory)
         overAgain = BudgetCalculator.overAgain(budgets, lastMonth: SpendingInsights.byCategory(previousTransactions))

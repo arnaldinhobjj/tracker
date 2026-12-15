@@ -187,12 +187,13 @@ final class TodayViewModel {
         }
         let month = SpendingInsights.month(containing: current, calendar: calendar)
         let monthTransactions = repository.transactions(from: month.start, to: month.end)
-        budgetSummary = BudgetSummary(BudgetCalculator.statuses(budgets: budgets, spending: SpendingInsights.byCategory(monthTransactions)))
+        let rollover = BudgetRollover.carries(budgets: budgets, into: month, calendar: calendar) { repository.transactions(from: $0, to: $1) }
+        budgetSummary = BudgetSummary(BudgetCalculator.statuses(budgets: budgets, spending: SpendingInsights.byCategory(monthTransactions), rollover: rollover))
         budgetPerDayMinor = budgetSummary.flatMap {
             BudgetCalculator.dailyAllowanceMinor(remainingMinor: $0.remainingMinor, month: month, now: current, calendar: calendar)
         }
         dailyAllowance = BudgetCalculator.dailyAllowance(budgets: budgets, transactions: monthTransactions, month: month,
-                                                         now: current, calendar: calendar)
+                                                         now: current, calendar: calendar, rollover: rollover)
         streak = streakMilestones(budgets: budgets, now: current)
     }
 
@@ -202,7 +203,8 @@ final class TodayViewModel {
         let start = WidgetSnapshot.Streak.historyStart(now: current, calendar: calendar)
         // Quiet days at the start of the window still count, back to the first transaction ever.
         return StreakMilestones.make(from: repository.transactions(from: start, to: current.addingTimeInterval(1)),
-                                     budgets: budgets, now: current, countingFrom: max(start, earliest), calendar: calendar)
+                                     budgets: budgets, now: current, countingFrom: max(start, earliest), calendar: calendar,
+                                     rollover: BudgetRollover.enabledCategories)
     }
 
     /// Needs a year or so of history to spot yearly payments.
@@ -264,6 +266,8 @@ final class TodayViewModel {
         var budgets: [SpendCategory: Int]
         var hidden: Set<String>
         var customCategoryIDs: [String]
+        /// The budgets that roll over: switching one changes the limits without changing `budgets`.
+        var rollover = BudgetRollover.enabledCategories
     }
 
     private func currentReloadKey() -> ReloadKey {

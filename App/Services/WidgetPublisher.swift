@@ -59,7 +59,8 @@ final class WidgetPublisher {
         let start = WidgetSnapshot.Streak.historyStart(now: now)
         // Quiet days at the start of the window still count, back to the first transaction ever.
         return WidgetSnapshot.Streak.make(from: repository.transactions(from: start, to: now.addingTimeInterval(1)),
-                                          budgets: limits, now: now, countingFrom: max(start, earliest))
+                                          budgets: limits, now: now, countingFrom: max(start, earliest),
+                                          rollover: BudgetRollover.enabledCategories)
     }
 
     /// Yesterday and a typical day, for Siri's "spent yesterday" and the daily summary.
@@ -126,7 +127,8 @@ final class WidgetPublisher {
         guard !limits.isEmpty else { return nil }
         let month = SpendingInsights.month(containing: now)
         let spending = SpendingInsights.byCategory(repository.transactions(from: month.start, to: month.end))
-        return WidgetSnapshot.Budgets(month: month.start, statuses: BudgetCalculator.statuses(budgets: limits, spending: spending))
+        let rollover = BudgetRollover.carries(budgets: limits, into: month) { repository.transactions(from: $0, to: $1) }
+        return WidgetSnapshot.Budgets(month: month.start, statuses: BudgetCalculator.statuses(budgets: limits, spending: spending, rollover: rollover))
     }
 
     @discardableResult
