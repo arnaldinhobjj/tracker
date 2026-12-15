@@ -48,17 +48,21 @@ extension WidgetSnapshot {
         /// on count even before the first transaction given here, so a quiet start to the window
         /// isn't lost (and the run doesn't shrink when the window moves on a month). Without it,
         /// counting starts at the first transaction given.
+        /// Marks where the days start (see `make`); never a real transaction.
+        public static let historyStartID = "streak-history-start"
+
         public static func make(from transactions: [BankTransaction], budgets: [SpendCategory: Int], now: Date,
-                                countingFrom: Date? = nil, calendar: Calendar = .current) -> Streak? {
+                                countingFrom: Date? = nil, calendar: Calendar = .current,
+                                rollover: Set<SpendCategory> = []) -> Streak? {
             var history = transactions
             if let countingFrom, countingFrom <= now, let first = transactions.map(\.timestamp).min(), countingFrom < first {
                 // Nothing spent and left out of spending: it only marks where the days start.
-                history.append(BankTransaction(id: "streak-history-start", accountID: "", merchant: "", rawDescription: "",
+                history.append(BankTransaction(id: historyStartID, accountID: "", merchant: "", rawDescription: "",
                                                amountMinor: 0, direction: .debit, bankCategory: "", category: .other,
                                                timestamp: countingFrom, hasTime: false, isPending: false,
                                                isExcludedFromSpending: true))
             }
-            return BudgetCalculator.underBudgetStreak(history, budgets: budgets, now: now, calendar: calendar)
+            return BudgetCalculator.underBudgetStreak(history, budgets: budgets, now: now, calendar: calendar, rollover: rollover)
                 .map { Streak($0, day: calendar.startOfDay(for: now)) }
         }
 
