@@ -51,6 +51,24 @@ final class PaydayForecastUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["paydayForecastSummary"].firstMatch.waitForExistence(timeout: 5))
     }
 
+    @MainActor
+    func testTodayShowsTheForecastAndOpensItsPage() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-sampleData.active", "YES"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["todayTotal"].waitForExistence(timeout: 15))
+
+        // Under the hero card, once the balances are in and the forecast is worked out.
+        let row = app.descendants(matching: .any)["todayPaydayForecast"].firstMatch
+        for _ in 0..<8 where !row.waitForExistence(timeout: 3) || !row.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "No Until payday row. On screen: \(onScreen(app))")
+        XCTAssertTrue(((row.value as? String) ?? "").contains("£"), "Row was \(String(describing: row.value))")
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Until payday"].waitForExistence(timeout: 5), app.debugDescription)
+    }
+
     /// The identifiers and labels on screen in one line: CI's log keeps only an error's first line.
     @MainActor
     private func onScreen(_ app: XCUIApplication) -> String {
