@@ -261,6 +261,16 @@
         }
       }
     },
+    "%@ had a problem": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ had a problem"
+          }
+        }
+      }
+    },
     "%@ in %@, after nothing in %@.": {
       "localizations": {
         "en-GB": {
@@ -277,6 +287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ in review"
+          }
+        }
+      }
+    },
+    "%@ is busy": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is busy"
           }
         }
       }
@@ -4583,6 +4603,16 @@
         }
       }
     },
+    "Couldn't reach %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't reach %@"
+          }
+        }
+      }
+    },
     "Couldn't reach the App Store.": {
       "localizations": {
         "en-GB": {
@@ -4609,6 +4639,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't read the file"
+          }
+        }
+      }
+    },
+    "Couldn't save new payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save new payments"
           }
         }
       }
@@ -5179,6 +5219,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "DayLedger writes only to its own \"DayLedger\" calendar on this iPhone (in iCloud if your calendars sync there). iOS asks for full calendar access so DayLedger can update its events instead of duplicating them; from your other calendars it reads only busy/free times, never titles or details."
+          }
+        }
+      }
+    },
+    "DayLedger's access to %@ has ended. UK banks ask you to confirm it every 90 days. New payments won't come in until you reconnect.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger's access to %@ has ended. UK banks ask you to confirm it every 90 days. New payments won't come in until you reconnect."
           }
         }
       }
@@ -12503,6 +12553,16 @@
         }
       }
     },
+    "The bank is limiting how often DayLedger can ask. Try again in a few minutes.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bank is limiting how often DayLedger can ask. Try again in a few minutes."
+          }
+        }
+      }
+    },
     "The bank is limiting requests. Try again in a few minutes.": {
       "localizations": {
         "en-GB": {
@@ -12513,12 +12573,42 @@
         }
       }
     },
+    "The bank sent them, but they couldn't be saved on this iPhone. Try again.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bank sent them, but they couldn't be saved on this iPhone. Try again."
+          }
+        }
+      }
+    },
+    "The bank's service didn't answer properly. This usually passes quickly, so try again soon.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bank's service didn't answer properly. This usually passes quickly, so try again soon."
+          }
+        }
+      }
+    },
     "The biggest change was in": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "The biggest change was in"
+          }
+        }
+      }
+    },
+    "The connection dropped or took too long. Check your signal and try again.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection dropped or took too long. Check your signal and try again."
           }
         }
       }
@@ -13079,6 +13169,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "today"
+          }
+        }
+      }
+    },
+    "Today shows payments from the last update. Try again when you're back online.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today shows payments from the last update. Try again when you're back online."
           }
         }
       }
@@ -13751,6 +13851,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Updated just now": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated just now"
           }
         }
       }

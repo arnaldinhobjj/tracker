@@ -22,8 +22,14 @@ struct TodayView: View {
         NavigationStack {
             List {
                 Section {
-                    TodayHeroCard(allowance: model.dailyAllowance, totalSpentMinor: model.totalSpentMinor,
-                                  showsBudgetHint: model.hasConnection)
+                    VStack(alignment: .leading, spacing: 0) {
+                        TodayHeroCard(allowance: model.dailyAllowance, totalSpentMinor: model.totalSpentMinor,
+                                      showsBudgetHint: model.hasConnection)
+                        if model.showsSyncStatus, let lastBankUpdate = model.lastBankUpdate {
+                            SyncFreshnessLine(lastUpdate: lastBankUpdate)
+                                .padding(.bottom, Design.Spacing.xs)
+                        }
+                    }
                     if hasDetailLines {
                         DisclosureGroup(isExpanded: $showsMore) {
                             details
@@ -52,15 +58,10 @@ struct TodayView: View {
                     }
                 }
 
-                if let error = model.error {
+                if model.showsSyncStatus, model.hasConnection, let problem = model.syncProblem {
                     Section {
-                        ErrorBanner(error: error) {
-                            switch error.action {
-                            case .reconnectBank: connectBank()
-                            case .retry: Task { await model.refresh() }
-                            case .none, .openSettings, .signInGoogle: break
-                            }
-                        }
+                        SyncProblemBanner(problem: problem, isRefreshing: model.isRefreshing,
+                                          retry: { Task { await model.retry() } }, reconnect: connectBank)
                     }
                 }
 
@@ -270,11 +271,6 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayComparison")
             }
-            if let lastUpdated = model.lastUpdated {
-                Text("Updated \(lastUpdated.formatted(.relative(presentation: .named)))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
         }
         .padding(.vertical, Design.Spacing.xs)
     }
@@ -284,7 +280,7 @@ struct TodayView: View {
     private var hasDetailLines: Bool {
         model.pendingSpentMinor > 0 || model.yesterdayMinor != nil || model.weekSoFarMinor != nil
             || model.purchaseCountToday > 1 || model.refundsToday.count > 0 || model.firstPurchaseToday != nil
-            || comparisonText != nil || model.lastUpdated != nil
+            || comparisonText != nil
     }
 }
 
@@ -469,38 +465,6 @@ struct BudgetSummaryRow: View {
         case (let over, 0): return over == 1 ? String(localized: "1 budget over") : String(localized: "\(over) budgets over")
         case (let over, let near): return String(localized: "\(over) over, \(near) nearly used")
         }
-    }
-}
-
-struct ErrorBanner: View {
-    let error: UserFacingError
-    var onAction: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(error.title, systemImage: "exclamationmark.triangle.fill")
-                .font(.headline)
-                .foregroundStyle(.orange)
-            Text(error.message)
-                .font(.subheadline)
-            switch error.action {
-            case .reconnectBank:
-                Button("Reconnect", action: onAction).buttonStyle(.bordered)
-            case .retry:
-                Button("Try again", action: onAction).buttonStyle(.bordered)
-            case .openSettings:
-                Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    }
-                }
-                .buttonStyle(.bordered)
-            case .none, .signInGoogle:
-                EmptyView()
-            }
-        }
-        .padding(.vertical, 4)
-        .accessibilityIdentifier("errorBanner")
     }
 }
 
