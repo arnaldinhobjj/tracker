@@ -9,21 +9,10 @@ struct PaydayForecastCard: View {
     let showDetails: () -> Void
 
     /// The forecast for the Insights tab, or nil when there's nothing to go on (no balances, no
-    /// payday DayLedger can expect, or too little history).
+    /// payday DayLedger can expect, or too little history). Today and the widget show the same one.
     @MainActor
-    static func forecast(model: InsightsViewModel, environment: AppEnvironment, now: Date = Date(),
-                         calendar: Calendar = .current) -> PaydayForecast? {
-        guard let balances = AccountBalanceService.current?.summary, !balances.isEmpty,
-              let payday = model.nextPayday else { return nil }
-        let today = calendar.startOfDay(for: now)
-        guard let start = calendar.date(byAdding: .day, value: -PaydayForecast.historyDays, to: today) else { return nil }
-        let repository = environment.transactionRepository
-        // Yearly bills are found in a longer history than the regular list's, so add the ones
-        // renewing soon, as the bills calendar does; otherwise one due before payday is missed.
-        let payments = BillsCalendar.payments(model.recurring, adding: model.yearlyRenewalsSoon)
-        return PaydayForecast.make(balances: balances, payments: payments, nextPayday: payday,
-                                   transactions: repository.transactions(from: start, to: today),
-                                   firstDay: repository.earliestTransactionDate(), now: now, calendar: calendar)
+    static func forecast(model: InsightsViewModel, environment: AppEnvironment) -> PaydayForecast? {
+        PaydayForecastService.current?.forecast
     }
 
     var body: some View {
@@ -45,7 +34,13 @@ struct PaydayForecastCard: View {
             .accessibilityIdentifier("paydayForecastRange")
 
             CardFigureRow(title: String(localized: "Balances now"),
-                          value: PaydayForecastText.money(forecast.startMinor, forecast.currency))
+                          value: PaydayForecastText.money(forecast.startMinor - forecast.pendingNotInBalanceMinor, forecast.currency),
+                          detail: forecast.pendingNotInBalanceMinor > 0 ? String(localized: "After pending payments") : nil)
+            if !forecast.income.isEmpty {
+                CardFigureRow(title: String(localized: "Money coming in"),
+                              value: "+" + PaydayForecastText.money(forecast.incomeMinor, forecast.currency),
+                              detail: PaydayForecastText.paymentsCount(forecast.income.count))
+            }
             if !forecast.payments.isEmpty {
                 CardFigureRow(title: String(localized: "Regular payments"),
                               value: PaydayForecastText.money(-forecast.paymentsMinor, forecast.currency),
@@ -53,7 +48,7 @@ struct PaydayForecastCard: View {
             }
             CardFigureRow(title: String(localized: "Everyday spending"),
                           value: PaydayForecastText.spendRange(forecast),
-                          detail: PaydayForecastText.daysLine(forecast.days))
+                          detail: PaydayForecastText.spendDetail(forecast))
 
             Button(action: showDetails) {
                 Text("How it's worked out")
@@ -67,6 +62,38 @@ struct PaydayForecastCard: View {
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
+    }
+}
+
+/// Today's line for the forecast: the range left on payday and when pay is due. A tap opens the
+/// page that explains it.
+struct PaydayForecastTodayRow: View {
+    let forecast: PaydayForecast
+
+    var body: some View {
+        NavigationLink {
+            PaydayForecastView(forecast: forecast)
+        } label: {
+            VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
+                HStack(alignment: .firstTextBaseline) {
+                    Label("Until payday", systemImage: "calendar.badge.clock")
+                        .foregroundStyle(Design.Palette.textPrimary)
+                    Spacer(minLength: Design.Spacing.sm)
+                    Text(verbatim: PaydayForecastText.leftRange(forecast))
+                        .monospacedDigit()
+                        .fontWeight(.semibold)
+                        .foregroundStyle(forecast.outlook == .comfortable
+                                         ? Design.Palette.textPrimary : PaydayForecastText.outlookColor(forecast))
+                }
+                Text(verbatim: PaydayForecastText.paydayLine(forecast))
+                    .font(.footnote)
+                    .foregroundStyle(Design.Palette.textSecondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Left on payday"))
+        .accessibilityValue(Text(verbatim: "\(PaydayForecastText.leftRange(forecast)). \(PaydayForecastText.paydayLine(forecast)). \(PaydayForecastText.outlookLine(forecast))"))
+        .accessibilityIdentifier("todayPaydayForecast")
     }
 }
 
@@ -101,8 +128,22 @@ enum PaydayForecastText {
         range(low: forecast.lowMinor, high: forecast.highMinor, currency: forecast.currency)
     }
 
+    /// Everyday spending still to come before payday.
     static func spendRange(_ forecast: PaydayForecast) -> String {
+        range(low: forecast.toSpendLowMinor, high: forecast.toSpendHighMinor, currency: forecast.currency)
+    }
+
+    /// What a usual stretch of that many days costs, before today's spending is taken off.
+    static func usualSpendRange(_ forecast: PaydayForecast) -> String {
         range(low: forecast.spendLowMinor, high: forecast.spendHighMinor, currency: forecast.currency)
+    }
+
+    /// "Usual for 13 days" or, once something was spent today, "Usual for 13 days, less today's £12".
+    static func spendDetail(_ forecast: PaydayForecast) -> String {
+        guard forecast.spentTodayMinor > 0 else { return daysLine(forecast.days) }
+        let today = money(forecast.spentTodayMinor, forecast.currency)
+        return forecast.days == 1 ? String(localized: "Usual for 1 day, less today's \(today)")
+                                  : String(localized: "Usual for \(forecast.days) days, less today's \(today)")
     }
 
     /// "Pay expected Thu 25 Dec, in 13 days".
