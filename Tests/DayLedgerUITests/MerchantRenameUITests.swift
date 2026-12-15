@@ -28,7 +28,8 @@ final class MerchantRenameUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5), screen(app))
         field.tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "Morning coffee")
-        app.alerts.buttons["Save"].tap()
+        // The alert can list its Save button twice in the tree (button and its label): take the first.
+        app.alerts.buttons.matching(NSPredicate(format: "label == 'Save'")).firstMatch.tap()
 
         let hero = app.descendants(matching: .any)["transactionHero"]
         XCTAssertTrue(hero.waitForExistence(timeout: 5), screen(app))
