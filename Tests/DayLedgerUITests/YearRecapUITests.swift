@@ -8,7 +8,7 @@ final class YearRecapUITests: XCTestCase {
     }
 
     @MainActor
-    func testYearInReviewOpensFromTheBannerAndLaterFromInsights() {
+    func testYearInReviewOpensFromTheBannerAndLaterFromTheThisMonthCard() {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestMockData", "-UITestYearRecap"]
         app.launch()
@@ -37,7 +37,7 @@ final class YearRecapUITests: XCTestCase {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: open)
         XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 5), .completed, app.debugDescription)
 
-        // The story is still reachable from the Insights tab, and can be stepped through to the end.
+        // The story is still reachable from the This month card on Insights, and can be stepped through to the end.
         app.tabBars.buttons["Insights"].tap()
         let entry = app.buttons["yearRecapEntry"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5), app.debugDescription)
@@ -47,7 +47,7 @@ final class YearRecapUITests: XCTestCase {
         for _ in 0..<8 where next.exists && next.isHittable {
             next.tap()
         }
-        // Done on the last screen closes the story, back to Insights.
+        // Done on the last screen closes the story, back to Insights, where the row is in the card.
         let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: entry)
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5), .completed, app.debugDescription)
     }
