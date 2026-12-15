@@ -218,6 +218,7 @@ final class AppEnvironment {
         BankExpiryReminderService.start(in: self)
         ComeBackNudgeService.start(in: self)
         AccountBalanceService.start(in: self)
+        PaydayForecastService.start(in: self)
         BudgetSavedFeedback.start(in: self)
     }
 
