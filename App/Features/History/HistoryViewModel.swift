@@ -206,7 +206,7 @@ final class TransactionDetailModel {
 
     private func findPossibleDuplicates() {
         let window = DuplicateChargeDetector.window
-        let nearby = repository.transactions(from: transaction.timestamp.addingTimeInterval(-window),
+        let nearby = repository.wholePayments(from: transaction.timestamp.addingTimeInterval(-window),
                                              to: transaction.timestamp.addingTimeInterval(window))
         possibleDuplicates = DuplicateChargeDetector.possibleDuplicates(of: transaction, among: nearby)
     }

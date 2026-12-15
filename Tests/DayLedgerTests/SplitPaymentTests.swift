@@ -188,6 +188,33 @@ final class SplitPaymentTests: XCTestCase {
         XCTAssertEqual(repository.transactions(on: day).map(\.amountMinor), [2_800])
     }
 
+    func testDuplicateChargesAreFoundOnWholePayments() throws {
+        let repository = makeRepository()
+        // Two real £30 charges, one of them split; and a £20 charge that only matches a part.
+        try repository.apply([bank(), bank("acc:tx2"), bank("acc:tx3", amount: 2_000)], refreshedAccountIDs: [])
+        try repository.setSplit(twoParts, forTransactionID: "acc:tx1")
+
+        let split = TransactionDetailModel(transaction: bank(), repository: repository, onChange: {})
+        XCTAssertEqual(split.possibleDuplicates.map(\.id), ["acc:tx2"])
+        let twenty = TransactionDetailModel(transaction: bank("acc:tx3", amount: 2_000), repository: repository, onChange: {})
+        XCTAssertTrue(twenty.possibleDuplicates.isEmpty, "A part isn't a charge")
+    }
+
+    func testAPartOfAManualPaymentEditsTheWholePayment() throws {
+        let repository = makeRepository()
+        var cash = bank(ManualPayment.makeID())
+        cash.accountID = ManualPayment.accountID
+        try repository.saveManualPayment(cash)
+        try repository.setSplit(twoParts, forTransactionID: cash.id)
+        let part = try XCTUnwrap(repository.transaction(id: TransactionSplit.partID(parentID: cash.id, number: 1)))
+
+        // Saving a part's copy never adds a payment.
+        try repository.saveManualPayment(part)
+        XCTAssertEqual(repository.allStored().map(\.id), [cash.id])
+        XCTAssertFalse(try repository.deleteManualPayment(id: part.id))
+        XCTAssertEqual(repository.parentTransaction(of: part).id, cash.id, "What the page's Edit opens")
+    }
+
     // MARK: Sync
 
     func testTheSplitTravelsInsideTheSyncRow() throws {

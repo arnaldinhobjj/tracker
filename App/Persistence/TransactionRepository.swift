@@ -34,6 +34,16 @@ final class TransactionRepository {
         return ((try? context.fetch(descriptor)) ?? []).flatMap(\.payments)
     }
 
+    /// Payments in `[start, end)` as the bank charged them, split or not (duplicate charges are
+    /// about charges, not how the user shared one out).
+    func wholePayments(from start: Date, to end: Date) -> [BankTransaction] {
+        let descriptor = FetchDescriptor<StoredTransaction>(
+            predicate: #Predicate { $0.timestamp >= start && $0.timestamp < end },
+            sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
+        )
+        return ((try? context.fetch(descriptor)) ?? []).map(\.domain)
+    }
+
     /// Every payment, with split payments read as their parts (for exports). Cloud sync and
     /// imports use `allStored()`, which has each payment once, as the bank sent it.
     func allPayments() -> [BankTransaction] {
@@ -374,8 +384,8 @@ final class TransactionRepository {
     /// Adds a payment the user typed in, or saves their changes to one they added earlier. It
     /// counts in spending and syncs like a bank transaction; bank refreshes leave it alone.
     func saveManualPayment(_ transaction: BankTransaction, now: Date = Date()) throws {
-        // Bank transactions come only from a refresh (`apply`).
-        guard transaction.isManual else { return }
+        // Bank transactions come only from a refresh (`apply`); a part is saved through its payment.
+        guard transaction.isManual, !TransactionSplit.isPartID(transaction.id) else { return }
         if let item = stored(id: transaction.id) {
             guard item.isManual else { return }
             if let split = item.split {
