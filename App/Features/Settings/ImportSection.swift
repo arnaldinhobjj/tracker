@@ -18,7 +18,7 @@ struct ImportEntryRow: View {
 }
 
 /// Settings → Import: older history from a bank statement saved as CSV. The user picks a file,
-/// checks which columns hold the date, description and amount (guessed from the header), sees
+/// checks which columns hold the date, description, amount and currency (guessed from the header), sees
 /// how many rows are new, and imports them under their own "Imported" account. Rows already in
 /// DayLedger are skipped, so importing the same file twice adds nothing.
 struct ImportStatementView: View {
@@ -46,6 +46,7 @@ struct ImportStatementView: View {
         var unreadable: Int
         var tooOld: Int
         var inFuture: Int
+        var readsCurrency: Bool
     }
 
     var body: some View {
@@ -135,10 +136,15 @@ struct ImportStatementView: View {
                 }
                 .accessibilityIdentifier("importMoneyInColumn")
             }
+            Picker("Currency", selection: binding(\.currency, shown: mapping)) {
+                Text("None (all in pounds)").tag(Int?.none)
+                columnOptions(file, optional: true)
+            }
+            .accessibilityIdentifier("importCurrencyColumn")
         } header: {
             Text(verbatim: file.name)
         } footer: {
-            Text("Check which column holds what. DayLedger guessed from the file.")
+            Text("Check which column holds what. DayLedger guessed from the file. A currency column holds a three-letter code like GBP or EUR on each row; rows with a blank one are in pounds.")
         }
     }
 
@@ -198,7 +204,7 @@ struct ImportStatementView: View {
             } else if let plan {
                 ForEach(Array(plan.new.prefix(3).enumerated()), id: \.offset) { _, row in
                     LabeledContent {
-                        Text(verbatim: MoneyFormatting.string(minorUnits: row.amountMinor))
+                        Text(verbatim: MoneyFormatting.string(minorUnits: row.amountMinor, currencyCode: row.currency))
                             .monospacedDigit()
                             .foregroundStyle(row.amountMinor > 0 ? Color.green : Color.primary)
                     } label: {
@@ -209,7 +215,8 @@ struct ImportStatementView: View {
                     }
                 }
                 ForEach(summaryLines(new: plan.new.count, duplicates: plan.duplicates, unreadable: unreadable.count,
-                                     tooOld: plan.tooOld, inFuture: plan.inFuture, isResult: false), id: \.self) { line in
+                                     tooOld: plan.tooOld, inFuture: plan.inFuture, isResult: false,
+                                     readsCurrency: mapping.currency != nil), id: \.self) { line in
                     Text(verbatim: line).foregroundStyle(.secondary)
                 }
                 .accessibilityIdentifier("importSummary")
@@ -234,7 +241,8 @@ struct ImportStatementView: View {
     private func resultSection(_ outcome: Outcome) -> some View {
         Section {
             ForEach(summaryLines(new: outcome.added, duplicates: outcome.duplicates, unreadable: outcome.unreadable,
-                                 tooOld: outcome.tooOld, inFuture: outcome.inFuture, isResult: true), id: \.self) { line in
+                                 tooOld: outcome.tooOld, inFuture: outcome.inFuture, isResult: true,
+                                 readsCurrency: outcome.readsCurrency), id: \.self) { line in
                 Text(verbatim: line)
             }
             .accessibilityIdentifier("importResult")
@@ -247,10 +255,17 @@ struct ImportStatementView: View {
         }
     }
 
-    private func summaryLines(new: Int, duplicates: Int, unreadable: Int, tooOld: Int, inFuture: Int, isResult: Bool) -> [String] {
+    /// `readsCurrency`: the import reads a currency column, so a row can also be skipped for a
+    /// code that isn't one (the wrong column picked, say).
+    private func summaryLines(new: Int, duplicates: Int, unreadable: Int, tooOld: Int, inFuture: Int, isResult: Bool,
+                              readsCurrency: Bool) -> [String] {
         var lines = [isResult ? String(localized: "Added \(new) transactions.") : String(localized: "\(new) new transactions.")]
         if duplicates > 0 { lines.append(String(localized: "Skipped \(duplicates) already in DayLedger.")) }
-        if unreadable > 0 { lines.append(String(localized: "Skipped \(unreadable) rows without a date or an amount.")) }
+        if unreadable > 0 {
+            lines.append(readsCurrency
+                ? String(localized: "Skipped \(unreadable) rows without a date, an amount or a currency code.")
+                : String(localized: "Skipped \(unreadable) rows without a date or an amount."))
+        }
         if tooOld > 0 { lines.append(String(localized: "Skipped \(tooOld) older than the history you keep (Settings → History).")) }
         if inFuture > 0 { lines.append(String(localized: "Skipped \(inFuture) dated after today.")) }
         return lines
@@ -312,7 +327,7 @@ struct ImportStatementView: View {
             return
         }
         outcome = Outcome(added: transactions.count, duplicates: plan.duplicates, unreadable: unreadable.count,
-                          tooOld: plan.tooOld, inFuture: plan.inFuture)
+                          tooOld: plan.tooOld, inFuture: plan.inFuture, readsCurrency: mapping?.currency != nil)
         file = nil
         mapping = nil
         self.plan = nil
