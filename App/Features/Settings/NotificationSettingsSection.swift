@@ -1,13 +1,13 @@
 import SharedModels
 import SwiftUI
 
-/// Settings → Notifications: the daily and weekly spending summaries and when they come, budget
-/// and large-payment alerts, the come-back and trial reminders, quiet hours and the weekly limit
-/// on alerts.
+/// Settings → Notifications: the daily and weekly spending summaries and when they come, budget,
+/// spending pace and large-payment alerts, the come-back and trial reminders, quiet hours and the
+/// weekly limit on alerts.
 struct NotificationSettingsSection: View {
     /// The notifications this section can turn on, each behind the same system permission.
     private enum Kind: String, Identifiable {
-        case dailySummary, weeklySummary, budgetAlerts, largePaymentAlerts, comeBackNudges, trialReminder
+        case dailySummary, weeklySummary, budgetAlerts, paceAlert, largePaymentAlerts, comeBackNudges, trialReminder
 
         var id: String { rawValue }
     }
@@ -54,6 +54,7 @@ struct NotificationSettingsSection: View {
                     .accessibilityIdentifier("weeklySummaryTime")
             }
             toggle("Budget alerts", .budgetAlerts, isOn: settings.budgetAlertsEnabled)
+            toggle("Spending pace alert", .paceAlert, isOn: PaceAlertSettings(defaults: environment.defaults).isEnabled)
             toggle("Large payments", .largePaymentAlerts, isOn: settings.largePaymentAlertsEnabled)
             if settings.largePaymentAlertsEnabled {
                 Picker("Over", selection: Binding(get: { settings.largePaymentThresholdMinor },
@@ -72,7 +73,7 @@ struct NotificationSettingsSection: View {
             if wasRefused {
                 Text("Notifications are off for DayLedger. Turn them on in the Settings app → DayLedger → Notifications.")
             } else {
-                Text("The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription.")
+                Text("The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription.")
             }
         }
         .sheet(item: $primer, onDismiss: primerClosed) { kind in
@@ -119,7 +120,7 @@ struct NotificationSettingsSection: View {
             Text("Quiet hours and limits")
         } footer: {
             VStack(alignment: .leading, spacing: Design.Spacing.sm) {
-                Text("During quiet hours, budget alerts, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.")
+                Text("During quiet hours, budget alerts, the spending pace alert, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.")
                 if summaryIsInQuietHours {
                     Label("A summary is set for a time inside your quiet hours. It will still come at that time.",
                           systemImage: "exclamationmark.circle")
@@ -169,6 +170,7 @@ struct NotificationSettingsSection: View {
         case .dailySummary: isOn = await environment.dailySummary.setEnabled(enabled)
         case .weeklySummary: isOn = await environment.weeklySummary.setEnabled(enabled)
         case .budgetAlerts: isOn = await environment.budgetAlerts.setEnabled(enabled)
+        case .paceAlert: isOn = await PaceAlertService.current?.setEnabled(enabled) ?? false
         case .largePaymentAlerts: isOn = await environment.largePaymentAlerts.setEnabled(enabled)
         case .comeBackNudges: isOn = await ComeBackNudgeService.current?.setEnabled(enabled) ?? false
         case .trialReminder: isOn = await environment.subscriptions.trialReminder?.setEnabled(enabled) ?? false
@@ -179,6 +181,7 @@ struct NotificationSettingsSection: View {
         if !isOn, let scheduler = environment.notificationScheduler as? PolicyNotificationScheduler {
             switch kind {
             case .budgetAlerts: scheduler.cancelHeldAlerts(withPrefix: NotificationRoute.budgetPrefix)
+            case .paceAlert: scheduler.cancelHeldAlerts(withPrefix: PaceAlertService.notificationPrefix)
             case .largePaymentAlerts: scheduler.cancelHeldAlerts(withPrefix: NotificationRoute.largePaymentPrefix)
             case .dailySummary, .weeklySummary, .comeBackNudges, .trialReminder: break
             }
