@@ -49,7 +49,14 @@ final class GoalsModel {
 
     /// Reads the goals again (they also change when a sync pulls them from the account).
     func reload() {
-        let latest = GoalsOverview(repository.goals(), completed: CompletedGoals(defaults: defaults), now: now())
+        let goals = repository.goals()
+        // A done goal edited below its target (here or on another device) or deleted is no longer
+        // done: drop its mark for good, so reaching the target again doesn't bring the old date back.
+        var marks = CompletedGoals(defaults: defaults)
+        let before = marks
+        marks.keepOnlyReached(in: goals)
+        if marks != before { marks.save(to: defaults) }
+        let latest = GoalsOverview(goals, completed: marks, now: now())
         if latest != overview { overview = latest }
     }
 
@@ -109,8 +116,8 @@ final class GoalsModel {
         // Deleted meanwhile (on another device): saving the form brings it back as edited.
         let stored = repository.goal(id: original.id)
         let goal = stored?.applying(edited, editedFrom: original) ?? edited
-        // No longer reached (target raised, saved lowered): it's being saved for again.
-        if !goal.isReached { forgetDone(id: goal.id) }
+        // No longer reached (target raised, saved lowered): it's being saved for again. The mark
+        // is dropped by the reload after a successful save, and kept if the save fails.
         guard write({ try repository.save(goal, now: now()) }) else { return false }
         if !(stored ?? original).isReached, goal.isReached { justReachedGoalID = goal.id }
         return true

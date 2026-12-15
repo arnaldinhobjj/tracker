@@ -92,6 +92,23 @@ final class GoalDoneTests: XCTestCase {
         XCTAssertNil(CompletedGoals(defaults: defaults).date(for: "g1"), "The mark is dropped, not just hidden")
     }
 
+    func testASyncThatTakesADoneGoalBelowItsTargetDropsTheMarkForGood() throws {
+        try repository.save(SavingsGoal(id: "g1", name: "Bike", targetMinor: 50_000, savedMinor: 50_000))
+        let model = makeModel()
+        model.markDone(id: "g1")
+
+        // Another device raised the target.
+        try repository.save(SavingsGoal(id: "g1", name: "Bike", targetMinor: 80_000, savedMinor: 50_000))
+        model.reload()
+        XCTAssertEqual(model.overview.goals.map(\.id), ["g1"])
+        XCTAssertNil(CompletedGoals(defaults: defaults).date(for: "g1"))
+
+        // Reaching the new target celebrates again instead of jumping back to Completed.
+        XCTAssertTrue(model.addMoney(30_000, to: "g1"))
+        XCTAssertEqual(model.overview.goals.map(\.id), ["g1"])
+        XCTAssertEqual(model.justReachedGoalID, "g1")
+    }
+
     func testDeletingADoneGoalDropsItsMark() throws {
         try repository.save(SavingsGoal(id: "g1", name: "Bike", targetMinor: 50_000, savedMinor: 50_000))
         let model = makeModel()
