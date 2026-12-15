@@ -50,9 +50,10 @@ public struct StreakMilestones: Hashable, Sendable {
     /// The milestones up to `now`, from the same history and rules as the streak widget, so both
     /// show the same run. Nil without budgets, or without any transaction up to `now`.
     public static func make(from transactions: [BankTransaction], budgets: [SpendCategory: Int], now: Date,
-                            countingFrom: Date? = nil, calendar: Calendar = .current) -> StreakMilestones? {
+                            countingFrom: Date? = nil, calendar: Calendar = .current,
+                            rollover: Set<SpendCategory> = []) -> StreakMilestones? {
         WidgetSnapshot.Streak.make(from: transactions, budgets: budgets, now: now, countingFrom: countingFrom,
-                                   calendar: calendar).map(StreakMilestones.init)
+                                   calendar: calendar, rollover: rollover).map(StreakMilestones.init)
     }
 
     /// One badge per entry in `badgeDays`, shortest first.
