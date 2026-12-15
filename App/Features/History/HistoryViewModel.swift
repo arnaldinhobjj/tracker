@@ -22,6 +22,7 @@ final class HistoryViewModel {
     var category: SpendCategory? {
         didSet { if category != oldValue { reload() } }
     }
+    var tag: TransactionTag? { didSet { if tag != oldValue { reload() } } }
     /// A preset amount band. Choosing one replaces a custom amount range.
     var amountRange: HistoryAmountRange? {
         didSet {
@@ -63,7 +64,7 @@ final class HistoryViewModel {
     /// The most rows read when an amount or period chip is set (those are checked in memory).
     private static let filteredFetchLimit = 100_000
 
-    private let repository: TransactionRepository
+    let repository: TransactionRepository
     private let calendar: Calendar
     private let recentStore: RecentSearchStore
     private let reviewSkips: ReviewSkipStore
@@ -83,7 +84,7 @@ final class HistoryViewModel {
 
     /// The preset chips that are set.
     var filter: HistoryFilter {
-        HistoryFilter(category: category, amount: amountRange, dates: dateRange)
+        HistoryFilter(category: category, amount: amountRange, dates: dateRange, tag: tag)
     }
 
     /// The custom ranges that are set.
@@ -107,7 +108,7 @@ final class HistoryViewModel {
     func reload() {
         let transactions: [BankTransaction]
         let custom = customFilter
-        if amountRange == nil, dateRange == nil, !custom.isActive {
+        if amountRange == nil, dateRange == nil, tag == nil, !custom.isActive {
             transactions = repository.history(matching: search, category: category, limit: Self.limit + 1)
         } else {
             let candidates = repository.history(matching: search, category: category, limit: Self.filteredFetchLimit)
@@ -138,6 +139,7 @@ final class HistoryViewModel {
         dateRange = nil
         customAmountRange = nil
         customDateRange = nil
+        tag = nil
     }
 
     // MARK: Category review

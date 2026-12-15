@@ -92,17 +92,21 @@ public enum HistoryDateRange: String, CaseIterable, Codable, Sendable, Hashable 
     }
 }
 
-/// The filter chips chosen in the history: a category, an amount band and a period. A
-/// transaction is shown when it passes every chip that is set.
+/// The filter chips chosen in the history: a category, an amount band, a period and a tag from
+/// the notes. A transaction is shown when it passes every chip that is set.
 public struct HistoryFilter: Equatable, Sendable {
     public var category: SpendCategory?
     public var amount: HistoryAmountRange?
     public var dates: HistoryDateRange?
+    /// Only payments whose note holds this tag.
+    public var tag: TransactionTag?
 
-    public init(category: SpendCategory? = nil, amount: HistoryAmountRange? = nil, dates: HistoryDateRange? = nil) {
+    public init(category: SpendCategory? = nil, amount: HistoryAmountRange? = nil, dates: HistoryDateRange? = nil,
+                tag: TransactionTag? = nil) {
         self.category = category
         self.amount = amount
         self.dates = dates
+        self.tag = tag
     }
 
     /// At least one chip is set.
@@ -110,13 +114,14 @@ public struct HistoryFilter: Equatable, Sendable {
 
     /// How many chips are set.
     public var activeCount: Int {
-        (category == nil ? 0 : 1) + (amount == nil ? 0 : 1) + (dates == nil ? 0 : 1)
+        (category == nil ? 0 : 1) + (amount == nil ? 0 : 1) + (dates == nil ? 0 : 1) + (tag == nil ? 0 : 1)
     }
 
     public func matches(_ transaction: BankTransaction, now: Date, calendar: Calendar = .current) -> Bool {
         if let category, transaction.category != category { return false }
         if let amount, !amount.contains(amountMinor: transaction.amountMinor) { return false }
         if let dates, !dates.contains(transaction.timestamp, now: now, calendar: calendar) { return false }
+        if let tag, !TransactionTags.transaction(transaction, has: tag) { return false }
         return true
     }
 

@@ -127,9 +127,9 @@ private struct RecapBannerBar: View {
     }
 }
 
-/// The way back to the recap once the banner has gone: a slim row pinned above the tab bar of
-/// the Insights tab, all month. Nothing while the banner is showing, or without a recap. The
-/// year story gets a row of its own the same way, from 15 December to 15 January.
+/// The way back to the recap once the banner has gone: a row at the foot of the This month card
+/// on Insights, all month. Nothing while the banner is showing, or without a recap. The year
+/// story gets a row of its own the same way, from 15 December to 15 January.
 struct MonthlyRecapEntry: View {
     let model: MonthlyRecapModel
     /// The year story, when the app has one.
@@ -151,7 +151,7 @@ struct MonthlyRecapEntry: View {
     }
 }
 
-/// One slim row of `MonthlyRecapEntry`.
+/// One row of `MonthlyRecapEntry`: a hairline above, then the title and a chevron.
 private struct RecapEntryRow: View {
     let title: String
     let hint: String
@@ -159,28 +159,28 @@ private struct RecapEntryRow: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: Design.Spacing.sm) {
-                Label(title, systemImage: "sparkles")
-                    .font(.subheadline.weight(.medium))
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Design.Palette.textSecondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, Design.Spacing.lg)
-            .frame(maxWidth: .infinity, minHeight: Design.Size.minimumTapTarget, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Design.Palette.textPrimary)
-        .background(.bar)
-        .overlay(alignment: .top) {
+        VStack(spacing: 0) {
             Design.Palette.separator.frame(height: Design.Size.hairline)
+                .accessibilityHidden(true)
+            Button(action: action) {
+                HStack(spacing: Design.Spacing.sm) {
+                    Label(title, systemImage: "sparkles")
+                        .font(.subheadline.weight(.medium))
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Design.Palette.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: Design.Size.minimumTapTarget, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            // Borderless, so it is pressed on its own and not with the card's other buttons.
+            .buttonStyle(.borderless)
+            .foregroundStyle(Design.Palette.textPrimary)
+            .accessibilityHint(hint)
+            .accessibilityIdentifier(identifier)
         }
-        .accessibilityHint(hint)
-        .accessibilityIdentifier(identifier)
     }
 }
 
