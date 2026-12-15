@@ -240,6 +240,8 @@ struct RecurringPaymentsView: View {
             }
         }
         .navigationTitle("Regular payments")
+        // Shown again after a sheet over it (a reminder or search result) may have moved a payment.
+        .onAppear { kinds = RegularPaymentKinds(defaults: defaults) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink {
@@ -296,10 +298,12 @@ struct RecurringPaymentsView: View {
     private func moveButton(for payment: RecurringPayment, from kind: RegularPaymentKind) -> some View {
         Button(kind == .subscription ? LocalizedStringKey("Move to Bills") : LocalizedStringKey("Move to Subscriptions"),
                systemImage: kind == .subscription ? "doc.text" : "repeat") {
-            withAnimation {
-                kinds.set(kind.other, for: payment)
-            }
-            kinds.save(to: defaults)
+            // Start from what's stored, so a choice made on another copy of this page (one
+            // opened from a reminder or search) isn't overwritten.
+            var latest = RegularPaymentKinds(defaults: defaults)
+            latest.set(kind.other, for: payment)
+            latest.save(to: defaults)
+            withAnimation { kinds = latest }
         }
         .tint(.teal)
         .accessibilityIdentifier("moveRegularPayment")
