@@ -44,7 +44,7 @@ final class GoalsModel {
     convenience init(environment: AppEnvironment) {
         let coordinator = environment.coordinator
         self.init(repository: environment.cloudSync.goals, defaults: environment.defaults,
-                  afterChange: { coordinator.schedule(.cloud) })
+                  afterChange: { [widgets = environment.widgetPublisher] in coordinator.schedule(.cloud); widgets.publishGoals() })
     }
 
     /// Reads the goals again (they also change when a sync pulls them from the account).

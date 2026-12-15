@@ -149,6 +149,7 @@ final class AppEnvironment {
         cloudSync = CloudSyncService(rest: rest, keys: SyncKeyManager(store: syncKeyStore), transactions: transactionRepository,
                                      visits: visitRepository, goals: GoalRepository(container: modelContainer), settings: settings,
                                      defaults: defaults)
+        widgetPublisher.attachGoals(cloudSync.goals, defaults: defaults) // The goal widgets.
         retention = RetentionService(settings: settings, transactions: transactionRepository, visits: visitRepository)
         // The system's, unless the caller keeps this environment's notifications to itself.
         let notifications = NotificationPolicy.scheduler(over: notificationScheduler ?? SystemNotificationScheduler(), defaults: defaults)

@@ -1205,6 +1205,160 @@
           }
         }
       }
+    },
+    "%@": {
+      "comment": "Savings goal widget: a goal's name in Edit Widget.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@"
+          }
+        }
+      }
+    },
+    "%@ to go": {
+      "comment": "Goal widget: what's still to save, such as \"£380.00 to go\".",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to go"
+          }
+        }
+      }
+    },
+    "%lld%%": {
+      "comment": "Goal widget: the share of the goal saved, such as \"68%\".",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%"
+          }
+        }
+      }
+    },
+    "Add a goal": {
+      "comment": "Goal widget on the Lock Screen when there are no goals.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a goal"
+          }
+        }
+      }
+    },
+    "Add a savings goal in DayLedger": {
+      "comment": "Goal widget when there are no goals.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a savings goal in DayLedger"
+          }
+        }
+      }
+    },
+    "Choose the goal this widget shows.": {
+      "comment": "Goal widget: Edit Widget description.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the goal this widget shows."
+          }
+        }
+      }
+    },
+    "Done": {
+      "comment": "Goal widget: the goal was marked as done.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Goal": {
+      "comment": "Goal widget: the Edit Widget setting.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal"
+          }
+        }
+      }
+    },
+    "Goal deleted": {
+      "comment": "Goal widget on the Lock Screen when its goal was deleted.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal deleted"
+          }
+        }
+      }
+    },
+    "Goal reached": {
+      "comment": "Goal widget: the target is saved.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal reached"
+          }
+        }
+      }
+    },
+    "One savings goal: how much is saved and what's left.": {
+      "comment": "Goal widget: description in the widget gallery.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One savings goal: how much is saved and what's left."
+          }
+        }
+      }
+    },
+    "Savings goal": {
+      "comment": "Goal widget: name in the widget gallery and Edit Widget.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Savings goal"
+          }
+        }
+      }
+    },
+    "Savings goal %@: %@, %@": {
+      "comment": "Goal widget, read by VoiceOver: name, saved of target, what's left.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Savings goal %@: %@, %@"
+          }
+        }
+      }
+    },
+    "This goal was deleted. Touch and hold to choose another.": {
+      "comment": "Goal widget when its goal was deleted.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This goal was deleted. Touch and hold to choose another."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
