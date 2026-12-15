@@ -2523,6 +2523,26 @@
         }
       }
     },
+    "After 1 minute": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After 1 minute"
+          }
+        }
+      }
+    },
+    "After 5 minutes": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After 5 minutes"
+          }
+        }
+      }
+    },
     "After bills due. About %@ a day leaves about %@.": {
       "localizations": {
         "en-GB": {
@@ -6913,6 +6933,16 @@
         }
       }
     },
+    "Immediately": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immediately"
+          }
+        }
+      }
+    },
     "Import": {
       "localizations": {
         "en-GB": {
@@ -10539,6 +10569,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Renews"
+          }
+        }
+      }
+    },
+    "Require after": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Require after"
           }
         }
       }

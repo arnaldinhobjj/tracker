@@ -160,7 +160,7 @@ final class AppEnvironment {
         renewalReminders = RenewalReminderService(settings: settings, repository: transactionRepository, scheduler: notifications)
         subscriptions.trialReminder = TrialReminderService(defaults: defaults, scheduler: notifications)
         // The lock cover lives in its own window above sheets and alerts.
-        let lock = AppLock(settings: settings, authenticator: SystemDeviceAuthenticator())
+        let lock = AppLock(settings: settings, authenticator: SystemDeviceAuthenticator(), defaults: defaults)
         let lockWindow = AppLockWindow()
         lock.onChange = { [weak lock] in
             if let lock { lockWindow.update(for: lock) }
