@@ -221,6 +221,7 @@ final class AppEnvironment {
         PaydayForecastService.start(in: self)
         MerchantRenameStore.start(in: self)
         BudgetSavedFeedback.start(in: self)
+        YearRecapModel.start(in: self)
     }
 
     /// Connects the account, the subscription and cloud sync.
