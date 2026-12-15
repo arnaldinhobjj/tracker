@@ -5,7 +5,7 @@ import WidgetKit
 
 // The savings goal widget: one goal, picked when the widget is edited (touch and hold, Edit Widget),
 // with its ring, what's saved of the target and what's left. Small on the Home Screen, circular and
-// rectangular on the Lock Screen. It reads the goals the app writes to the App Group
+// rectangular on the Lock Screen. A tap opens the goal's page. It reads the goals the app writes to the App Group
 // (`GoalWidgetStore`); sample data never gets there.
 
 /// A goal Edit Widget can offer. Done goals aren't offered.
@@ -187,8 +187,14 @@ struct GoalWidgetView: View {
                                 short: String(localized: "Goal deleted"))
             }
         }
-        .widgetURL(WidgetLink.today)
+        .widgetURL(link)
         .containerBackground(for: .widget) { Color(.systemBackground) }
+    }
+
+    /// The goal's page in the app; Today when there is no goal to open.
+    private var link: URL {
+        if case .goal(let goal) = entry.state { return GoalWidgetLink.url(goalID: goal.id) }
+        return WidgetLink.today
     }
 }
 

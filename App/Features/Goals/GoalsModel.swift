@@ -22,21 +22,26 @@ final class GoalsModel {
 
     @ObservationIgnored private let repository: GoalRepository
     @ObservationIgnored private let afterChange: @MainActor () -> Void
+    @ObservationIgnored private let afterMarksChange: @MainActor () -> Void
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let feedback: @MainActor (FeedbackEvent) -> Void
     @ObservationIgnored private let defaults: UserDefaults
 
     /// - Parameters:
     ///   - afterChange: Called after every saved change (the app asks for a cloud sync).
+    ///   - afterMarksChange: Called after a goal is marked as done or moved back (local only, so no
+    ///     sync; the app updates the goal widget).
     ///   - feedback: Plays the haptic tap for adding money (tests record it instead).
     ///   - defaults: Where the done marks are kept (`environment.defaults` in the app).
     init(repository: GoalRepository, defaults: UserDefaults = .standard, now: @escaping () -> Date = { Date() },
          afterChange: @escaping @MainActor () -> Void = {},
+         afterMarksChange: @escaping @MainActor () -> Void = {},
          feedback: @escaping @MainActor (FeedbackEvent) -> Void = { Haptics.play($0) }) {
         self.repository = repository
         self.defaults = defaults
         self.now = now
         self.afterChange = afterChange
+        self.afterMarksChange = afterMarksChange
         self.feedback = feedback
         reload()
     }
@@ -44,7 +49,8 @@ final class GoalsModel {
     convenience init(environment: AppEnvironment) {
         let coordinator = environment.coordinator
         self.init(repository: environment.cloudSync.goals, defaults: environment.defaults,
-                  afterChange: { [widgets = environment.widgetPublisher] in coordinator.schedule(.cloud); widgets.publishGoals() })
+                  afterChange: { [widgets = environment.widgetPublisher] in coordinator.schedule(.cloud); widgets.publishGoals() },
+                  afterMarksChange: { [widgets = environment.widgetPublisher] in widgets.publishGoals() })
     }
 
     /// Reads the goals again (they also change when a sync pulls them from the account).
@@ -86,6 +92,7 @@ final class GoalsModel {
         marks.save(to: defaults)
         if justReachedGoalID == id { justReachedGoalID = nil }
         reload()
+        afterMarksChange()
         return true
     }
 
@@ -93,6 +100,7 @@ final class GoalsModel {
     func moveBack(id: String) {
         forgetDone(id: id)
         reload()
+        afterMarksChange()
     }
 
     private func forgetDone(id: String) {

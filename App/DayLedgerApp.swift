@@ -36,7 +36,8 @@ struct DayLedgerApp: App {
                     // (`dayledger://today`, and `?transaction=<id>` for one of its rows) are
                     // handled here. Bank and Google sign-ins come back through
                     // ASWebAuthenticationSession, not through this handler.
-                    if !root.environment.account.handleOpenURL(url) {
+                    // The goal widget's `dayledger://goal?id=<id>` opens that goal's page.
+                    if !root.environment.account.handleOpenURL(url), !GoalLinkCenter.shared.handle(url: url) {
                         NotificationRouter.shared.handle(url: url)
                     }
                 }
@@ -44,6 +45,7 @@ struct DayLedgerApp: App {
                 // search result, budget alert or renewal reminder leads to.
                 .itemLinks(environment: root.environment)
                 .quickActions(environment: root.environment)
+                .goalLinks(environment: root.environment)
                 // A transaction's page shows where the payment was made, from this environment's
                 // visits (also when a notification or the widget opens the page).
                 .onChange(of: ObjectIdentifier(root.environment), initial: true) { _, _ in

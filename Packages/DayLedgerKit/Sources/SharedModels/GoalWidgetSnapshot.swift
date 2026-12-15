@@ -125,3 +125,25 @@ public struct GoalWidgetStore: Sendable {
         }
     }
 }
+
+/// The goal widget's link: `dayledger://goal?id=<id>` opens that goal's page in the app.
+public enum GoalWidgetLink {
+    public static let host = "goal"
+    public static let idParameter = "id"
+
+    public static func url(goalID: String) -> URL {
+        var components = URLComponents()
+        components.scheme = TransactionLink.scheme
+        components.host = host
+        components.queryItems = [URLQueryItem(name: idParameter, value: goalID)]
+        return components.url ?? URL(string: "\(TransactionLink.scheme)://\(TransactionLink.todayHost)")!
+    }
+
+    /// The goal a link names. Nil for any other URL, or one without an id.
+    public static func goalID(from url: URL) -> String? {
+        guard url.scheme?.lowercased() == TransactionLink.scheme, url.host?.lowercased() == host else { return nil }
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        guard let id = items.first(where: { $0.name == idParameter })?.value, !id.isEmpty else { return nil }
+        return id
+    }
+}

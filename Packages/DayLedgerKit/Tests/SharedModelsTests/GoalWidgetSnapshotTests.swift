@@ -104,3 +104,19 @@ final class GoalWidgetSnapshotTests: XCTestCase {
         XCTAssertNil(store.load())
     }
 }
+
+final class GoalWidgetLinkTests: XCTestCase {
+    func testRoundTrip() {
+        let url = GoalWidgetLink.url(goalID: "A1-b2 c&3")
+        XCTAssertEqual(url.scheme, "dayledger")
+        XCTAssertEqual(GoalWidgetLink.goalID(from: url), "A1-b2 c&3")
+    }
+
+    func testOtherLinksAreNotGoals() {
+        XCTAssertNil(GoalWidgetLink.goalID(from: URL(string: "dayledger://today")!))
+        XCTAssertNil(GoalWidgetLink.goalID(from: URL(string: "dayledger://goal")!))
+        XCTAssertNil(GoalWidgetLink.goalID(from: URL(string: "dayledger://goal?id=")!))
+        XCTAssertNil(GoalWidgetLink.goalID(from: URL(string: "https://goal?id=x")!))
+        XCTAssertNil(TransactionLink.target(for: GoalWidgetLink.url(goalID: "x")), "The router leaves goal links alone")
+    }
+}

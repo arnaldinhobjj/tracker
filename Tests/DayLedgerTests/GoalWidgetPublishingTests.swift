@@ -96,4 +96,29 @@ final class GoalWidgetPublishingTests: XCTestCase {
         XCTAssertNil(GoalWidgetStore(next: store).load())
         XCTAssertEqual(reloads, 2)
     }
+
+    func testMarkingDoneAndMovingBackUpdateTheWidget() throws {
+        let store = makeStore()
+        let defaults = makeDefaults()
+        let publisher = makePublisher(store: store, defaults: defaults) {}
+        let laptop = SavingsGoal(id: "laptop", name: "Laptop", targetMinor: 100_000, savedMinor: 100_000)
+        try goals.save(laptop, now: now)
+        let model = GoalsModel(repository: goals, defaults: defaults, now: { [now] in now },
+                               afterMarksChange: { publisher.publishGoals() })
+
+        XCTAssertTrue(model.markDone(id: "laptop"))
+        XCTAssertEqual(GoalWidgetStore(next: store).load()?.goal(for: "laptop")?.isDone, true)
+        model.moveBack(id: "laptop")
+        XCTAssertEqual(GoalWidgetStore(next: store).load()?.goal(for: "laptop")?.isDone, false)
+    }
+
+    func testAGoalLinkIsTakenOnlyByTheGoalCenter() {
+        let center = GoalLinkCenter()
+        XCTAssertFalse(center.handle(url: URL(string: "dayledger://today")!))
+        XCTAssertNil(center.pendingGoalID)
+        XCTAssertTrue(center.handle(url: GoalWidgetLink.url(goalID: "holiday")))
+        XCTAssertEqual(center.pendingGoalID, "holiday")
+        center.reset()
+        XCTAssertNil(center.pendingGoalID)
+    }
 }
