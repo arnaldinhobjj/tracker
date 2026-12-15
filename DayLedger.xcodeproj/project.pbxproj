@@ -204,6 +204,7 @@
 		B3D7CE93D798BB6AE387850F /* PaydayForecastCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB577448E6E7272FFC9C0620 /* PaydayForecastCard.swift */; };
 		B4050443813F1DC60463E3C4 /* WatchGlance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FFF901188BB906E6238DCD7 /* WatchGlance.swift */; };
 		B467E621B35A337A294BEFAF /* RecentSearchStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4CD9B999B0E1BF98AB87BC6 /* RecentSearchStore.swift */; };
+		B588FEC4BFEBD76CCDF5375C /* BudgetRolloverUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B62343C824B2DDC221695BD0 /* BudgetRolloverUITests.swift */; };
 		B5B24958E5D26CBEF153CD94 /* InsightsCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2214274CA9324492D7FDAE2F /* InsightsCharts.swift */; };
 		B783045857791C13977C9282 /* ImportSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF0E77E0C6D839FBEB343E64 /* ImportSection.swift */; };
 		BD8D35D938CBA4BB7C994F59 /* LocationLoggingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA204CCFA01BA039DD1254CA /* LocationLoggingService.swift */; };
@@ -536,6 +537,7 @@
 		B5BC3BB882D795C0AFD84FE2 /* GoalRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalRow.swift; sourceTree = "<group>"; };
 		B6091F3CC945F899F5F3DD22 /* ThisMonthCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThisMonthCard.swift; sourceTree = "<group>"; };
 		B6124A622B0AC79CF289E3E4 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		B62343C824B2DDC221695BD0 /* BudgetRolloverUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetRolloverUITests.swift; sourceTree = "<group>"; };
 		B6677D40BFC695BE10E8352D /* FeatureTipsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureTipsTests.swift; sourceTree = "<group>"; };
 		B6D579F9C4A84F187C824220 /* OnboardingUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingUITests.swift; sourceTree = "<group>"; };
 		B8121D1CF513778F112DF094 /* ManualPayment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualPayment.swift; sourceTree = "<group>"; };
@@ -1188,6 +1190,7 @@
 				474FD378E09E806265216DA8 /* AccessibilityUITests.swift */,
 				EEB9D071959B042434041337 /* AppStoreScreenshotsUITests.swift */,
 				B5AE73E8D050963DDBA18481 /* BalancesUITests.swift */,
+				B62343C824B2DDC221695BD0 /* BudgetRolloverUITests.swift */,
 				B0B52E99E8038004E20CD63E /* CategoriesUITests.swift */,
 				5A0FCB2CBDC5922D976F9EEA /* DayLedgerUITests.swift */,
 				664DB0EF09D3C683B482DB5C /* GoalsUITests.swift */,
@@ -1665,6 +1668,7 @@
 				FC4E8D35988EB7A7DB272194 /* AccessibilityUITests.swift in Sources */,
 				5FC15F07F7C8347EFF7924FF /* AppStoreScreenshotsUITests.swift in Sources */,
 				2FCD6C4F9C8BB1C38BEE6DB3 /* BalancesUITests.swift in Sources */,
+				B588FEC4BFEBD76CCDF5375C /* BudgetRolloverUITests.swift in Sources */,
 				C643C558FAB4FA17F8E82DE0 /* CategoriesUITests.swift in Sources */,
 				0A514FFF69A8179978C58F63 /* DayLedgerUITests.swift in Sources */,
 				D6096FC3E28D96A6087D0B4D /* GoalsUITests.swift in Sources */,

@@ -311,6 +311,16 @@
         }
       }
     },
+    "%@ less after last month's overspend.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ less after last month's overspend."
+          }
+        }
+      }
+    },
     "%@ less income than the month before.": {
       "localizations": {
         "en-GB": {
@@ -7053,6 +7063,16 @@
         }
       }
     },
+    "Includes %@ rolled over from last month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Includes %@ rolled over from last month."
+          }
+        }
+      }
+    },
     "Includes %@ still pending": {
       "localizations": {
         "en-GB": {
@@ -10679,6 +10699,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Review goes through recent payments one at a time so your budgets stay right."
+          }
+        }
+      }
+    },
+    "Roll over": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roll over"
+          }
+        }
+      }
+    },
+    "Roll over %@ budget": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roll over %@ budget"
           }
         }
       }
@@ -14311,6 +14351,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "With a target date, DayLedger works out how much to put aside each month."
+          }
+        }
+      }
+    },
+    "With Roll over on, what's left at the end of a month is added to the next month's budget, and an overspend comes off it.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With Roll over on, what's left at the end of a month is added to the next month's budget, and an overspend comes off it."
           }
         }
       }

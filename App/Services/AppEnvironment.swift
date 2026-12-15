@@ -82,6 +82,7 @@ final class AppEnvironment {
         transactionRepository = TransactionRepository(container: modelContainer)
         transactionSync = TransactionSyncService(bank: bankService, repository: transactionRepository, defaults: defaults)
         CustomCategories.load(from: defaults) // Before anything reads a stored category.
+        BudgetRollover.register(defaults: defaults) // Which budgets carry last month over.
         CategoryListChanges.start() // Siri and widgets follow the list.
         let settings = AppSettings(defaults: defaults)
         self.settings = settings

@@ -163,12 +163,13 @@ final class TodayViewModel {
         }
         let month = SpendingInsights.month(containing: current, calendar: calendar)
         let monthTransactions = repository.transactions(from: month.start, to: month.end)
-        budgetSummary = BudgetSummary(BudgetCalculator.statuses(budgets: budgets, spending: SpendingInsights.byCategory(monthTransactions)))
+        let rollover = BudgetRollover.carries(budgets: budgets, into: month, calendar: calendar) { repository.transactions(from: $0, to: $1) }
+        budgetSummary = BudgetSummary(BudgetCalculator.statuses(budgets: budgets, spending: SpendingInsights.byCategory(monthTransactions), rollover: rollover))
         budgetPerDayMinor = budgetSummary.flatMap {
             BudgetCalculator.dailyAllowanceMinor(remainingMinor: $0.remainingMinor, month: month, now: current, calendar: calendar)
         }
         dailyAllowance = BudgetCalculator.dailyAllowance(budgets: budgets, transactions: monthTransactions, month: month,
-                                                         now: current, calendar: calendar)
+                                                         now: current, calendar: calendar, rollover: rollover)
         streak = streakMilestones(budgets: budgets, now: current)
     }
 

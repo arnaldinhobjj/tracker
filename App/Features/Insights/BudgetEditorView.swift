@@ -17,6 +17,8 @@ struct BudgetEditorView: View {
     /// Each category's recent average, worked out when the editor opens.
     @State private var averages: [SpendCategory: Int] = [:]
     @State private var filledFromAverage = false
+    /// The budgets with "Roll over" on (saved with the amounts).
+    @State private var rollover: Set<SpendCategory> = []
 
     var body: some View {
         NavigationStack {
@@ -63,6 +65,9 @@ struct BudgetEditorView: View {
                 Section {
                     ForEach(BudgetCalculator.budgetableCategories, id: \.self) { category in
                         row(for: category)
+                        if hasBudget(category) {
+                            rolloverToggle(for: category)
+                        }
                     }
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
@@ -77,6 +82,7 @@ struct BudgetEditorView: View {
                             }
                         }
                         Text("Budgets reset at the start of each month and are kept on this iPhone.")
+                        Text("With Roll over on, what's left at the end of a month is added to the next month's budget, and an overspend comes off it.")
                     }
                 }
             }
@@ -104,6 +110,7 @@ struct BudgetEditorView: View {
                     texts[category] = Self.text(for: amount)
                 }
                 averages = model.averageBudgets()
+                rollover = BudgetRollover.enabledCategories
             }
         }
     }
@@ -138,6 +145,19 @@ struct BudgetEditorView: View {
                     .foregroundStyle(category.tint(or: Design.Palette.accent))
             }
         }
+    }
+
+    private func hasBudget(_ category: SpendCategory) -> Bool {
+        texts[category].flatMap(BudgetCalculator.minorUnits(fromTyped:)) != nil
+    }
+
+    private func rolloverToggle(for category: SpendCategory) -> some View {
+        Toggle(isOn: Binding(get: { rollover.contains(category) },
+                             set: { if $0 { rollover.insert(category) } else { rollover.remove(category) } })) {
+            Label("Roll over", systemImage: "arrow.uturn.forward")
+        }
+        .accessibilityLabel(Text("Roll over \(category.displayName) budget"))
+        .accessibilityIdentifier("rollover.\(category.rawValue)")
     }
 
     /// Fills in the suggested budgets (other categories are left as they are). Nothing is saved
@@ -175,6 +195,10 @@ struct BudgetEditorView: View {
             if let amount = BudgetCalculator.minorUnits(fromTyped: text) {
                 budgets[category] = amount
             }
+        }
+        // Before the budgets, whose saving reloads Insights.
+        for category in BudgetCalculator.budgetableCategories {
+            BudgetRollover.setEnabled(rollover.contains(category) && budgets[category] != nil, for: category)
         }
         model.setBudgets(budgets)
         dismiss()
