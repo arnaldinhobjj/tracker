@@ -9,9 +9,12 @@ struct SidebarView<Detail: View>: View {
 
     /// On compact width the collapsed split view starts on the list of sections.
     @State private var preferredCompactColumn = NavigationSplitViewColumn.sidebar
+    /// The sidebar starts open in portrait too (the system hides it there by default); the
+    /// toolbar button still hides it.
+    @State private var columnVisibility = NavigationSplitViewVisibility.all
 
     var body: some View {
-        NavigationSplitView(preferredCompactColumn: $preferredCompactColumn) {
+        NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $preferredCompactColumn) {
             List(selection: listSelection) {
                 ForEach(RootView.Tab.allCases, id: \.self) { tab in
                     NavigationLink(value: tab) {
@@ -25,6 +28,8 @@ struct SidebarView<Detail: View>: View {
         } detail: {
             detail(selection)
         }
+        // Side by side rather than over the section, so portrait shows both columns.
+        .navigationSplitViewStyle(.balanced)
     }
 
     /// `List` selection is optional; the root view always has a section, so a cleared
