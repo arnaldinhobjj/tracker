@@ -41,6 +41,8 @@ struct SettingsView: View {
                     }
                 }
 
+                SupportSection(environment: environment)
+
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
                     LabeledContent("Bank environment", value: environment.configuration.trueLayerEnvironment.isEmpty ? "sandbox" : environment.configuration.trueLayerEnvironment)
