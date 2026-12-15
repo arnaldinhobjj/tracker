@@ -114,7 +114,8 @@ final class PageScreenshotsUITests: XCTestCase {
             ("habits", "page-32-habits"),
             ("budgets", "page-33-budgets"),
             ("goals", "page-34-savings-goals"),
-            ("regularPayments", "page-35-regular-payments"),
+            // Regular payments: no mock merchant repeats, so its card isn't shown. testItemLinks
+            // opens the page from a renewal reminder instead.
         ]
         for page in pages {
             let seeAll = app.buttons["seeAll.\(page.card)"]
@@ -163,7 +164,10 @@ final class PageScreenshotsUITests: XCTestCase {
     @MainActor
     func testItemLinks() {
         var app = launch(["-UITestMockData", "-UITestOpenItem", "payment:netflix|monthly"])
-        if app.navigationBars["Regular payments"].waitForExistence(timeout: 15), tap(app.buttons["billsCalendar"]) {
+        if app.navigationBars["Regular payments"].waitForExistence(timeout: 15) {
+            snap("page-35-regular-payments")
+        }
+        if tap(app.buttons["billsCalendar"]) {
             _ = app.navigationBars["Bills calendar"].waitForExistence(timeout: 5)
             snap("page-40-bills-calendar")
         }
