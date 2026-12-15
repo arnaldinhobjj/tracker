@@ -2,10 +2,13 @@ import SharedModels
 import SwiftUI
 
 /// The This month card: the month's total and how it compares. Everything else about the month
-/// (payday, the charts, biggest purchases, money in and out) is on its "See all" page.
+/// (payday, the charts, biggest purchases, money in and out) is on its "See all" page. On the
+/// current month, its foot links last month's recap (and the year in review while it is offered).
 struct ThisMonthCard: View {
     let model: InsightsViewModel
     let seeAll: () -> Void
+    /// Last month's recap, put in the environment by RootView. Nil in previews and elsewhere.
+    @Environment(MonthlyRecapModel.self) private var recap: MonthlyRecapModel?
 
     private var text: InsightsText { InsightsText(model: model) }
 
@@ -35,6 +38,11 @@ struct ThisMonthCard: View {
             }
             .font(.footnote)
             .foregroundStyle(Design.Palette.textSecondary)
+            // The way back to last month's recap once its banner has gone. Only on the current
+            // month: a past month's card isn't where "last month" means anything.
+            if model.isCurrentMonth, let recap {
+                MonthlyRecapEntry(model: recap)
+            }
         }
     }
 
