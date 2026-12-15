@@ -36,7 +36,8 @@ final class BudgetAlertService {
         let month = SpendingInsights.month(containing: now, calendar: calendar)
         let monthKey = BudgetAlertPlanner.monthKey(for: now, calendar: calendar)
         let spending = SpendingInsights.byCategory(repository.transactions(from: month.start, to: month.end))
-        let statuses = BudgetCalculator.statuses(budgets: settings.categoryBudgets, spending: spending)
+        let rollover = BudgetRollover.carries(budgets: settings.categoryBudgets, into: month, calendar: calendar) { repository.transactions(from: $0, to: $1) }
+        let statuses = BudgetCalculator.statuses(budgets: settings.categoryBudgets, spending: spending, rollover: rollover)
         // Only this month's records are needed.
         var sent = settings.budgetAlertsSent.filter { $0.hasPrefix(monthKey + "|") }
         for alert in BudgetAlertPlanner.due(statuses: statuses, alreadySent: sent, month: monthKey) {
