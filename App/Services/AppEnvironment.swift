@@ -219,6 +219,7 @@ final class AppEnvironment {
         ComeBackNudgeService.start(in: self)
         AccountBalanceService.start(in: self)
         PaydayForecastService.start(in: self)
+        MerchantRenameStore.start(in: self)
         BudgetSavedFeedback.start(in: self)
     }
 
