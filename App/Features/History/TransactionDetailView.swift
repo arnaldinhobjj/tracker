@@ -51,6 +51,8 @@ struct TransactionDetailView: View {
     @State private var noteText = ""
     @State private var visit: TransactionVisit?
     @State private var pastPayments: [BankTransaction] = []
+    @State private var isRenaming = false
+    @State private var renameText = ""
     @FocusState private var noteFocused: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -70,9 +72,14 @@ struct TransactionDetailView: View {
                 NavigationLink {
                     SpendingHistoryView(model: SpendingHistoryModel(scope: .merchant(model.transaction.merchant), repository: model.repository))
                 } label: {
-                    Label("All spending with \(model.transaction.merchant)", systemImage: "storefront")
+                    Label("All spending with \(merchantName)", systemImage: "storefront")
                 }
                 .accessibilityIdentifier("merchantPage")
+                renameButton
+            } footer: {
+                if MerchantRenameStore.current?.customName(for: model.transaction.merchant) != nil {
+                    Text("Renamed by you. Your bank calls it \(model.transaction.merchant).")
+                }
             }
 
             categorySection
@@ -96,7 +103,7 @@ struct TransactionDetailView: View {
                 } header: {
                     Text("Charged twice?")
                 } footer: {
-                    Text("Sometimes it's two real purchases. If not, contact \(model.transaction.merchant) or your bank.")
+                    Text("Sometimes it's two real purchases. If not, contact \(merchantName) or your bank.")
                 }
             }
 
@@ -112,7 +119,7 @@ struct TransactionDetailView: View {
                         PastPaymentRow(transaction: payment)
                     }
                 } header: {
-                    Text("Earlier with \(model.transaction.merchant)")
+                    Text("Earlier with \(merchantName)")
                 }
             }
 
@@ -161,15 +168,48 @@ struct TransactionDetailView: View {
 
     // MARK: Who and how much
 
+    /// The merchant as the user named it, or as the bank did.
+    private var merchantName: String {
+        MerchantRenameStore.displayName(for: model.transaction.merchant)
+    }
+
+    /// "Rename merchant": one name for every payment from this merchant. The bank's text stays
+    /// under On your statement.
+    private var renameButton: some View {
+        Button {
+            renameText = MerchantRenameStore.current?.customName(for: model.transaction.merchant) ?? model.transaction.merchant
+            isRenaming = true
+        } label: {
+            Label("Rename merchant", systemImage: "pencil")
+        }
+        .accessibilityIdentifier("renameMerchant")
+        .alert("Rename merchant", isPresented: $isRenaming) {
+            TextField("Name", text: $renameText)
+                .accessibilityIdentifier("merchantNameField")
+            Button("Save") {
+                MerchantRenameStore.current?.rename(model.transaction.merchant, to: renameText)
+            }
+            .accessibilityIdentifier("saveMerchantName")
+            if MerchantRenameStore.current?.customName(for: model.transaction.merchant) != nil {
+                Button("Use the bank's name") {
+                    MerchantRenameStore.current?.rename(model.transaction.merchant, to: nil)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Shown for every payment from \(model.transaction.merchant). Search finds both names.")
+        }
+    }
+
     private var hero: some View {
         let transaction = model.transaction
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Design.Spacing.sm))
             : AnyLayout(HStackLayout(alignment: .center, spacing: Design.Spacing.lg))
         return layout {
-            MerchantAvatarView(merchant: transaction.merchant, category: transaction.category, diameter: avatarSize)
+            MerchantAvatarView(merchant: merchantName, category: transaction.category, diameter: avatarSize)
             VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
-                Text(transaction.merchant)
+                Text(merchantName)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(Design.Palette.textPrimary)
                 Text(MoneyFormatting.signedString(for: transaction))
@@ -217,9 +257,9 @@ struct TransactionDetailView: View {
             .padding(.vertical, Design.Spacing.xs)
             Toggle(isOn: $includeSameMerchant) {
                 if model.sameMerchantCount > 0 {
-                    Text("Also change \(model.sameMerchantCount) other \(model.transaction.merchant) transactions, and new ones")
+                    Text("Also change \(model.sameMerchantCount) other \(merchantName) transactions, and new ones")
                 } else {
-                    Text("Also use for new \(model.transaction.merchant) transactions")
+                    Text("Also use for new \(merchantName) transactions")
                 }
             }
             .accessibilityIdentifier("includeSameMerchant")
@@ -304,8 +344,8 @@ struct TransactionDetailView: View {
     private var duplicateText: String {
         let amount = MoneyFormatting.string(minorUnits: model.transaction.amountMinor)
         return model.possibleDuplicates.count == 1
-            ? String(localized: "Another \(amount) payment to \(model.transaction.merchant) was made within a day of this one.")
-            : String(localized: "\(model.possibleDuplicates.count) other \(amount) payments to \(model.transaction.merchant) were made within a day of this one.")
+            ? String(localized: "Another \(amount) payment to \(merchantName) was made within a day of this one.")
+            : String(localized: "\(model.possibleDuplicates.count) other \(amount) payments to \(merchantName) were made within a day of this one.")
     }
 
     /// "Paid 12 times · last before this on 3 March"; nil for a first payment.
