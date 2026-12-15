@@ -77,7 +77,7 @@ struct InsightsView: View {
                 case .budgets:
                     BudgetsDetailView(model: model, assistant: assistant)
                 case .regularPayments:
-                    RecurringPaymentsView(model: model, reminders: environment.renewalReminders)
+                    RecurringPaymentsView(model: model, reminders: environment.renewalReminders, defaults: environment.defaults)
                 }
             }
             .navigationDestination(isPresented: $isShowingGoals) {

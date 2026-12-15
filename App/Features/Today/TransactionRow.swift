@@ -12,13 +12,15 @@ struct TransactionRow: View {
     private var isStacked: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
+        // The name the user gave this merchant, if any (read here so a rename redraws the row).
+        let merchant = MerchantRenameStore.displayName(for: transaction.merchant)
         let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
         layout {
             // Decoration: the merchant and category are written beside it.
-            MerchantAvatarView(merchant: transaction.merchant, category: transaction.category, diameter: iconSize)
+            MerchantAvatarView(merchant: merchant, category: transaction.category, diameter: iconSize)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(transaction.merchant)
+                Text(merchant)
                     .font(.body)
                     .lineLimit(isStacked ? nil : 1)
                 HStack(spacing: 4) {

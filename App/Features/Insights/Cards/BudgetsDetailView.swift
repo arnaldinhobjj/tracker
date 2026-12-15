@@ -17,10 +17,18 @@ struct BudgetsDetailView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(model.budgets) { status in
-                        BudgetRow(status: status, dailyAllowanceMinor: model.dailyAllowanceMinor(for: status),
-                                  paceDifferenceMinor: model.paceDifferenceMinor(for: status))
-                            .id(ItemLink.budget(status.category))
-                            .itemHighlight(focused == .budget(status.category))
+                        VStack(alignment: .leading, spacing: 4) {
+                            BudgetRow(status: status, dailyAllowanceMinor: model.dailyAllowanceMinor(for: status),
+                                      paceDifferenceMinor: model.paceDifferenceMinor(for: status))
+                            if let rolledOver = Self.rolloverText(status) {
+                                Text(rolledOver)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityIdentifier("budgetRollover")
+                            }
+                        }
+                        .id(ItemLink.budget(status.category))
+                        .itemHighlight(focused == .budget(status.category))
                     }
                 }
                 Button(model.budgets.isEmpty ? LocalizedStringKey("Set budgets") : LocalizedStringKey("Edit budgets")) { isEditingBudgets = true }
@@ -86,5 +94,16 @@ struct BudgetsDetailView: View {
         .sheet(isPresented: $isEditingBudgets, onDismiss: { model.reload() }) {
             BudgetEditorView(model: model, assistant: assistant)
         }
+    }
+
+    /// "Includes £20.00 rolled over from last month", or what last month's overspend took off.
+    static func rolloverText(_ status: BudgetStatus) -> String? {
+        if status.rolledOverMinor > 0 {
+            return String(localized: "Includes \(MoneyFormatting.string(minorUnits: status.rolledOverMinor)) rolled over from last month.")
+        }
+        if status.rolledOverMinor < 0 {
+            return String(localized: "\(MoneyFormatting.string(minorUnits: -status.rolledOverMinor)) less after last month's overspend.")
+        }
+        return nil
     }
 }

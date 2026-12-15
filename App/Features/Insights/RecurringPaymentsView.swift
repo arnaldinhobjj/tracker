@@ -3,13 +3,24 @@ import SwiftUI
 
 /// Subscriptions and other payments that repeat: what they cost a year (the headline) and a
 /// month, which ones went up in price, how to cancel the well-known ones, a reminder the day
-/// before any of them, and hiding ones that aren't regular (or have stopped).
+/// before any of them, and hiding ones that aren't regular (or have stopped). Subscriptions and
+/// bills are listed apart, each with its own totals, and one can be moved between them.
 struct RecurringPaymentsView: View {
     let model: InsightsViewModel
     let reminders: RenewalReminderService
+    /// Where the Subscription or Bill choices are kept (`environment.defaults`).
+    let defaults: UserDefaults
+    @State private var kinds: RegularPaymentKinds
     @State private var reminderRefused = false
     /// The payment a renewal reminder or a search result was about, while it is highlighted.
     @State private var focused: ItemLink?
+
+    init(model: InsightsViewModel, reminders: RenewalReminderService, defaults: UserDefaults) {
+        self.model = model
+        self.reminders = reminders
+        self.defaults = defaults
+        _kinds = State(initialValue: RegularPaymentKinds(defaults: defaults))
+    }
 
     /// "3 monthly".
     private func cadenceCountText(_ cadence: RecurringPayment.Cadence, _ count: Int) -> String {
@@ -106,15 +117,6 @@ struct RecurringPaymentsView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("recurringCadences")
                 }
-                if let subscriptions = RecurringPaymentDetector.subscriptions(model.recurring), subscriptions.count < model.recurring.count {
-                    LabeledContent {
-                        Text(MoneyFormatting.string(minorUnits: subscriptions.monthlyMinor)).monospacedDigit()
-                    } label: {
-                        Text("Subscriptions")
-                        Text(String(localized: "\(subscriptions.count) of them, a month"))
-                    }
-                    .accessibilityIdentifier("recurringSubscriptions")
-                }
                 if let busiest = RecurringPaymentDetector.busiestDayOfMonth(model.recurring) {
                     Text("\(busiest.count) monthly payments are due on day \(busiest.day) of the month.")
                         .font(.footnote)
@@ -201,36 +203,25 @@ struct RecurringPaymentsView: View {
                 }
             }
 
-            Section {
-                ForEach(model.recurring) { payment in
-                    VStack(alignment: .leading, spacing: Design.Spacing.sm) {
-                        RecurringPaymentRow(payment: payment, showsYearlyCost: true,
-                                            hasReminder: reminders.isOn(for: payment), isNew: model.isNew(payment))
-                        if let guide = CancelGuides.guide(for: payment.merchant) {
-                            CancelGuideLink(guide: guide)
+            let split = kinds.split(model.recurring)
+            let kindsShown = RegularPaymentKind.allCases.filter { !split.payments($0).isEmpty }
+            ForEach(kindsShown, id: \.self) { kind in
+                Section {
+                    kindTotalRow(kind, split: split)
+                    ForEach(split.payments(kind)) { payment in
+                        paymentRow(payment, kind: kind)
+                    }
+                } header: {
+                    Text(kind == .subscription ? LocalizedStringKey("Subscriptions") : LocalizedStringKey("Bills"))
+                        .accessibilityIdentifier(kind == .subscription ? "subscriptionsSection" : "billsSection")
+                } footer: {
+                    if kind == kindsShown.last {
+                        if reminderRefused {
+                            Text("Notifications are off for DayLedger. Turn them on in the Settings app → DayLedger → Notifications.")
+                        } else {
+                            Text("Next payment first. Swipe right for a reminder the day before a payment, or left to hide one that isn't regular or has stopped, or to move it between Subscriptions and Bills. \"How to cancel\" opens the service's own help page.")
                         }
                     }
-                    .swipeActions(edge: .trailing) {
-                        Button("Hide", systemImage: "eye.slash") { hide(payment) }
-                            .tint(.gray)
-                    }
-                    .swipeActions(edge: .leading) {
-                        reminderButton(for: payment)
-                    }
-                    .contextMenu {
-                        reminderButton(for: payment)
-                        Button("Hide", systemImage: "eye.slash") { hide(payment) }
-                    }
-                    .id(ItemLink.regularPayment(id: payment.id))
-                    .itemHighlight(focused == .regularPayment(id: payment.id))
-                }
-            } header: {
-                Text("Next payment first")
-            } footer: {
-                if reminderRefused {
-                    Text("Notifications are off for DayLedger. Turn them on in the Settings app → DayLedger → Notifications.")
-                } else {
-                    Text("Swipe right for a reminder the day before a payment, or left to hide one that isn't regular or has stopped. \"How to cancel\" opens the service's own help page.")
                 }
             }
 
@@ -249,6 +240,8 @@ struct RecurringPaymentsView: View {
             }
         }
         .navigationTitle("Regular payments")
+        // Shown again after a sheet over it (a reminder or search result) may have moved a payment.
+        .onAppear { kinds = RegularPaymentKinds(defaults: defaults) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink {
@@ -262,6 +255,58 @@ struct RecurringPaymentsView: View {
         // A renewal reminder, or a regular payment found in iPhone search, leads here: read which
         // payment it was about, scroll to it and highlight it.
         .itemFocus($focused) { if case .regularPayment = $0 { true } else { false } }
+    }
+
+    /// "A month, about £22.98" and "£275.76 a year" for one kind.
+    private func kindTotalRow(_ kind: RegularPaymentKind, split: RegularPaymentSplit) -> some View {
+        LabeledContent {
+            Text(MoneyFormatting.string(minorUnits: split.monthlyTotalMinor(kind))).monospacedDigit()
+        } label: {
+            Text("A month, about")
+            Text("\(MoneyFormatting.string(minorUnits: split.yearlyTotalMinor(kind))) a year")
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(kind == .subscription ? "subscriptionsTotal" : "billsTotal")
+    }
+
+    private func paymentRow(_ payment: RecurringPayment, kind: RegularPaymentKind) -> some View {
+        VStack(alignment: .leading, spacing: Design.Spacing.sm) {
+            RecurringPaymentRow(payment: payment, showsYearlyCost: true,
+                                hasReminder: reminders.isOn(for: payment), isNew: model.isNew(payment))
+            if let guide = CancelGuides.guide(for: payment.merchant) {
+                CancelGuideLink(guide: guide)
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            Button("Hide", systemImage: "eye.slash") { hide(payment) }
+                .tint(.gray)
+            moveButton(for: payment, from: kind)
+        }
+        .swipeActions(edge: .leading) {
+            reminderButton(for: payment)
+        }
+        .contextMenu {
+            reminderButton(for: payment)
+            moveButton(for: payment, from: kind)
+            Button("Hide", systemImage: "eye.slash") { hide(payment) }
+        }
+        .id(ItemLink.regularPayment(id: payment.id))
+        .itemHighlight(focused == .regularPayment(id: payment.id))
+    }
+
+    /// "Move to Bills" or "Move to Subscriptions": remembered in the settings for this payment.
+    private func moveButton(for payment: RecurringPayment, from kind: RegularPaymentKind) -> some View {
+        Button(kind == .subscription ? LocalizedStringKey("Move to Bills") : LocalizedStringKey("Move to Subscriptions"),
+               systemImage: kind == .subscription ? "doc.text" : "repeat") {
+            // Start from what's stored, so a choice made on another copy of this page (one
+            // opened from a reminder or search) isn't overwritten.
+            var latest = RegularPaymentKinds(defaults: defaults)
+            latest.set(kind.other, for: payment)
+            latest.save(to: defaults)
+            withAnimation { kinds = latest }
+        }
+        .tint(.teal)
+        .accessibilityIdentifier("moveRegularPayment")
     }
 
     @ViewBuilder

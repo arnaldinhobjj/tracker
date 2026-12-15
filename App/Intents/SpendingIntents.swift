@@ -238,6 +238,8 @@ struct OpenInsightsIntent: AppIntent {
     }
 }
 
+/// An app can have at most 10 App Shortcuts (the build fails with more). "Biggest purchase this
+/// month" gave its place to "Add a payment"; its intent is still offered as a Shortcuts action.
 struct DayLedgerShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -317,13 +319,15 @@ struct DayLedgerShortcuts: AppShortcutsProvider {
             systemImageName: "calendar"
         )
         AppShortcut(
-            intent: BiggestPurchaseIntent(),
+            intent: AddPaymentIntent(),
             phrases: [
-                "What was my biggest purchase this month in \(.applicationName)",
-                "\(.applicationName) biggest purchase",
+                "Add a cash payment in \(.applicationName)",
+                "Add a payment in \(.applicationName)",
+                "Add a \(\.$category) payment in \(.applicationName)",
+                "\(.applicationName) add payment",
             ],
-            shortTitle: "Biggest purchase",
-            systemImageName: "arrow.up.circle"
+            shortTitle: "Add a payment",
+            systemImageName: "plus.circle"
         )
         AppShortcut(
             intent: OpenInsightsIntent(),

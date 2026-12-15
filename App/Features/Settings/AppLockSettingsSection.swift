@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Settings → Lock: require Face ID (or the passcode) to open DayLedger.
+/// Settings → Lock: require Face ID (or the passcode) to open DayLedger, straight away or after
+/// it has been in the background for a minute or five.
 struct AppLockSettingsSection: View {
     let lock: AppLock
 
@@ -18,6 +19,14 @@ struct AppLockSettingsSection: View {
                 }
             }))
             .accessibilityIdentifier("appLock")
+            if lock.isEnabled {
+                Picker("Require after", selection: Binding(get: { lock.requireAfter }, set: { lock.requireAfter = $0 })) {
+                    ForEach(AppLockDelay.allCases) { delay in
+                        Text(delay.title).tag(delay)
+                    }
+                }
+                .accessibilityIdentifier("appLockRequireAfter")
+            }
         } header: {
             Text("Lock")
         } footer: {

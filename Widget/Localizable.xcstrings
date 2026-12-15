@@ -296,6 +296,26 @@
         }
       }
     },
+    "Add a cash payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a cash payment"
+          }
+        }
+      }
+    },
+    "Add payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add payment"
+          }
+        }
+      }
+    },
     "after bills due": {
       "localizations": {
         "en-GB": {
@@ -726,6 +746,16 @@
         }
       }
     },
+    "Opens DayLedger on the form for adding a payment by hand.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens DayLedger on the form for adding a payment by hand."
+          }
+        }
+      }
+    },
     "Opens DayLedger on Today.": {
       "localizations": {
         "en-GB": {
@@ -742,6 +772,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opens DayLedger on Today: what you've spent and your latest transactions."
+          }
+        }
+      }
+    },
+    "Opens DayLedger to add a cash payment.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens DayLedger to add a cash payment."
           }
         }
       }
