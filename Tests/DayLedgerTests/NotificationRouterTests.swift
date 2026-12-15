@@ -29,6 +29,8 @@ final class NotificationRouterTests: XCTestCase {
                        .regularPayments(paymentID: "netflix|monthly"))
         XCTAssertEqual(NotificationRoute.destination(forNotificationID: DailySummaryService.notificationID), .today)
         XCTAssertEqual(NotificationRoute.destination(forNotificationID: WeeklySummaryService.notificationID), .insights)
+        XCTAssertEqual(NotificationRoute.destination(forNotificationID: BankExpiryReminderService.notificationPrefix + "conn-1"),
+                       .bankConnections)
 
         XCTAssertNil(NotificationRoute.destination(forNotificationID: "com.example.other"))
         XCTAssertNil(NotificationRoute.destination(forNotificationID: NotificationRoute.largePaymentPrefix), "No payment named")
@@ -40,6 +42,7 @@ final class NotificationRouterTests: XCTestCase {
         XCTAssertEqual(NotificationDestination.insights.tab, .insights)
         XCTAssertEqual(NotificationDestination.budgets(.groceries).tab, .insights)
         XCTAssertEqual(NotificationDestination.regularPayments(paymentID: "p").tab, .insights)
+        XCTAssertEqual(NotificationDestination.bankConnections.tab, .settings)
     }
 
     func testButtonsLeadWhereTheySayAndDismissingLeadsNowhere() {

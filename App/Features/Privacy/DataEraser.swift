@@ -1,5 +1,6 @@
 import Foundation
 import SecureStore
+import SharedModels
 
 /// Implements "Delete all my data": revokes remote access where possible and wipes
 /// everything stored on this device.
@@ -81,6 +82,7 @@ struct DataEraser {
             environment.defaults.removeObject(forKey: key)
         }
         UsageCounts.keepDeletionsOwed(usageDeletions, in: environment.defaults)
+        Self.forgetCustomCategories()
         environment.renewalReminders.cancelAll()
         environment.settings.resetToDefaults()
         // The summaries are now off: remove the ones already scheduled.
@@ -146,6 +148,7 @@ struct DataEraser {
             defaults.removeObject(forKey: key)
         }
         UsageCounts.keepDeletionsOwed(usageDeletions, in: defaults)
+        Self.forgetCustomCategories()
         environment.renewalReminders.cancelAll()
         environment.settings.resetToDefaults()
         // The summaries are now off: remove the ones already scheduled.
@@ -154,5 +157,13 @@ struct DataEraser {
         await environment.renewalReminders.update()
         await UsageCounts.current?.flush()
         return true
+    }
+
+    /// The user's own categories were in the defaults just emptied: drop the copy in memory too,
+    /// so pickers, budgets and the widgets stop showing them now rather than after a relaunch.
+    /// Before `settings.resetToDefaults()`, which reads budgets against the list.
+    private static func forgetCustomCategories() {
+        CustomCategories.reloaded()
+        NotificationCenter.default.post(name: CustomCategories.didChangeNotification, object: nil)
     }
 }

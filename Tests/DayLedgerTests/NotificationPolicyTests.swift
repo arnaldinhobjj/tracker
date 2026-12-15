@@ -112,6 +112,8 @@ final class NotificationPolicyTests: XCTestCase {
         XCTAssertEqual(NotificationPolicy.kind(ofNotificationID: DailySummaryService.notificationID), .summary)
         XCTAssertEqual(NotificationPolicy.kind(ofNotificationID: WeeklySummaryService.notificationID), .summary)
         XCTAssertEqual(NotificationPolicy.kind(ofNotificationID: reminder), .reminder)
+        XCTAssertEqual(NotificationPolicy.kind(ofNotificationID: TrialReminderService.notificationID), .reminder,
+                       "Scheduled days ahead, so it mustn't hold a cap slot")
         XCTAssertEqual(NotificationPolicy.kind(ofNotificationID: budgetAlert), .alert)
         XCTAssertEqual(NotificationPolicy.kind(ofNotificationID: largeAlert), .alert)
     }
