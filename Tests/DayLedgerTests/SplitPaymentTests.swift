@@ -66,7 +66,9 @@ final class SplitPaymentTests: XCTestCase {
 
     func testEveryReadForSpendingSeesTheParts() throws {
         let repository = makeRepository()
-        try repository.apply([bank(), bank("acc:tx2", amount: 450, category: .coffee)], refreshedAccountIDs: [])
+        var coffee = bank("acc:tx2", amount: 450, category: .coffee)
+        coffee.merchant = "Costa"
+        try repository.apply([bank(), coffee], refreshedAccountIDs: [])
         try repository.setSplit(twoParts, forTransactionID: "acc:tx1")
         let (start, end) = dayRange()
 

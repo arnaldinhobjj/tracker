@@ -18,6 +18,8 @@ final class SplitPaymentUITests: XCTestCase {
         let costa = row("Costa Coffee", in: app)
         scrollTo(costa, in: app)
         XCTAssertTrue(costa.exists, screen(app))
+        // The identifier can land on a row and on its texts: count what matches before the split.
+        let rowsBefore = costaRows(in: app).count
         costa.tap()
         XCTAssertTrue(app.navigationBars["Transaction"].waitForExistence(timeout: 5), screen(app))
 
@@ -51,10 +53,9 @@ final class SplitPaymentUITests: XCTestCase {
         // Today shows two Costa Coffee payments now, and either opens the whole payment.
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(row("Costa Coffee", in: app).waitForExistence(timeout: 5), screen(app))
-        let rows = app.descendants(matching: .any).matching(identifier: "transactionRow")
-            .matching(NSPredicate(format: "label CONTAINS %@", "Costa Coffee"))
-        XCTAssertEqual(rows.count, 2, screen(app))
-        let second = rows.element(boundBy: 1)
+        let rows = costaRows(in: app)
+        XCTAssertEqual(rows.count, rowsBefore * 2, "Before: \(rowsBefore) " + screen(app))
+        let second = rows.element(boundBy: rows.count - 1)
         scrollTo(second, in: app)
         second.tap()
         XCTAssertTrue(app.navigationBars["Transaction"].waitForExistence(timeout: 5), screen(app))
@@ -66,6 +67,12 @@ final class SplitPaymentUITests: XCTestCase {
     private func row(_ merchant: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "transactionRow")
             .matching(NSPredicate(format: "label CONTAINS %@", merchant)).firstMatch
+    }
+
+    @MainActor
+    private func costaRows(in app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(identifier: "transactionRow")
+            .matching(NSPredicate(format: "label CONTAINS %@", "Costa Coffee"))
     }
 
     @MainActor
