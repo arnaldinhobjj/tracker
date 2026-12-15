@@ -10563,12 +10563,32 @@
         }
       }
     },
+    "Rename merchant": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename merchant"
+          }
+        }
+      }
+    },
     "Rename, or change the icon and colour": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Rename, or change the icon and colour"
+          }
+        }
+      }
+    },
+    "Renamed by you. Your bank calls it %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renamed by you. Your bank calls it %@."
           }
         }
       }
@@ -11209,6 +11229,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Showing the latest %lld. Search to find older transactions."
+          }
+        }
+      }
+    },
+    "Shown for every payment from %@. Search finds both names.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shown for every payment from %@. Search finds both names."
           }
         }
       }
@@ -13821,6 +13851,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use the automatic category"
+          }
+        }
+      }
+    },
+    "Use the bank's name": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the bank's name"
           }
         }
       }
