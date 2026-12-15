@@ -7,7 +7,7 @@ struct EmailAuthForm: Equatable {
         case register
 
         var id: String { rawValue }
-        var title: String { self == .logIn ? "Log in" : "Register" }
+        var title: String { self == .logIn ? String(localized: "Log in") : String(localized: "Register") }
     }
 
     static let minimumPasswordLength = 8
@@ -39,27 +39,27 @@ struct EmailAuthForm: Equatable {
     }
 
     var emailError: String? {
-        if trimmedEmail.isEmpty { return "Enter your email address." }
+        if trimmedEmail.isEmpty { return String(localized: "Enter your email address.") }
         if isDeveloperUsername { return nil }
-        return Self.isValidEmail(trimmedEmail) ? nil : "That doesn't look like an email address."
+        return Self.isValidEmail(trimmedEmail) ? nil : String(localized: "That doesn't look like an email address.")
     }
 
     var hasMinimumLength: Bool { password.count >= Self.minimumPasswordLength }
     var passwordsMatch: Bool { !confirmPassword.isEmpty && password == confirmPassword }
 
     var passwordError: String? {
-        if password.isEmpty { return mode == .logIn ? "Enter your password." : "Choose a password." }
+        if password.isEmpty { return mode == .logIn ? String(localized: "Enter your password.") : String(localized: "Choose a password.") }
         // Existing accounts may predate the rules, so only new passwords are checked.
         if mode == .register && !hasMinimumLength {
-            return "Use at least \(Self.minimumPasswordLength) characters."
+            return String(localized: "Use at least \(Self.minimumPasswordLength) characters.")
         }
         return nil
     }
 
     var confirmError: String? {
         guard mode == .register else { return nil }
-        if confirmPassword.isEmpty { return "Type your password again." }
-        return passwordsMatch ? nil : "The passwords don't match."
+        if confirmPassword.isEmpty { return String(localized: "Type your password again.") }
+        return passwordsMatch ? nil : String(localized: "The passwords don't match.")
     }
 
     var canSubmit: Bool {

@@ -47,6 +47,9 @@ struct TodayView: View {
                     if let streak = model.streak {
                         StreakCard(milestones: streak)
                     }
+                    if let forecast = PaydayForecastService.current?.forecast {
+                        PaydayForecastTodayRow(forecast: forecast)
+                    }
                 }
 
                 if let error = model.error {
@@ -167,6 +170,7 @@ struct TodayView: View {
             }
             .refreshable { await model.refresh() }
             .task { await model.onAppear() }
+            .task(id: AccountBalanceService.current?.summary) { await PaydayForecastService.current?.refresh() }
             .task {
                 await SiriPhraseTip.todayOpened.donate()
                 for await shows in siriTip.shouldDisplayUpdates {

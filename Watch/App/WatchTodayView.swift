@@ -74,7 +74,7 @@ struct WatchGlanceView: View {
     }
 
     private var paymentsText: String {
-        glance.transactionCount == 1 ? "1 payment" : "\(glance.transactionCount) payments"
+        glance.transactionCount == 1 ? String(localized: "1 payment") : String(localized: "\(glance.transactionCount) payments")
     }
 }
 

@@ -51,9 +51,9 @@ struct CalendarSettingsSection: View {
     private var footer: String {
         switch settings.calendarDestination {
         case .apple:
-            return "DayLedger writes only to its own \"DayLedger\" calendar on this iPhone (in iCloud if your calendars sync there). iOS asks for full calendar access so DayLedger can update its events instead of duplicating them; from your other calendars it reads only busy/free times, never titles or details."
+            return String(localized: "DayLedger writes only to its own \"DayLedger\" calendar on this iPhone (in iCloud if your calendars sync there). iOS asks for full calendar access so DayLedger can update its events instead of duplicating them; from your other calendars it reads only busy/free times, never titles or details.")
         case .google:
-            return "DayLedger writes only to its own \"DayLedger\" calendar and can see only free/busy times in your other calendars."
+            return String(localized: "DayLedger writes only to its own \"DayLedger\" calendar and can see only free/busy times in your other calendars.")
         }
     }
 

@@ -1,8 +1,9 @@
 import SharedModels
 import SwiftUI
 
-/// The Until payday page: the forecast, each figure it comes from, the regular payments due
-/// before payday, and in plain words how it was worked out and what it leaves out.
+/// The Until payday page: what's counted (balances, income and bills due before payday, each
+/// listed), what usual everyday spending would leave at that pace, and in plain words how it was
+/// worked out and what it leaves out.
 struct PaydayForecastView: View {
     let forecast: PaydayForecast
 
@@ -10,10 +11,14 @@ struct PaydayForecastView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: Design.Spacing.xs) {
-                    Text(verbatim: PaydayForecastText.leftRange(forecast))
+                    Text(verbatim: money(forecast.knownMinor))
                         .font(.title.weight(.semibold))
                         .monospacedDigit()
-                    Text(verbatim: PaydayForecastText.outlookLine(forecast))
+                        .foregroundStyle(forecast.knownMinor < 0 ? Design.Palette.negative : Design.Palette.textPrimary)
+                    Text("Left after the bills and income due before payday")
+                        .font(.footnote)
+                        .foregroundStyle(Design.Palette.textSecondary)
+                    Text(verbatim: PaydayForecastText.paceLine(forecast))
                         .font(.subheadline)
                         .foregroundStyle(PaydayForecastText.outlookColor(forecast))
                 }
@@ -31,6 +36,22 @@ struct PaydayForecastView: View {
                     Text("Balances now")
                     Text(verbatim: balancesDetail)
                 }
+                if forecast.pendingNotInBalanceMinor > 0 {
+                    LabeledContent {
+                        Text(verbatim: money(-forecast.pendingNotInBalanceMinor)).monospacedDigit()
+                    } label: {
+                        Text("Pending payments")
+                        Text("Not in your bank's balance yet")
+                    }
+                }
+                if !forecast.income.isEmpty {
+                    LabeledContent {
+                        Text(verbatim: "+" + money(forecast.incomeMinor)).monospacedDigit()
+                    } label: {
+                        Text("Money coming in before payday")
+                        Text(verbatim: PaydayForecastText.paymentsCount(forecast.income.count))
+                    }
+                }
                 LabeledContent {
                     Text(verbatim: money(-forecast.paymentsMinor)).monospacedDigit()
                 } label: {
@@ -38,18 +59,52 @@ struct PaydayForecastView: View {
                     Text(verbatim: PaydayForecastText.paymentsCount(forecast.payments.count))
                 }
                 LabeledContent {
-                    Text(verbatim: spendRangeSigned).monospacedDigit()
+                    Text(verbatim: money(forecast.knownMinor)).monospacedDigit().fontWeight(.semibold)
                 } label: {
-                    Text("Everyday spending")
-                    Text(verbatim: String(localized: "Usually about \(PaydayForecastText.roughMoney(forecast.spendLikelyMinor, forecast.currency))"))
-                }
-                LabeledContent {
-                    Text(verbatim: PaydayForecastText.leftRange(forecast)).monospacedDigit().fontWeight(.semibold)
-                } label: {
-                    Text("Left on payday")
+                    Text("Left after bills")
                 }
             } header: {
-                Text("The sum")
+                Text("Counted")
+            }
+
+            Section {
+                LabeledContent {
+                    Text(verbatim: money(forecast.perDayMinor)).monospacedDigit()
+                } label: {
+                    Text("Usual everyday spending a day")
+                    Text("Groceries, coffee, travel and so on; bills left out")
+                }
+                LabeledContent {
+                    Text(verbatim: money(-forecast.toSpendLikelyMinor)).monospacedDigit()
+                } label: {
+                    Text(verbatim: forecast.days == 1 ? String(localized: "For the 1 day to payday")
+                                                      : String(localized: "For the \(forecast.days) days to payday"))
+                    if forecast.spentTodayMinor > 0 {
+                        Text(verbatim: String(localized: "Less the \(money(forecast.spentTodayMinor)) already spent today"))
+                    }
+                }
+                LabeledContent {
+                    Text(verbatim: PaydayForecastText.roughMoney(forecast.likelyMinor, forecast.currency))
+                        .monospacedDigit().fontWeight(.semibold)
+                        .foregroundStyle(forecast.likelyMinor < 0 ? Design.Palette.negative : Design.Palette.textPrimary)
+                } label: {
+                    Text("About this left on payday")
+                }
+            } header: {
+                Text("At your usual pace")
+            }
+
+            if !forecast.income.isEmpty {
+                Section("Coming in before payday") {
+                    ForEach(forecast.income) { income in
+                        LabeledContent {
+                            Text(verbatim: "+" + money(income.amountMinor)).monospacedDigit()
+                        } label: {
+                            Text(verbatim: income.merchant)
+                            Text(verbatim: income.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                        }
+                    }
+                }
             }
 
             if !forecast.payments.isEmpty {
@@ -87,11 +142,6 @@ struct PaydayForecastView: View {
 
     private func money(_ minor: Int) -> String { PaydayForecastText.money(minor, forecast.currency) }
 
-    /// "−£300 to −£490": everyday spending is money going out.
-    private var spendRangeSigned: String {
-        PaydayForecastText.range(low: -forecast.spendLowMinor, high: -forecast.spendHighMinor, currency: forecast.currency)
-    }
-
     private var balancesDetail: String {
         guard let updated = forecast.balancesUpdatedAt else { return String(localized: "Accounts minus what's owed on cards") }
         let when = Calendar.current.isDateInToday(updated)
@@ -106,16 +156,17 @@ struct PaydayForecastView: View {
         let currency = forecast.currency
         var paragraphs = [
             String(localized: "Pay is expected on \(date): your last pay plus the usual gap between your recent paydays."),
-            String(localized: "DayLedger starts from your balances now, takes off each regular payment due before then, and takes off what your everyday spending usually comes to over \(forecast.days) days."),
+            String(localized: "The figure at the top is counted, not guessed: your balances now, plus money that comes in regularly before then (not your pay itself), minus each regular payment due before then. Each one is listed on this page."),
+            String(localized: "The only thing DayLedger can't know is everyday spending you haven't made yet, so it shows your usual pace instead and what that would leave."),
         ]
         switch forecast.basis {
         case .stretches(let count):
-            paragraphs.append(String(localized: "For everyday spending it added up every \(forecast.days)-day stretch in your last \(forecast.historyDays) days (\(count) stretches), leaving out regular payments so they aren't counted twice. The range runs from the cheapest fifth of those stretches to the dearest fifth: \(PaydayForecastText.spendRange(forecast)), with \(PaydayForecastText.roughMoney(forecast.spendLikelyMinor, currency)) in the middle."))
+            paragraphs.append(String(localized: "Your usual pace comes from your last \(forecast.historyDays) days, bills left out: DayLedger added up every \(forecast.days)-day stretch (\(count) of them) and took the one in the middle, \(PaydayForecastText.roughMoney(forecast.spendLikelyMinor, currency)), so one big shop or one quiet week doesn't throw it off. That's about \(money(forecast.perDayMinor)) a day."))
         case .dailyAverage:
-            let perDay = forecast.days > 0 ? forecast.spendLikelyMinor / forecast.days : 0
-            paragraphs.append(String(localized: "DayLedger has \(forecast.historyDays) days of your spending so far, so it used your average day (\(money(perDay)), leaving out regular payments) and how much your days vary: \(PaydayForecastText.spendRange(forecast)) over \(forecast.days) days. The range gets more reliable as your history grows."))
+            paragraphs.append(String(localized: "DayLedger has \(forecast.historyDays) days of your spending so far, so your usual pace is your average day, bills left out: about \(money(forecast.perDayMinor)). It gets more reliable as your history grows."))
         }
-        paragraphs.append(String(localized: "Other money coming in before payday, transfers between your own accounts and one-off bills DayLedger can't see coming aren't counted. Figures are rounded to the nearest \(PaydayForecastText.roughMoney(PaydayForecastText.roundingMinor, currency))."))
+        paragraphs.append(String(localized: "Nothing is counted twice. What you've spent today is already in your balance, so it comes off the usual spending still to come. A regular payment or income that has already gone through, even as pending, isn't expected again. Pending payments come off your balance only when your bank's balance doesn't include them yet."))
+        paragraphs.append(String(localized: "One-off money coming in, transfers between your own accounts and one-off bills DayLedger can't see coming aren't counted. Figures are rounded to the nearest \(PaydayForecastText.roughMoney(PaydayForecastText.roundingMinor, currency))."))
         return paragraphs
     }
 }

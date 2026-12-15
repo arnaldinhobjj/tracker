@@ -1,0 +1,176 @@
+{
+  "sourceLanguage": "en-GB",
+  "strings": {
+    "%@ left today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left today"
+          }
+        }
+      }
+    },
+    "%@ spent today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ spent today"
+          }
+        }
+      }
+    },
+    "%lld-day streak": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-day streak"
+          }
+        }
+      }
+    },
+    "1-day streak": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1-day streak"
+          }
+        }
+      }
+    },
+    "Budget streak": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget streak"
+          }
+        }
+      }
+    },
+    "Days in a row within your daily allowance.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days in a row within your daily allowance."
+          }
+        }
+      }
+    },
+    "Left to spend today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left to spend today"
+          }
+        }
+      }
+    },
+    "Left today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left today"
+          }
+        }
+      }
+    },
+    "Open DayLedger on iPhone": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open DayLedger on iPhone"
+          }
+        }
+      }
+    },
+    "Over today's allowance": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over today's allowance"
+          }
+        }
+      }
+    },
+    "Set budgets on iPhone": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set budgets on iPhone"
+          }
+        }
+      }
+    },
+    "Spent today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent today"
+          }
+        }
+      }
+    },
+    "Streak": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streak"
+          }
+        }
+      }
+    },
+    "Streak ended today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streak ended today"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "What you've spent today.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you've spent today."
+          }
+        }
+      }
+    },
+    "What your budgets leave for today.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What your budgets leave for today."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

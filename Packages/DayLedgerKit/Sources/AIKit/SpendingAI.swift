@@ -152,7 +152,7 @@ public enum SpendingAnswerParser {
     private static func decode<T: Decodable>(_ type: T.Type, from text: String) throws -> T {
         guard let data = ProposalParser.extractJSON(from: text).data(using: .utf8),
               let value = try? JSONDecoder().decode(T.self, from: data) else {
-            throw AIError.invalidResponse("The AI response wasn't valid JSON.")
+            throw AIError.invalidResponse(String(localized: "The AI response wasn't valid JSON."))
         }
         return value
     }
@@ -166,7 +166,7 @@ public enum SpendingAnswerParser {
     public static func answer(_ text: String) throws -> String {
         struct Payload: Decodable { let answer: String? }
         guard let answer = clean(try decode(Payload.self, from: text).answer, max: maxAnswerLength) else {
-            throw AIError.invalidResponse("The AI didn't answer.")
+            throw AIError.invalidResponse(String(localized: "The AI didn't answer."))
         }
         return answer
     }
@@ -175,7 +175,7 @@ public enum SpendingAnswerParser {
         struct Payload: Decodable { let headline: String?; let points: [String]? }
         let payload = try decode(Payload.self, from: text)
         guard let headline = clean(payload.headline, max: 300) else {
-            throw AIError.invalidResponse("The AI's review was empty.")
+            throw AIError.invalidResponse(String(localized: "The AI's review was empty."))
         }
         let points = (payload.points ?? []).compactMap { clean($0, max: 300) }.prefix(6)
         return MonthlyReview(month: month, headline: headline, points: Array(points))
@@ -187,7 +187,7 @@ public enum SpendingAnswerParser {
             let budgets: [Item]?
         }
         guard let items = try decode(Payload.self, from: text).budgets else {
-            throw AIError.invalidResponse("The AI response had no budgets.")
+            throw AIError.invalidResponse(String(localized: "The AI response had no budgets."))
         }
         var seen = Set<SpendCategory>()
         return items.compactMap { item -> BudgetSuggestion? in
@@ -206,7 +206,7 @@ public enum SpendingAnswerParser {
             let suggestions: [Item]?
         }
         guard let items = try decode(Payload.self, from: text).suggestions else {
-            throw AIError.invalidResponse("The AI response had no suggestions.")
+            throw AIError.invalidResponse(String(localized: "The AI response had no suggestions."))
         }
         let asked = Set(merchants)
         var seen = Set<String>()

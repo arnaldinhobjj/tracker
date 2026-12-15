@@ -23,7 +23,7 @@ public enum AuthError: Error, Equatable, Sendable {
         case .offline, .timedOut, .cancelled, .transport, .invalidResponse:
             return .network(error)
         case .decoding:
-            return .other("The server sent an unexpected response.")
+            return .other(String(localized: "The server sent an unexpected response."))
         case .unauthorized, .forbidden, .http:
             break
         }
@@ -45,9 +45,9 @@ public enum AuthError: Error, Equatable, Sendable {
         case "refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired", "bad_jwt", "user_not_found":
             return .sessionExpired
         case "over_request_rate_limit", "over_email_send_rate_limit", "over_sms_send_rate_limit":
-            return .other("Too many attempts. Please wait a minute and try again.")
+            return .other(String(localized: "Too many attempts. Please wait a minute and try again."))
         case "signup_disabled", "email_provider_disabled", "provider_disabled":
-            return .other("This sign-in method isn't available at the moment.")
+            return .other(String(localized: "This sign-in method isn't available at the moment."))
         case "flow_state_not_found", "flow_state_expired", "bad_code_verifier":
             return .other(AuthError.linkExpiredMessage)
         default:
@@ -64,12 +64,12 @@ public enum AuthError: Error, Equatable, Sendable {
             return .sessionExpired
         }
         if message.isEmpty {
-            return .other("The server returned an error (\(error.statusCode ?? 0)).")
+            return .other(String(localized: "The server returned an error (\(error.statusCode ?? 0))."))
         }
         return .other(message)
     }
 
-    static let linkExpiredMessage = "That link has expired or was opened on a different device. Log in with your email and password instead."
+    static let linkExpiredMessage = String(localized: "That link has expired or was opened on a different device. Log in with your email and password instead.")
 }
 
 /// The union of GoTrue's error body shapes. `code` is a number in GoTrue, so it is not decoded.

@@ -26,14 +26,14 @@ struct DataEraser {
         let hasCloudAccount = account.isSignedIn && !account.isDeveloperAccount
         if hasCloudAccount {
             guard let rest = environment.cloudREST else {
-                report.abortedReason = "Your DayLedger account can't be reached from this build, so nothing was deleted."
+                report.abortedReason = String(localized: "Your DayLedger account can't be reached from this build, so nothing was deleted.")
                 return report
             }
             do {
                 try await rest.deleteAccount()
                 report.deletedAccount = true
             } catch {
-                report.abortedReason = "Couldn't delete your DayLedger account (\(UserFacingError(error).message)) Nothing was deleted; please try again."
+                report.abortedReason = String(localized: "Couldn't delete your DayLedger account (\(UserFacingError(error).message)) Nothing was deleted; please try again.")
                 return report
             }
         }
@@ -60,18 +60,19 @@ struct DataEraser {
             try environment.visitRepository.deleteAll()
             try environment.cloudSync.goals.deleteAll()
         } catch {
-            report.failures.append("Local database: \(error.localizedDescription)")
+            report.failures.append(String(localized: "Local database: \(error.localizedDescription)"))
         }
 
         // 3. Every Keychain item (bank tokens, Google tokens, AI API keys, the account session).
         do {
             try environment.secureStore.removeAll()
         } catch {
-            report.failures.append("Keychain: \(error.localizedDescription)")
+            report.failures.append(String(localized: "Keychain: \(error.localizedDescription)"))
         }
 
-        // 4. The widget's copy of today's spending.
+        // 4. The widgets' copies of today's spending and the payday forecast.
         environment.widgetPublisher.clear()
+        PaydayForecastService.current?.clear()
 
         // 5. Preferences and sync bookkeeping.
         //    Usage counts go off with them; what was already sent still has to be deleted.
@@ -94,7 +95,7 @@ struct DataEraser {
             do {
                 try environment.syncKeyStore.removeAll()
             } catch {
-                report.failures.append("Sync key: \(error.localizedDescription)")
+                report.failures.append(String(localized: "Sync key: \(error.localizedDescription)"))
             }
             environment.subscriptions.reset()
             await account.signOut()
