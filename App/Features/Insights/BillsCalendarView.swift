@@ -2,13 +2,18 @@ import SharedModels
 import SwiftUI
 
 /// A month calendar of the regular payments still to come and the expected payday: each day shows
-/// what is due, and tapping a day lists its payments. Shows this month and the next two.
+/// what is due, and tapping a day lists its payments. Shows this month and the next two, with the
+/// month's total due, what's due this week, and bills and subscriptions apart.
 struct BillsCalendarView: View {
     let model: InsightsViewModel
+    /// Where the Bills/Subscriptions choices from Regular payments are kept.
+    let defaults: UserDefaults
     /// Which of `BillsCalendar.months` is showing: 0 is this month.
     @State private var monthIndex = 0
     /// The day whose payments are listed under the calendar.
     @State private var selectedDay: Date?
+    /// Which payments the calendar shows: nil for all, or only bills or subscriptions.
+    @State private var kindFilter: RegularPaymentKind?
 
     private let calendar = Calendar.current
 
@@ -18,8 +23,10 @@ struct BillsCalendarView: View {
         let index = min(monthIndex, max(months.count - 1, 0))
         // Yearly renewals are found in a longer history than the other regular payments.
         let payments = BillsCalendar.payments(model.recurring, adding: model.yearlyRenewalsSoon)
+        let kinds = RegularPaymentKinds(defaults: defaults)
+        let shown = kindFilter.map { kinds.split(payments).payments($0) } ?? payments
         let month = months.indices.contains(index)
-            ? BillsCalendar.month(containing: months[index], payments: payments,
+            ? BillsCalendar.month(containing: months[index], payments: shown,
                                   nextPayday: model.nextPayday, now: now, calendar: calendar)
             : nil
 
@@ -42,7 +49,16 @@ struct BillsCalendarView: View {
                 }
 
                 Section {
-                    monthHeader(month, index: index, lastIndex: months.count - 1)
+                    totals(payments: payments, shown: shown, kinds: kinds, month: month, isThisMonth: index == 0, now: now)
+                }
+
+                Section {
+                    kindPicker
+                    CalendarMonthHeader(month: month.month, canGoBack: index > 0, canGoForward: index < months.count - 1,
+                                        identifierPrefix: "billsCalendar") { step in
+                        monthIndex = index + step
+                        selectedDay = nil
+                    }
                     BillsMonthGrid(month: month, selectedDay: selected(in: month)) { day in
                         selectedDay = day.date
                     }
@@ -51,7 +67,7 @@ struct BillsCalendarView: View {
                 }
 
                 if let day = selected(in: month) {
-                    daySection(day)
+                    daySection(day, kinds: kinds)
                 }
             }
         }
@@ -67,42 +83,57 @@ struct BillsCalendarView: View {
         return month.firstDayWithPayments ?? month.days.first(where: \.isPayday)
     }
 
-    private func monthHeader(_ month: BillsCalendarMonth, index: Int, lastIndex: Int) -> some View {
-        HStack {
-            Button {
-                monthIndex = index - 1
-                selectedDay = nil
-            } label: {
-                Image(systemName: "chevron.left")
-                    .frame(minWidth: Design.Size.minimumTapTarget, minHeight: Design.Size.minimumTapTarget)
+    /// This month: its whole total due (paid already or not) and what's due this week, for the
+    /// kind shown. Every month: what bills and subscriptions each come to, whichever kind is shown.
+    @ViewBuilder
+    private func totals(payments: [RecurringPayment], shown: [RecurringPayment], kinds: RegularPaymentKinds,
+                        month: BillsCalendarMonth, isThisMonth: Bool, now: Date) -> some View {
+        let byKind = BillsCalendar.monthTotalDueMinor(payments, kinds: kinds, inMonthContaining: month.month, calendar: calendar)
+        if isThisMonth {
+            // Later months' tile already shows their whole total; this month's shows what's left.
+            AdaptiveFigureStack {
+                Text("Due this month")
+            } trailing: {
+                Text(MoneyFormatting.string(minorUnits: BillsCalendar.monthTotalDueMinor(shown, inMonthContaining: month.month,
+                                                                                         calendar: calendar)))
+                    .monospacedDigit()
             }
-            .disabled(index <= 0)
-            .accessibilityLabel("Previous month")
-            .accessibilityIdentifier("billsCalendarPreviousMonth")
-
-            Spacer()
-            Text(month.month.formatted(.dateTime.month(.wide).year()))
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("billsCalendarMonthTitle")
-            Spacer()
-
-            Button {
-                monthIndex = index + 1
-                selectedDay = nil
-            } label: {
-                Image(systemName: "chevron.right")
-                    .frame(minWidth: Design.Size.minimumTapTarget, minHeight: Design.Size.minimumTapTarget)
-            }
-            .disabled(index >= lastIndex)
-            .accessibilityLabel("Next month")
-            .accessibilityIdentifier("billsCalendarNextMonth")
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("billsCalendarMonthDue")
+            let week = BillsCalendar.dueThisWeek(shown, now: now, calendar: calendar)
+            Text("Due this week: \(MoneyFormatting.string(minorUnits: week.totalMinor))")
+                .foregroundStyle(week.count > 0 ? Design.Palette.textPrimary : Design.Palette.textSecondary)
+                .accessibilityIdentifier("billsCalendarDueThisWeek")
         }
-        .buttonStyle(.borderless)
+        AdaptiveFigureStack {
+            Label("Bills", systemImage: "house")
+        } trailing: {
+            Text(MoneyFormatting.string(minorUnits: byKind[.bill] ?? 0)).monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("billsCalendarBillsTotal")
+        AdaptiveFigureStack {
+            Label("Subscriptions", systemImage: "play.rectangle")
+        } trailing: {
+            Text(MoneyFormatting.string(minorUnits: byKind[.subscription] ?? 0)).monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("billsCalendarSubscriptionsTotal")
+    }
+
+    private var kindPicker: some View {
+        Picker("Show", selection: $kindFilter) {
+            Text("All").tag(RegularPaymentKind?.none)
+            Text("Bills").tag(RegularPaymentKind?.some(.bill))
+            Text("Subscriptions").tag(RegularPaymentKind?.some(.subscription))
+        }
+        .pickerStyle(.segmented)
+        .onChange(of: kindFilter) { selectedDay = nil }
+        .accessibilityIdentifier("billsCalendarKind")
     }
 
     @ViewBuilder
-    private func daySection(_ day: BillsCalendarDay) -> some View {
+    private func daySection(_ day: BillsCalendarDay, kinds: RegularPaymentKinds) -> some View {
         Section {
             if day.isPayday {
                 Label("Pay expected", systemImage: "sterlingsign.circle.fill")
@@ -114,8 +145,8 @@ struct BillsCalendarView: View {
                     Text(MoneyFormatting.string(minorUnits: entry.payment.amountMinor)).monospacedDigit()
                 } label: {
                     Label {
-                        Text(entry.payment.merchant)
-                        Text(cadenceText(entry.payment.cadence))
+                        Text(MerchantRenameStore.displayName(for: entry.payment.merchant))
+                        Text(verbatim: "\(cadenceText(entry.payment.cadence)) · \(kindText(kinds.kind(of: entry.payment)))")
                     } icon: {
                         Image(systemName: entry.payment.category.symbolName)
                             .foregroundStyle(.tint)
@@ -145,6 +176,10 @@ struct BillsCalendarView: View {
         count == 1 ? String(localized: "1 payment") : String(localized: "\(count) payments")
     }
 
+    private func kindText(_ kind: RegularPaymentKind) -> String {
+        kind == .bill ? String(localized: "Bill") : String(localized: "Subscription")
+    }
+
     private func cadenceText(_ cadence: RecurringPayment.Cadence) -> String {
         switch cadence {
         case .weekly: return String(localized: "Weekly")
@@ -154,37 +189,24 @@ struct BillsCalendarView: View {
     }
 }
 
-/// The seven-column grid of one month: each day with what is due on it and a mark on payday.
+/// The seven-column grid of one month (shared with the spending calendar): each day with what is
+/// due on it and a mark on payday.
 private struct BillsMonthGrid: View {
     let month: BillsCalendarMonth
     let selectedDay: BillsCalendarDay?
     let onSelect: (BillsCalendarDay) -> Void
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: Design.Spacing.xxs), count: 7)
-
     var body: some View {
-        LazyVGrid(columns: columns, spacing: Design.Spacing.xs) {
-            ForEach(Array(BillsCalendar.weekdaySymbols().enumerated()), id: \.offset) { _, symbol in
-                Text(symbol)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Design.Palette.textSecondary)
-                    .accessibilityHidden(true)
+        CalendarMonthGrid(leadingBlankDays: month.leadingBlankDays, days: month.days) { day in
+            Button { onSelect(day) } label: {
+                BillsDayCell(day: day, isSelected: day.date == selectedDay?.date)
             }
-            ForEach(0..<month.leadingBlankDays, id: \.self) { _ in
-                Color.clear.frame(height: 1).accessibilityHidden(true)
-            }
-            ForEach(month.days) { day in
-                Button { onSelect(day) } label: {
-                    BillsDayCell(day: day, isSelected: day.date == selectedDay?.date)
-                }
-                .buttonStyle(.plain)
-                .disabled(day.isPast)
-                .accessibilityLabel(accessibilityLabel(day))
-                .accessibilityAddTraits(day.date == selectedDay?.date ? .isSelected : [])
-                .accessibilityIdentifier(day.entries.isEmpty ? "billsCalendarDay" : "billsCalendarDayWithPayments")
-            }
+            .buttonStyle(.plain)
+            .disabled(day.isPast)
+            .accessibilityLabel(accessibilityLabel(day))
+            .accessibilityAddTraits(day.date == selectedDay?.date ? .isSelected : [])
+            .accessibilityIdentifier(day.entries.isEmpty ? "billsCalendarDay" : "billsCalendarDayWithPayments")
         }
-        .padding(.vertical, Design.Spacing.xs)
     }
 
     private func accessibilityLabel(_ day: BillsCalendarDay) -> Text {
@@ -232,16 +254,7 @@ private struct BillsDayCell: View {
             Spacer(minLength: 0)
         }
         .padding(.top, Design.Spacing.xs)
-        .frame(maxWidth: .infinity, minHeight: cellHeight)
-        .background(
-            RoundedRectangle(cornerRadius: Design.Radius.sm, style: .continuous)
-                .fill(isSelected ? Design.Palette.accentSoft : Color.clear)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Design.Radius.sm, style: .continuous)
-                .strokeBorder(isSelected ? Design.Palette.accent : Color.clear, lineWidth: 1)
-        )
+        .calendarDayCell(isSelected: isSelected, height: cellHeight)
         .opacity(day.isPast ? 0.5 : 1)
-        .contentShape(Rectangle())
     }
 }

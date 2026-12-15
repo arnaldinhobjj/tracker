@@ -245,7 +245,7 @@ struct RecurringPaymentsView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink {
-                    BillsCalendarView(model: model)
+                    BillsCalendarView(model: model, defaults: defaults)
                 } label: {
                     Label("Bills calendar", systemImage: "calendar")
                 }
