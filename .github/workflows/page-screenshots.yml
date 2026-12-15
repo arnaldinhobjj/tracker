@@ -1,0 +1,98 @@
+name: Page screenshots
+
+# A screenshot of every iPhone page (PageScreenshotsUITests, with the UI-test mock data). Runs
+# when that test or this workflow changes, or by hand. The PNGs are uploaded as the
+# "page-screenshots" artifact and committed to the same branch under screenshots/iphone/, so they
+# can be seen without the Actions UI. Commits made with GITHUB_TOKEN don't start workflows, so
+# this can't loop.
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "Tests/DayLedgerUITests/PageScreenshotsUITests.swift"
+      - ".github/workflows/page-screenshots.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: page-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
+          echo "Using simulator $UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          # A clean status bar for the screenshots.
+          xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState charged --batteryLevel 100
+
+      - name: Build app and take the page screenshots
+        # Navigation is best effort, so a missed page fails the step but the rest are still kept.
+        continue-on-error: true
+        env:
+          TEST_RUNNER_DL_PAGE_SCREENSHOTS: "1"
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project DayLedger.xcodeproj \
+            -scheme DayLedger \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:DayLedgerUITests/PageScreenshotsUITests \
+            -resultBundlePath "$RUNNER_TEMP/page-screenshots.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee "$RUNNER_TEMP/page-screenshots.log" 2>&1 | (grep -E "error:|Fatal error|crash|Restarting after|Test Case .* (passed|failed|skipped)|Executed|\*\* " || true)
+
+      - name: Export screenshots
+        run: |
+          mkdir -p "$RUNNER_TEMP/attachments" "$RUNNER_TEMP/screenshots"
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/page-screenshots.xcresult" --output-path "$RUNNER_TEMP/attachments"
+          # manifest.json maps each exported file to the attachment's name ("page-10-today_0_<id>.png").
+          python3 - "$RUNNER_TEMP/attachments" "$RUNNER_TEMP/screenshots" <<'PY'
+          import json, os, shutil, sys
+          source, target = sys.argv[1], sys.argv[2]
+          for test in json.load(open(os.path.join(source, "manifest.json"))):
+              for item in test.get("attachments", []):
+                  name = item.get("suggestedHumanReadableName", "")
+                  if name.startswith("page-"):
+                      shutil.copy(os.path.join(source, item["exportedFileName"]),
+                                  os.path.join(target, name.split("_")[0] + ".png"))
+          PY
+          ls -l "$RUNNER_TEMP/screenshots"
+          grep -E "error: .*PageScreenshotsUITests" "$RUNNER_TEMP/page-screenshots.log" || true
+
+      - name: Upload screenshots, log and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-screenshots
+          path: |
+            ${{ runner.temp }}/screenshots
+            ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/*.xcresult
+          if-no-files-found: ignore
+
+      - name: Commit screenshots to the branch
+        run: |
+          ls "$RUNNER_TEMP"/screenshots/*.png >/dev/null
+          git fetch -q origin "$GITHUB_REF_NAME"
+          git checkout -q -B "$GITHUB_REF_NAME" FETCH_HEAD
+          rm -rf screenshots/iphone && mkdir -p screenshots/iphone
+          cp "$RUNNER_TEMP"/screenshots/*.png screenshots/iphone/
+          git add -A screenshots/iphone
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "iPhone page screenshots from ${GITHUB_SHA::7}" || { echo "No changes"; exit 0; }
+          git push -q origin "HEAD:$GITHUB_REF_NAME"
