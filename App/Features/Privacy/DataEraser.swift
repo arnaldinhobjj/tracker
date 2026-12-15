@@ -70,8 +70,9 @@ struct DataEraser {
             report.failures.append(String(localized: "Keychain: \(error.localizedDescription)"))
         }
 
-        // 4. The widget's copy of today's spending.
+        // 4. The widgets' copies of today's spending and the payday forecast.
         environment.widgetPublisher.clear()
+        PaydayForecastService.current?.clear()
 
         // 5. Preferences and sync bookkeeping.
         //    Usage counts go off with them; what was already sent still has to be deleted.

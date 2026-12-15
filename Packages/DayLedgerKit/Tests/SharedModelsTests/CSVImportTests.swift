@@ -119,6 +119,45 @@ final class CSVImportTests: XCTestCase {
         XCTAssertEqual(read.rows.map(\.currency), ["GBP"])
     }
 
+    func testACurrencyColumnChosenByHandIsRead() throws {
+        // No header, so the guess can't find the currency column: the user picks it.
+        let rows = CSVImport.rows(in: "04/03/2025,Carrefour,-20.00,eur\n05/03/2025,Tesco,-12.50,\n")
+        var mapping = try XCTUnwrap(CSVImport.suggestedMapping(for: rows))
+        XCTAssertNil(mapping.currency)
+        mapping.currency = 3
+        XCTAssertTrue(mapping.isValid(columnCount: 4))
+        let read = CSVImport.read(rows, with: mapping)
+        XCTAssertEqual(read.unreadable, [])
+        XCTAssertEqual(read.rows.map(\.currency), ["EUR", "GBP"])
+        XCTAssertEqual(read.rows.map(\.amountMinor), [-2_000, -1_250])
+    }
+
+    func testClearingTheCurrencyColumnReadsEveryRowInPounds() throws {
+        let rows = CSVImport.rows(in: "Date,Description,Amount,Currency\n2025-03-04,Carrefour,-20.00,EUR\n2025-03-05,Shop,-2.00,Oops\n")
+        var mapping = try XCTUnwrap(CSVImport.suggestedMapping(for: rows))
+        XCTAssertEqual(mapping.currency, 3)
+        mapping.currency = nil
+        let read = CSVImport.read(rows, with: mapping)
+        XCTAssertEqual(read.unreadable, [])
+        XCTAssertEqual(read.rows.map(\.currency), ["GBP", "GBP"])
+    }
+
+    func testACurrencyColumnOutsideTheFileIsInvalid() {
+        let mapping = CSVImport.Mapping(hasHeader: false, date: 0, description: 1, amounts: .signed(column: 2, spendingIsPositive: false),
+                                        dateFormat: .yearMonthDay, currency: 3)
+        XCTAssertFalse(mapping.isValid(columnCount: 3))
+        XCTAssertTrue(mapping.isValid(columnCount: 4))
+    }
+
+    func testPickingTheWrongColumnAsCurrencyMakesRowsUnreadable() {
+        let rows = CSVImport.rows(in: "Date,Description,Amount\n2025-03-04,Carrefour,-20.00\n")
+        let mapping = CSVImport.Mapping(hasHeader: true, date: 0, description: 1, amounts: .signed(column: 2, spendingIsPositive: false),
+                                        dateFormat: .yearMonthDay, currency: 1)
+        let read = CSVImport.read(rows, with: mapping)
+        XCTAssertEqual(read.unreadable, [2])
+        XCTAssertEqual(read.rows, [])
+    }
+
     func testMoneyOutAndMoneyInColumnsAreFound() throws {
         let rows = CSVImport.rows(in: """
         Date,Transaction type,Description,Paid out,Paid in,Balance

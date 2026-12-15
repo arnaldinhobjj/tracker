@@ -120,3 +120,101 @@ jobs:
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/*.xcresult
           if-no-files-found: ignore
+
+  # The iPad layout (sidebar on regular width) and the iPad App Store screenshots, on a 13-inch
+  # iPad Pro simulator. Only the iPad-aware UI tests run here: the others tap the iPhone tab bar.
+  ipad:
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick iPad simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py "iPad Pro 13-inch")
+          echo "Using simulator $UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          # UK English for the whole simulator (the status bar's date), then reboot to apply it.
+          xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string en_GB
+          xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array en-GB
+          xcrun simctl shutdown "$UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          # A clean status bar for the screenshots.
+          xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState charged --batteryLevel 100
+
+      - name: Build app and run iPad UI tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project DayLedger.xcodeproj \
+            -scheme DayLedger \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:DayLedgerUITests/IPadLayoutUITests \
+            -only-testing:DayLedgerUITests/AppStoreScreenshotsUITests \
+            -resultBundlePath "$RUNNER_TEMP/ipad-tests.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee "$RUNNER_TEMP/ipad-tests.log" 2>&1 | (grep -E "error:|Fatal error|crash|Restarting after|Test Case .* (passed|failed|skipped)|Executed|\*\* " || true)
+
+      - name: Export screenshots
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/attachments" "$RUNNER_TEMP/screenshots"
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ipad-tests.xcresult" --output-path "$RUNNER_TEMP/attachments" || exit 0
+          # manifest.json maps each exported file to the attachment's name ("ipad-01-today_0_<id>.png").
+          python3 - "$RUNNER_TEMP/attachments" "$RUNNER_TEMP/screenshots" <<'PY'
+          import json, os, shutil, sys
+          source, target = sys.argv[1], sys.argv[2]
+          for test in json.load(open(os.path.join(source, "manifest.json"))):
+              for item in test.get("attachments", []):
+                  name = item.get("suggestedHumanReadableName", "")
+                  if name.startswith("ipad-"):
+                      shutil.copy(os.path.join(source, item["exportedFileName"]),
+                                  os.path.join(target, name.split("_")[0] + ".png"))
+          PY
+          ls -l "$RUNNER_TEMP/screenshots"
+          for f in "$RUNNER_TEMP"/screenshots/*.png; do sips -g pixelWidth -g pixelHeight "$f" | tail -2 | tr '\n' ' '; echo; done
+
+      - name: Upload screenshots, logs and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipad-results
+          path: |
+            ${{ runner.temp }}/screenshots
+            ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/*.xcresult
+          if-no-files-found: ignore
+
+      # Keeps the latest screenshots on the app-store-screenshots branch (ipad/), so they can be
+      # fetched without the Actions UI. On main, on a manual run, or when the commit message
+      # contains [screenshots].
+      - name: Publish screenshots to the app-store-screenshots branch
+        if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[screenshots]'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls "$RUNNER_TEMP"/screenshots/*.png >/dev/null
+          cd "$RUNNER_TEMP"
+          rm -rf publish
+          git clone -q --no-checkout "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" publish
+          cd publish
+          if git ls-remote --exit-code origin app-store-screenshots >/dev/null; then
+            git checkout -q app-store-screenshots
+          else
+            git checkout -q --orphan app-store-screenshots
+            git rm -rq --cached . || true
+            find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          fi
+          rm -rf ipad && mkdir ipad
+          cp "$RUNNER_TEMP"/screenshots/*.png ipad/
+          git add -A ipad
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "iPad screenshots from ${GITHUB_SHA::7}" || { echo "No changes"; exit 0; }
+          git push -q origin app-store-screenshots
