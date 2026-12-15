@@ -228,7 +228,42 @@ final class PaydayForecastTests: XCTestCase {
         XCTAssertEqual(forecast.likelyMinor, 100_000 - 9_400)
     }
 
+    func testOnePendingChargeCountsForOnlyOnePlanAtTheSameMerchant() throws {
+        let history = everyDay(from: day(4, 1), to: day(7, 1))
+            + [spend("Apple", 299, date(7, 1, 7), category: .subscriptions, pending: true)]
+        // Two plans at Apple, both due on the 3rd: the pending £2.99 is the iCloud one.
+        let icloud = RecurringPayment(merchant: "Apple", category: .subscriptions, cadence: .monthly, amountMinor: 299,
+                                      occurrences: 3, lastPaid: date(6, 3), nextExpected: day(7, 3))
+        let music = RecurringPayment(merchant: "Apple", category: .subscriptions, cadence: .monthly, amountMinor: 1_099,
+                                     occurrences: 3, lastPaid: date(6, 3), nextExpected: day(7, 3))
+        let forecast = try XCTUnwrap(PaydayForecast.make(balances: balances(100_000), payments: [icloud, music], nextPayday: day(7, 11),
+                                                         transactions: history, firstDay: day(4, 1), now: now, calendar: calendar))
+        XCTAssertEqual(forecast.payments.map(\.amountMinor), [1_099])
+    }
+
+    func testOnePendingChargeCountsForOnlyOneOfTwoStreams() throws {
+        let history = everyDay(from: day(4, 1), to: day(7, 1))
+            + [spend("Netflix", 1_099, date(7, 1, 7), category: .subscriptions, pending: true)]
+        // The same plan found twice (say once as monthly from a longer history): one charge, one occurrence.
+        let forecast = try XCTUnwrap(PaydayForecast.make(balances: balances(100_000), payments: [netflix, netflix], nextPayday: day(7, 11),
+                                                         transactions: history, firstDay: day(4, 1), now: now, calendar: calendar))
+        XCTAssertEqual(forecast.payments.count, 1)
+    }
+
     // MARK: Income
+
+    func testIncomeInAnotherCurrencyIsNotAdded() throws {
+        var history = everyDay(from: day(4, 1), to: day(7, 1))
+        for month in 4...6 {
+            history.append(spend("Payroll DE", 8_000, date(month, 5, 6), currency: "EUR", category: .income,
+                                 direction: .credit, bankCategory: "CREDIT"))
+        }
+        XCTAssertTrue(PaydayForecast.regularIncome(history, currency: "GBP", now: now, calendar: calendar).isEmpty)
+        let euro = try XCTUnwrap(PaydayForecast.regularIncome(history, now: now, calendar: calendar).first)
+        let forecast = try XCTUnwrap(PaydayForecast.make(balances: balances(100_000), payments: [], income: [euro], nextPayday: day(7, 11),
+                                                         transactions: history, firstDay: day(4, 1), now: now, calendar: calendar))
+        XCTAssertTrue(forecast.income.isEmpty, "A stream only seen in euros isn't added to a sterling balance")
+    }
 
     func testRegularIncomeBeforePaydayIsAddedButThePayItselfIsNot() throws {
         var history = everyDay(from: day(4, 1), to: day(7, 1))
