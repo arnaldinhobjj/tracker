@@ -36,6 +36,14 @@ final class TodayViewModel {
     /// The under-budget streak and its badges, for the streak card (nil without any budget or transaction).
     private(set) var streak: StreakMilestones?
     var error: UserFacingError?
+    /// Why the last bank update failed, for the banner on Today (nil once one works).
+    private(set) var syncProblem: SyncProblem?
+    /// When the bank last updated without a problem: "Updated 5 min ago" under the hero card.
+    private(set) var lastBankUpdate: Date?
+    /// Sample data makes up its own bank, so Today says nothing about its updates.
+    let showsSyncStatus: Bool
+    /// A failure a UI test asked for, in place of the mock bank's update (see `SyncStatusUITest`).
+    @ObservationIgnored private var simulatedFailure: BankError?
 
     private let repository: TransactionRepository
     private let bank: BankService
@@ -57,7 +65,10 @@ final class TodayViewModel {
     init(repository: TransactionRepository, bank: BankService, sync: TransactionSyncService,
          hiddenRegularPayments: @escaping () -> Set<String> = { [] },
          budgets: @escaping () -> [SpendCategory: Int] = { [:] },
-         calendar: Calendar = .current, now: @escaping () -> Date = Date.init, metrics: MetricsReporter = .shared) {
+         calendar: Calendar = .current, now: @escaping () -> Date = Date.init, metrics: MetricsReporter = .shared,
+         isSampleData: Bool = SampleDataMode.isActive(), simulatedFailure: BankError? = SyncStatusUITest.simulatedFailure()) {
+        showsSyncStatus = !isSampleData
+        self.simulatedFailure = simulatedFailure
         self.hiddenRegularPayments = hiddenRegularPayments
         self.budgets = budgets
         self.repository = repository
@@ -87,7 +98,8 @@ final class TodayViewModel {
         isRefreshing = true
         defer { isRefreshing = false }
 
-        let outcome = await sync.sync(now: now())
+        let outcome = await syncOrSimulatedFailure()
+        syncProblem = SyncProblem.make(failures: outcome.failures, storageError: outcome.storageError, now: now(), calendar: calendar)
         if let failure = outcome.failures.first {
             error = UserFacingError(failure.error)
         } else if let storageError = outcome.storageError {
@@ -96,6 +108,17 @@ final class TodayViewModel {
             error = nil
         }
         reloadFromCache()
+    }
+
+    /// The banner's "Try again". A simulated offline failure (UI tests) clears; access that ended doesn't.
+    func retry() async {
+        if case .network = simulatedFailure { simulatedFailure = nil }
+        await refresh()
+    }
+
+    private func syncOrSimulatedFailure() async -> TransactionSyncService.Outcome {
+        guard let simulatedFailure, let connection = bank.connections().first else { return await sync.sync(now: now()) }
+        return TransactionSyncService.Outcome(failures: [BankConnectionFailure(connection: connection, error: simulatedFailure)])
     }
 
     /// Today's payments, total and connection from the cache: the part of `reloadFromCache` the
@@ -107,6 +130,7 @@ final class TodayViewModel {
         totalSpentMinor = SpendingCalculator.netSpendMinor(today)
         pendingSpentMinor = min(SpendingCalculator.pendingSpendMinor(today), max(0, totalSpentMinor))
         lastUpdated = sync.lastSuccessfulSync ?? repository.latestUpdate()
+        lastBankUpdate = hasConnection ? sync.lastSuccessfulSync : nil
     }
 
     /// `reloadFromCache`, unless nothing it reads has changed since the last one (same data, the
@@ -163,12 +187,13 @@ final class TodayViewModel {
         }
         let month = SpendingInsights.month(containing: current, calendar: calendar)
         let monthTransactions = repository.transactions(from: month.start, to: month.end)
-        budgetSummary = BudgetSummary(BudgetCalculator.statuses(budgets: budgets, spending: SpendingInsights.byCategory(monthTransactions)))
+        let rollover = BudgetRollover.carries(budgets: budgets, into: month, calendar: calendar) { repository.transactions(from: $0, to: $1) }
+        budgetSummary = BudgetSummary(BudgetCalculator.statuses(budgets: budgets, spending: SpendingInsights.byCategory(monthTransactions), rollover: rollover))
         budgetPerDayMinor = budgetSummary.flatMap {
             BudgetCalculator.dailyAllowanceMinor(remainingMinor: $0.remainingMinor, month: month, now: current, calendar: calendar)
         }
         dailyAllowance = BudgetCalculator.dailyAllowance(budgets: budgets, transactions: monthTransactions, month: month,
-                                                         now: current, calendar: calendar)
+                                                         now: current, calendar: calendar, rollover: rollover)
         streak = streakMilestones(budgets: budgets, now: current)
     }
 

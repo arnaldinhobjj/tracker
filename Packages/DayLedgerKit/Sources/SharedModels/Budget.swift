@@ -11,20 +11,30 @@ public struct BudgetStatus: Hashable, Sendable, Identifiable {
     }
 
     public var category: SpendCategory
+    /// This month's limit: the set amount, plus what rolled over from last month (`BudgetRollover`).
     public var limitMinor: Int
     public var spentMinor: Int
+    /// How much of `limitMinor` came from last month: positive for a leftover, negative after an
+    /// overspend, 0 without rollover.
+    public var rolledOverMinor: Int
 
     public var id: SpendCategory { category }
 
-    public init(category: SpendCategory, limitMinor: Int, spentMinor: Int) {
+    public init(category: SpendCategory, limitMinor: Int, spentMinor: Int, rolledOverMinor: Int = 0) {
         self.category = category
         self.limitMinor = limitMinor
         self.spentMinor = spentMinor
+        self.rolledOverMinor = rolledOverMinor
     }
 
-    /// Spent as a share of the budget (0 when nothing is spent; above 1 when over).
+    /// The amount the user set, before any rollover.
+    public var setMinor: Int { limitMinor - rolledOverMinor }
+
+    /// Spent as a share of the budget (0 when nothing is spent; above 1 when over; infinite when
+    /// last month's overspend left nothing this month and something was spent).
     public var fraction: Double {
-        limitMinor > 0 ? Double(max(0, spentMinor)) / Double(limitMinor) : 0
+        if limitMinor > 0 { return Double(max(0, spentMinor)) / Double(limitMinor) }
+        return spentMinor > 0 ? .infinity : 0
     }
 
     /// Left to spend; negative when over.
@@ -83,12 +93,20 @@ public enum BudgetCalculator {
     /// (worked out each time, as those can be added and deleted).
     public static var budgetableCategories: [SpendCategory] { SpendCategory.allCases.filter { $0 != .transfer && $0 != .income } }
 
-    /// A status for every category with a budget (positive limit), most used first.
-    public static func statuses(budgets: [SpendCategory: Int], spending: [CategorySpend]) -> [BudgetStatus] {
+    /// A status for every category with a budget (positive set amount), most used first.
+    ///
+    /// - Parameter rollover: What each budget carries in from last month
+    ///   (`BudgetRollover.carries`); the limit is the set amount plus it, never below 0.
+    public static func statuses(budgets: [SpendCategory: Int], spending: [CategorySpend],
+                                rollover: [SpendCategory: Int] = [:]) -> [BudgetStatus] {
         let spent = Dictionary(spending.map { ($0.category, $0.amountMinor) }, uniquingKeysWith: +)
         return budgets
             .filter { $0.value > 0 && budgetableCategories.contains($0.key) }
-            .map { BudgetStatus(category: $0.key, limitMinor: $0.value, spentMinor: spent[$0.key] ?? 0) }
+            .map { category, setMinor in
+                let limit = BudgetRollover.limitMinor(setMinor: setMinor, carriedMinor: rollover[category] ?? 0)
+                return BudgetStatus(category: category, limitMinor: limit, spentMinor: spent[category] ?? 0,
+                                    rolledOverMinor: limit - setMinor)
+            }
             .sorted { $0.fraction != $1.fraction ? $0.fraction > $1.fraction : $0.category.rawValue < $1.category.rawValue }
     }
 

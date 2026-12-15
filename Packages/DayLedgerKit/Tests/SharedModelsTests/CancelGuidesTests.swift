@@ -33,10 +33,66 @@ final class CancelGuidesTests: XCTestCase {
         XCTAssertNil(CancelGuides.guide(for: "Pineapple Cafe"), "Part of a word isn't a match")
         XCTAssertNil(CancelGuides.guide(for: "Buy Now Pay Later"), "NOW needs \"tv\" after it")
         XCTAssertNil(CancelGuides.guide(for: "One Google"), "Words must be in order")
-        XCTAssertNil(CancelGuides.guide(for: "PureGym"))
         XCTAssertNil(CancelGuides.guide(for: "Oakfield Lettings"))
         XCTAssertNil(CancelGuides.guide(for: ""))
         XCTAssertNil(CancelGuides.guide(for: " * "))
+    }
+
+    func testSky() {
+        XCTAssertEqual(CancelGuides.guide(for: "SKY DIGITAL")?.service, "Sky")
+        XCTAssertEqual(CancelGuides.guide(for: "Sky UK Limited")?.service, "Sky")
+        XCTAssertEqual(CancelGuides.guide(for: "SKY SUBSCRIPTION")?.service, "Sky")
+        XCTAssertNil(CancelGuides.guide(for: "Sky Bet"), "Sky Bet is a different company")
+        XCTAssertNil(CancelGuides.guide(for: "Sky Garden"))
+        XCTAssertNil(CancelGuides.guide(for: "Skyscanner"))
+    }
+
+    func testDAZN() {
+        XCTAssertEqual(CancelGuides.guide(for: "DAZN Limited")?.service, "DAZN")
+        XCTAssertNil(CancelGuides.guide(for: "Dazzle Nails"))
+    }
+
+    func testITVXPremium() {
+        XCTAssertEqual(CancelGuides.guide(for: "ITVX Premium")?.service, "ITVX Premium")
+        XCTAssertEqual(CancelGuides.guide(for: "ITV PREMIUM")?.service, "ITVX Premium")
+        XCTAssertNil(CancelGuides.guide(for: "ITV Studios"), "ITV alone isn't the subscription")
+    }
+
+    func testCrunchyroll() {
+        XCTAssertEqual(CancelGuides.guide(for: "CRUNCHYROLL*MEMBERSHIP")?.service, "Crunchyroll")
+        XCTAssertNil(CancelGuides.guide(for: "Crunchy Roll Bakery"), "Whole words only")
+    }
+
+    func testPureGym() {
+        XCTAssertEqual(CancelGuides.guide(for: "PureGym")?.service, "PureGym")
+        XCTAssertEqual(CancelGuides.guide(for: "PURE GYM LTD")?.service, "PureGym")
+        XCTAssertNil(CancelGuides.guide(for: "Pure Juice Bar"))
+    }
+
+    func testTheGymGroup() {
+        XCTAssertEqual(CancelGuides.guide(for: "The Gym Group")?.service, "The Gym Group")
+        XCTAssertEqual(CancelGuides.guide(for: "THEGYMGROUP.COM")?.service, "The Gym Group")
+        XCTAssertNil(CancelGuides.guide(for: "Group Gym Classes"), "Words must be in order")
+        XCTAssertNil(CancelGuides.guide(for: "Local Gym"))
+    }
+
+    func testDeliverooPlus() {
+        XCTAssertEqual(CancelGuides.guide(for: "Deliveroo Plus")?.service, "Deliveroo Plus")
+        XCTAssertNil(CancelGuides.guide(for: "Deliveroo"), "An ordinary order isn't the subscription")
+    }
+
+    func testServicesAlreadyCoveredUnderAnotherName() {
+        XCTAssertEqual(CancelGuides.guide(for: "Microsoft*Xbox Game Pass")?.service, "Xbox")
+        XCTAssertEqual(CancelGuides.guide(for: "PlayStation Plus")?.service, "PlayStation")
+        XCTAssertEqual(CancelGuides.guide(for: "YouTube Premium")?.service, "YouTube Premium")
+        XCTAssertEqual(CancelGuides.guide(for: "Audible Ltd")?.service, "Audible")
+        XCTAssertEqual(CancelGuides.guide(for: "NOWTV.COM")?.service, "NOW")
+    }
+
+    func testServicesWithoutAConfirmedOfficialPageAreLeftOut() {
+        XCTAssertNil(CancelGuides.guide(for: "Disney Plus"))
+        XCTAssertNil(CancelGuides.guide(for: "Paramount+"))
+        XCTAssertNil(CancelGuides.guide(for: "Uber One"))
     }
 
     func testEveryGuideIsASecureLinkToTheServicesOwnSite() {
@@ -44,6 +100,8 @@ final class CancelGuidesTests: XCTestCase {
             "help.netflix.com", "support.spotify.com", "support.google.com", "www.amazon.co.uk", "help.audible.co.uk",
             "support.apple.com", "support.xbox.com", "support.microsoft.com", "www.playstation.com", "www.nintendo.co.uk",
             "help.nowtv.com", "helpx.adobe.com", "help.dropbox.com", "support.duolingo.com", "www.linkedin.com", "help.openai.com",
+            "www.sky.com", "www.dazn.com", "help.itv.com", "help.crunchyroll.com", "www.puregym.com", "support.thegymgroup.com",
+            "deliveroo.co.uk",
         ]
         XCTAssertFalse(CancelGuides.all.isEmpty)
         for guide in CancelGuides.all {

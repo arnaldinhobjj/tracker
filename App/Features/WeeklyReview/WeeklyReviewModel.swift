@@ -120,8 +120,10 @@ final class WeeklyReviewModel: Identifiable {
     private func reloadBudgetsAndGoals() {
         let month = SpendingInsights.month(containing: now, calendar: calendar)
         let spending = SpendingInsights.byCategory(repository.transactions(from: month.start, to: month.end))
+        let limits = currentBudgets()
+        let rollover = BudgetRollover.carries(budgets: limits, into: month, calendar: calendar) { repository.transactions(from: $0, to: $1) }
         let review = WeeklyReview.make(weekTransactions: [],
-                                       budgetStatuses: BudgetCalculator.statuses(budgets: currentBudgets(), spending: spending),
+                                       budgetStatuses: BudgetCalculator.statuses(budgets: limits, spending: spending, rollover: rollover),
                                        goals: currentGoals(), now: now, calendar: calendar)
         budgets = review.budgets
         budgetCount = review.budgetCount
