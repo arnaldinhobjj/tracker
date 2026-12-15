@@ -10,7 +10,8 @@ final class CompletedGoalsTests: XCTestCase {
     private func freshDefaults() -> UserDefaults {
         let name = "CompletedGoalsTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
-        addTeardownBlock { defaults.removePersistentDomain(forName: name) }
+        // Capture only the name: UserDefaults isn't Sendable, and the block may run elsewhere.
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
         return defaults
     }
 
