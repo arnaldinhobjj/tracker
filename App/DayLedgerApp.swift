@@ -27,6 +27,8 @@ struct DayLedgerApp: App {
         WindowGroup {
             FirstRunView(environment: root.environment)
                 .weeklyReview(environment: root.environment)
+                // Settings → Appearance: System, Light or Dark, for every screen and sheet.
+                .appAppearance(defaults: root.environment.defaults)
                 // A new environment (developer sign-in or sign-out) starts every screen afresh.
                 .id(ObjectIdentifier(root.environment))
                 .onOpenURL { url in
