@@ -143,6 +143,7 @@ struct TransactionDetailView: View {
 
             Section {
                 LabeledContent("On your statement", value: model.transaction.rawDescription)
+                    .accessibilityIdentifier("statementText")
             }
         }
         .onAppear {

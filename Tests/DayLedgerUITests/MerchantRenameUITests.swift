@@ -37,10 +37,11 @@ final class MerchantRenameUITests: XCTestCase {
         // The bank's own text is still on the page.
         // A Form's LabeledContent can read as one element ("On your statement" with the text as
         // its value), so match the label or the value.
-        let statement = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS 'COSTA COFFEE' OR value CONTAINS 'COSTA COFFEE'")).firstMatch
+        let statement = app.descendants(matching: .any)["statementText"].firstMatch
         scrollTo(statement, in: app)
         XCTAssertTrue(statement.exists, app.debugDescription)
+        let statementText = statement.label + " " + String(describing: statement.value ?? "")
+        XCTAssertTrue(statementText.contains("COSTA COFFEE"), "Statement: \(statementText)")
 
         // Back on Today the row shows the new name.
         app.navigationBars.buttons.firstMatch.tap()
