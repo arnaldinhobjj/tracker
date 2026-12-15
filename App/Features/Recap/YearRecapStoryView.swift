@@ -186,12 +186,9 @@ struct YearRecapStoryView: View {
 
     private var slide: YearRecapSlide? { slides.indices.contains(index) ? slides[index] : nil }
     private var isLast: Bool { index >= slides.count - 1 }
-    /// The screen on show as a share card (no amounts, no merchants). Nil with sample data,
-    /// including the UI tests' made-up year (`-UITestYearRecap`).
+    /// The screen on show as a share card (no amounts, no merchants). Nil with sample data.
     private var shareCard: YearRecapShareContent? {
-        let isSample = SampleDataMode.isActive()
-            || YearRecapModel.Source.from(arguments: ProcessInfo.processInfo.arguments) == .sample
-        return slide.flatMap { YearRecapShareContent.page(text.recap, $0.page, isSampleData: isSample) }
+        slide.flatMap { YearRecapShareContent.page(text.recap, $0.page, isSampleData: SampleDataMode.isActive()) }
     }
 
     var body: some View {
