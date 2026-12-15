@@ -51,6 +51,16 @@
         }
       }
     },
+    "%lld": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
     "%lld days under budget": {
       "comment": "Streak widget: the length of the run, such as \"5 days under budget\".",
       "localizations": {
@@ -96,6 +106,16 @@
         }
       }
     },
+    "Bank needs reconnecting": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bank needs reconnecting"
+          }
+        }
+      }
+    },
     "Best: %lld": {
       "localizations": {
         "en-GB": {
@@ -112,6 +132,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bills"
+          }
+        }
+      }
+    },
+    "Budget streak": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget streak"
+          }
+        }
+      }
+    },
+    "Budget streak: %@. %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget streak: %@. %@"
           }
         }
       }
@@ -206,6 +246,26 @@
         }
       }
     },
+    "DayLedger: open to connect your bank": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger: open to connect your bank"
+          }
+        }
+      }
+    },
+    "Days in a row under budget, and whether today is still safe.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days in a row under budget, and whether today is still safe."
+          }
+        }
+      }
+    },
     "Eating out": {
       "localizations": {
         "en-GB": {
@@ -272,6 +332,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "No regular payments due this week"
+          }
+        }
+      }
+    },
+    "No spending yet": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No spending yet"
+          }
+        }
+      }
+    },
+    "No spending yet today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No spending yet today"
           }
         }
       }
@@ -346,6 +426,36 @@
         }
       }
     },
+    "Redraws the DayLedger widget from the app's latest bank update.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redraws the DayLedger widget from the app's latest bank update."
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        }
+      }
+    },
+    "Refresh today's spending": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh today's spending"
+          }
+        }
+      }
+    },
     "Set budgets in DayLedger to see them here": {
       "localizations": {
         "en-GB": {
@@ -362,6 +472,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shopping"
+          }
+        }
+      }
+    },
+    "Spent today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent today"
+          }
+        }
+      }
+    },
+    "Spent today, %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent today, %@"
           }
         }
       }
@@ -392,6 +522,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "this month"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
           }
         }
       }

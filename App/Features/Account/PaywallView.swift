@@ -268,7 +268,7 @@ struct PaywallView: View {
     /// The win-back offer's label on the plan that carries one; otherwise the yearly saving.
     private func planBadge(_ plan: ProPlan, product: Product) -> String? {
         if let offerBadge = lapsedCopy(for: product)?.badge { return offerBadge }
-        return plan == .yearly ? subscriptions.yearlySavingPercent.map { "Save \($0)%" } : nil
+        return plan == .yearly ? subscriptions.yearlySavingPercent.map { String(localized: "Save \($0)%") } : nil
     }
 
     private func planTitle(_ plan: ProPlan) -> String {
@@ -281,12 +281,12 @@ struct PaywallView: View {
     private func planDetail(_ plan: ProPlan, product: Product) -> String {
         switch plan {
         case .monthly:
-            return "\(product.displayPrice)/month"
+            return String(localized: "\(product.displayPrice)/month")
         case .yearly:
             if let perMonth = subscriptions.yearlyPricePerMonth {
-                return "\(product.displayPrice)/year, which is \(perMonth)/month"
+                return String(localized: "\(product.displayPrice)/year, which is \(perMonth)/month")
             }
-            return "\(product.displayPrice)/year"
+            return String(localized: "\(product.displayPrice)/year")
         }
     }
 

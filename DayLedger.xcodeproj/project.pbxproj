@@ -215,8 +215,10 @@
 		C5173D20404200791D70A453 /* StoredTransaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CA0A06C429480E14C93736A /* StoredTransaction.swift */; };
 		C643C558FAB4FA17F8E82DE0 /* CategoriesUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0B52E99E8038004E20CD63E /* CategoriesUITests.swift */; };
 		C664AFF6807B40578A9762C2 /* WidgetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2438C7168C8445D99384B824 /* WidgetIntents.swift */; };
+		C7411ECA118B81920A48BE89 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = FB11E0015B1EAFB2B519BCEB /* Localizable.xcstrings */; };
 		C7F91831081D8F676F275B0D /* MotionAndHapticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C78C17F3F0F2168A8CA2541 /* MotionAndHapticsTests.swift */; };
 		C8505A46059DD560648EA5AA /* OpenTodayRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8505E510699AC26F8B6CF552 /* OpenTodayRoute.swift */; };
+		C8C66952CC83D0D74D7B4A34 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 4273C028EBC8B97C0C920FAA /* Localizable.xcstrings */; };
 		CAB2693ED4AFB9A11606DA4D /* AddTransactionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3713035AF88AA5B1652B848 /* AddTransactionView.swift */; };
 		CC15CAB14B6E9A813F0D8F4F /* BankKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3CFCABE4ABA01105B912BEBD /* BankKit */; };
 		D1A157987B70DA7038ABFF50 /* TransactionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA45C6C6FB058332677243F /* TransactionRow.swift */; };
@@ -392,6 +394,7 @@
 		405D6D377F8D594F32B8178C /* ReviewPrompterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPrompterTests.swift; sourceTree = "<group>"; };
 		40E7F9ABB698633BFADB6ED8 /* ComeBackNudgeServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComeBackNudgeServiceTests.swift; sourceTree = "<group>"; };
 		41A6BAEB2DF44AF186E9598C /* DayLedgerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DayLedgerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4273C028EBC8B97C0C920FAA /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		427C9103F99C87C27AB71A9D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4283F8C1DD1B834ED10A3F64 /* GoalsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalsModel.swift; sourceTree = "<group>"; };
 		43B0B72E70871689E1A56F7D /* HistoryFiltersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryFiltersTests.swift; sourceTree = "<group>"; };
@@ -577,6 +580,7 @@
 		F8C083E84DD4FE311C0D4FCB /* MerchantCategoryRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MerchantCategoryRules.swift; sourceTree = "<group>"; };
 		F8C69C050EBD36C2DFB4DE1E /* CategoriesEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoriesEditorView.swift; sourceTree = "<group>"; };
 		FB03961D1EF994797468B03A /* SpendWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendWidgetViews.swift; sourceTree = "<group>"; };
+		FB11E0015B1EAFB2B519BCEB /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		FB34ED4F674C0A3A9FF7F12A /* PaydayForecastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaydayForecastView.swift; sourceTree = "<group>"; };
 		FB577448E6E7272FFC9C0620 /* PaydayForecastCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaydayForecastCard.swift; sourceTree = "<group>"; };
 		FBDBD8B4B06114E6553AA726 /* SpendControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendControl.swift; sourceTree = "<group>"; };
@@ -868,6 +872,7 @@
 				6384ACD9D8B420B7A294207B /* DayLedgerWatch.entitlements */,
 				1A11FC6529128FF2449A9D3B /* DayLedgerWatchApp.swift */,
 				5DA772E535BF141AEB346CC1 /* Info.plist */,
+				4273C028EBC8B97C0C920FAA /* Localizable.xcstrings */,
 				08637BE6AFE01D4BD993F6E3 /* PrivacyInfo.xcprivacy */,
 				2057AF9AB7ECC10C7C6F3014 /* WatchModel.swift */,
 				747A22039AAAB716700F5D7C /* WatchReceiver.swift */,
@@ -1158,6 +1163,7 @@
 				75B95FBC16ABC15B93C6DA83 /* DayLedgerComplications.entitlements */,
 				0EEB50F47A0E3931678EE324 /* DayLedgerComplications.swift */,
 				627AC36775584F3CAB670604 /* Info.plist */,
+				FB11E0015B1EAFB2B519BCEB /* Localizable.xcstrings */,
 				CDD0B0E5DAE5879DBE17AA75 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Complications;
@@ -1391,6 +1397,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D7A9276ABCD578F146471ABC /* Assets.xcassets in Resources */,
+				C8C66952CC83D0D74D7B4A34 /* Localizable.xcstrings in Resources */,
 				2318DFFD4CD05B45D42FFD98 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1410,6 +1417,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				6189263FB28B9F536AB2F820 /* Assets.xcassets in Resources */,
+				C7411ECA118B81920A48BE89 /* Localizable.xcstrings in Resources */,
 				91C19EA383317D43F9C78116 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

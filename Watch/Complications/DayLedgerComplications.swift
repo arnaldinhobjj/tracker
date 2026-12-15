@@ -142,10 +142,11 @@ struct SpentTodayView: View {
 
     var body: some View {
         if let glance {
-            ComplicationLayout(symbol: "sterlingsign.circle", title: "Today", value: glance.spentText,
-                               line: "\(glance.spentText) spent today")
+            ComplicationLayout(symbol: "sterlingsign.circle", title: String(localized: "Today"), value: glance.spentText,
+                               line: String(localized: "\(glance.spentText) spent today"))
         } else {
-            ComplicationLayout(symbol: "sterlingsign.circle", title: "Today", value: "–", line: "Open DayLedger on iPhone")
+            ComplicationLayout(symbol: "sterlingsign.circle", title: String(localized: "Today"), value: "–",
+                               line: String(localized: "Open DayLedger on iPhone"))
         }
     }
 }
@@ -156,11 +157,12 @@ struct LeftTodayView: View {
     var body: some View {
         if let glance, let short = glance.leftShortText, let line = glance.leftText {
             ComplicationLayout(symbol: glance.isOverToday ? "exclamationmark.circle" : "checkmark.circle",
-                               title: "Left today", value: short, line: line,
+                               title: String(localized: "Left today"), value: short, line: line,
                                tint: glance.isOverToday ? .red : .green)
         } else {
-            ComplicationLayout(symbol: "checkmark.circle", title: "Left today", value: "–",
-                               line: glance == nil ? "Open DayLedger on iPhone" : "Set budgets on iPhone")
+            ComplicationLayout(symbol: "checkmark.circle", title: String(localized: "Left today"), value: "–",
+                               line: glance == nil ? String(localized: "Open DayLedger on iPhone")
+                                                   : String(localized: "Set budgets on iPhone"))
         }
     }
 }
@@ -170,12 +172,13 @@ struct StreakView: View {
 
     var body: some View {
         if let glance, let streak = glance.streak, let line = glance.streakText {
-            ComplicationLayout(symbol: streak.isTodaySafe ? "flame.fill" : "flame", title: "Streak",
+            ComplicationLayout(symbol: streak.isTodaySafe ? "flame.fill" : "flame", title: String(localized: "Streak"),
                                value: "\(streak.currentDays)", line: line,
                                tint: streak.isTodaySafe ? .orange : .secondary)
         } else {
-            ComplicationLayout(symbol: "flame", title: "Streak", value: "–",
-                               line: glance == nil ? "Open DayLedger on iPhone" : "Set budgets on iPhone")
+            ComplicationLayout(symbol: "flame", title: String(localized: "Streak"), value: "–",
+                               line: glance == nil ? String(localized: "Open DayLedger on iPhone")
+                                                   : String(localized: "Set budgets on iPhone"))
         }
     }
 }

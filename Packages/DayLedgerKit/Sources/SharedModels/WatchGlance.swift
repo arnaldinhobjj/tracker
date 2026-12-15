@@ -99,9 +99,9 @@ public struct WatchGlance: Codable, Equatable, Sendable {
 
     /// "£18.40 left today", "Over today's allowance", or nil when the allowance isn't known.
     public var leftText: String? {
-        if isOverToday { return "Over today's allowance" }
+        if isOverToday { return String(localized: "Over today's allowance") }
         guard let leftTodayMinor else { return nil }
-        return "\(Self.money(leftTodayMinor, currency: currency)) left today"
+        return String(localized: "\(Self.money(leftTodayMinor, currency: currency)) left today")
     }
 
     /// Just the amount left, for small complications ("£18.40", "£0.00" once over).
@@ -114,8 +114,8 @@ public struct WatchGlance: Codable, Equatable, Sendable {
     /// "5-day streak", "Streak ended today", or nil without budgets.
     public var streakText: String? {
         guard let streak else { return nil }
-        guard streak.isTodaySafe else { return "Streak ended today" }
-        return streak.currentDays == 1 ? "1-day streak" : "\(streak.currentDays)-day streak"
+        guard streak.isTodaySafe else { return String(localized: "Streak ended today") }
+        return streak.currentDays == 1 ? String(localized: "1-day streak") : String(localized: "\(streak.currentDays)-day streak")
     }
 
     // MARK: - WatchConnectivity
