@@ -1031,6 +1031,38 @@
         }
       }
     },
+    "%@, %lld tagged payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %#@payments@"
+          },
+          "substitutions": {
+            "payments": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg tagged payment"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg tagged payments"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@, %lld times": {
       "localizations": {
         "en-GB": {
@@ -1567,6 +1599,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld suggestion(s) were discarded because they were invalid or clashed with your calendar."
+          }
+        }
+      }
+    },
+    "%lld tagged payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@payments@"
+          },
+          "substitutions": {
+            "payments": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg tagged payment"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg tagged payments"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2573,6 +2637,16 @@
         }
       }
     },
+    "Add a word starting with # to a payment's note, like #holiday, and it shows up here.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a word starting with # to a payment's note, like #holiday, and it shows up here."
+          }
+        }
+      }
+    },
     "Add history from before you connected your bank. Download a statement from your bank's website as a CSV file with a date, a description and an amount on each row. Payments already in DayLedger are skipped.": {
       "localizations": {
         "en-GB": {
@@ -2963,6 +3037,16 @@
         }
       }
     },
+    "All tags…": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All tags…"
+          }
+        }
+      }
+    },
     "All that's left: %@": {
       "localizations": {
         "en-GB": {
@@ -3229,6 +3313,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Any date"
+          }
+        }
+      }
+    },
+    "Any tag": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any tag"
           }
         }
       }
@@ -9323,6 +9417,16 @@
         }
       }
     },
+    "No tags yet": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tags yet"
+          }
+        }
+      }
+    },
     "No tracking": {
       "localizations": {
         "en-GB": {
@@ -11953,6 +12057,16 @@
         }
       }
     },
+    "Shows these payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows these payments"
+          }
+        }
+      }
+    },
     "Sign in again": {
       "localizations": {
         "en-GB": {
@@ -12869,6 +12983,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "System"
+          }
+        }
+      }
+    },
+    "Tag": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag"
+          }
+        }
+      }
+    },
+    "Tag %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag %@"
+          }
+        }
+      }
+    },
+    "Tags": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags"
+          }
+        }
+      }
+    },
+    "Tags are words starting with # in your notes. Spending leaves out income, transfers and payments that don't count.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags are words starting with # in your notes. Spending leaves out income, transfers and payments that don't count."
           }
         }
       }
