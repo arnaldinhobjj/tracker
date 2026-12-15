@@ -121,7 +121,7 @@ private struct ItemLinkSheet: View {
         case .budget:
             BudgetsDetailView(model: insights, assistant: assistant)
         case .regularPayment:
-            RecurringPaymentsView(model: insights, reminders: environment.renewalReminders)
+            RecurringPaymentsView(model: insights, reminders: environment.renewalReminders, defaults: environment.defaults)
         case .merchant, .category:
             if let history {
                 SpendingHistoryView(model: history)

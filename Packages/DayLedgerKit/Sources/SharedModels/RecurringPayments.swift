@@ -204,3 +204,93 @@ public enum RecurringPaymentDetector {
             .sorted { $0.amountMinor != $1.amountMinor ? $0.amountMinor > $1.amountMinor : $0.category.rawValue < $1.category.rawValue }
     }
 }
+
+/// Whether a regular payment is a subscription (a service you signed up to and could cancel) or
+/// a bill (rent, energy, council tax, phone and everything else that keeps the home running).
+public enum RegularPaymentKind: String, Sendable, Hashable, CaseIterable {
+    case subscription, bill
+
+    /// What DayLedger calls a payment before anyone says otherwise: a subscription when it's in
+    /// Subscriptions or is a service with a cancel guide, otherwise a bill.
+    public static func suggested(for payment: RecurringPayment) -> RegularPaymentKind {
+        if payment.category == .subscriptions || CancelGuides.guide(for: payment.merchant) != nil {
+            return .subscription
+        }
+        return .bill
+    }
+
+    /// The other kind, for "Move to Bills" and "Move to Subscriptions".
+    public var other: RegularPaymentKind { self == .subscription ? .bill : .subscription }
+}
+
+/// Regular payments split into subscriptions and bills, each next payment first, with what each
+/// group costs a month and a year.
+public struct RegularPaymentSplit: Hashable, Sendable {
+    public var subscriptions: [RecurringPayment]
+    public var bills: [RecurringPayment]
+
+    public init(subscriptions: [RecurringPayment], bills: [RecurringPayment]) {
+        self.subscriptions = subscriptions
+        self.bills = bills
+    }
+
+    public func payments(_ kind: RegularPaymentKind) -> [RecurringPayment] {
+        kind == .subscription ? subscriptions : bills
+    }
+
+    public func monthlyTotalMinor(_ kind: RegularPaymentKind) -> Int {
+        RecurringPaymentDetector.monthlyTotalMinor(payments(kind))
+    }
+
+    public func yearlyTotalMinor(_ kind: RegularPaymentKind) -> Int {
+        RecurringPaymentDetector.yearlyTotalMinor(payments(kind))
+    }
+}
+
+/// The kinds people chose for their regular payments, by payment id. Only choices that differ
+/// from the suggested kind are kept, so a payment switched back follows the rule again.
+public struct RegularPaymentKinds: Hashable, Sendable {
+    /// Where the choices are stored in the app's settings (cleared by "Delete all my data").
+    public static let defaultsKey = "regularPayments.kinds"
+
+    public private(set) var chosen: [String: RegularPaymentKind]
+
+    public init(chosen: [String: RegularPaymentKind] = [:]) {
+        self.chosen = chosen
+    }
+
+    /// The choices stored in `defaults`; unreadable entries are skipped.
+    public init(defaults: UserDefaults) {
+        let stored = defaults.dictionary(forKey: Self.defaultsKey) as? [String: String] ?? [:]
+        chosen = stored.compactMapValues(RegularPaymentKind.init(rawValue:))
+    }
+
+    public func save(to defaults: UserDefaults) {
+        if chosen.isEmpty {
+            defaults.removeObject(forKey: Self.defaultsKey)
+        } else {
+            defaults.set(chosen.mapValues(\.rawValue), forKey: Self.defaultsKey)
+        }
+    }
+
+    /// The kind someone chose for `payment`, or the suggested one.
+    public func kind(of payment: RecurringPayment) -> RegularPaymentKind {
+        chosen[payment.id] ?? RegularPaymentKind.suggested(for: payment)
+    }
+
+    public mutating func set(_ kind: RegularPaymentKind, for payment: RecurringPayment) {
+        chosen[payment.id] = kind == RegularPaymentKind.suggested(for: payment) ? nil : kind
+    }
+
+    /// `payments` split by kind, each group keeping the order it was given in.
+    public func split(_ payments: [RecurringPayment]) -> RegularPaymentSplit {
+        var split = RegularPaymentSplit(subscriptions: [], bills: [])
+        for payment in payments {
+            switch kind(of: payment) {
+            case .subscription: split.subscriptions.append(payment)
+            case .bill: split.bills.append(payment)
+            }
+        }
+        return split
+    }
+}

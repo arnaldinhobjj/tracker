@@ -1401,16 +1401,6 @@
         }
       }
     },
-    "%lld of them, a month": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of them, a month"
-          }
-        }
-      }
-    },
     "%lld other %@ payments to %@ were made within a day of this one.": {
       "localizations": {
         "en-GB": {
@@ -2079,6 +2069,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "A look back at your year of spending."
+          }
+        }
+      }
+    },
+    "A month, about": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A month, about"
           }
         }
       }
@@ -8543,6 +8543,26 @@
         }
       }
     },
+    "Move to Bills": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Bills"
+          }
+        }
+      }
+    },
+    "Move to Subscriptions": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Subscriptions"
+          }
+        }
+      }
+    },
     "Moved to %@": {
       "localizations": {
         "en-GB": {
@@ -8793,12 +8813,12 @@
         }
       }
     },
-    "Next payment first": {
+    "Next payment first. Swipe right for a reminder the day before a payment, or left to hide one that isn't regular or has stopped, or to move it between Subscriptions and Bills. \"How to cancel\" opens the service's own help page.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next payment first"
+            "value": "Next payment first. Swipe right for a reminder the day before a payment, or left to hide one that isn't regular or has stopped, or to move it between Subscriptions and Bills. \"How to cancel\" opens the service's own help page."
           }
         }
       }
@@ -12459,16 +12479,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Swipe a payment"
-          }
-        }
-      }
-    },
-    "Swipe right for a reminder the day before a payment, or left to hide one that isn't regular or has stopped. \"How to cancel\" opens the service's own help page.": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Swipe right for a reminder the day before a payment, or left to hide one that isn't regular or has stopped. \"How to cancel\" opens the service's own help page."
           }
         }
       }
