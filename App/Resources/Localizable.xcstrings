@@ -2233,6 +2233,16 @@
         }
       }
     },
+    "About this left on payday": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About this left on payday"
+          }
+        }
+      }
+    },
     "About your weekly average.": {
       "localizations": {
         "en-GB": {
@@ -2509,6 +2519,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Added 1 event to your DayLedger calendar."
+          }
+        }
+      }
+    },
+    "After bills due. About %@ a day leaves about %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After bills due. About %@ a day leaves about %@."
+          }
+        }
+      }
+    },
+    "After pending payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After pending payments"
           }
         }
       }
@@ -3159,6 +3189,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "At this pace, budgeted categories end the month about %@ under their budgets."
+          }
+        }
+      }
+    },
+    "At your usual pace": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At your usual pace"
           }
         }
       }
@@ -4193,6 +4233,16 @@
         }
       }
     },
+    "Coming in before payday": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coming in before payday"
+          }
+        }
+      }
+    },
     "Coming up": {
       "localizations": {
         "en-GB": {
@@ -4653,6 +4703,16 @@
         }
       }
     },
+    "Counted": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counted"
+          }
+        }
+      }
+    },
     "Create account": {
       "localizations": {
         "en-GB": {
@@ -4909,6 +4969,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "DayLedger has %lld days of your spending so far, so it used your average day (%@, leaving out regular payments) and how much your days vary: %@ over %lld days. The range gets more reliable as your history grows."
+          }
+        }
+      }
+    },
+    "DayLedger has %lld days of your spending so far, so your usual pace is your average day, bills left out: about %@. It gets more reliable as your history grows.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger has %lld days of your spending so far, so your usual pace is your average day, bills left out: about %@. It gets more reliable as your history grows."
           }
         }
       }
@@ -6203,6 +6273,26 @@
         }
       }
     },
+    "For the %lld days to payday": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the %lld days to payday"
+          }
+        }
+      }
+    },
+    "For the 1 day to payday": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the 1 day to payday"
+          }
+        }
+      }
+    },
     "Forever": {
       "localizations": {
         "en-GB": {
@@ -6489,6 +6579,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Groceries came first, about a third of the month and a little above your budget. Eating out was next and fell compared with the month before. Transport stayed level, so most of the change came from two large grocery weeks."
+          }
+        }
+      }
+    },
+    "Groceries, coffee, travel and so on; bills left out": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groceries, coffee, travel and so on; bills left out"
           }
         }
       }
@@ -7353,6 +7453,26 @@
         }
       }
     },
+    "Left after bills": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left after bills"
+          }
+        }
+      }
+    },
+    "Left after the bills and income due before payday": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left after the bills and income due before payday"
+          }
+        }
+      }
+    },
     "Left on payday": {
       "localizations": {
         "en-GB": {
@@ -7389,6 +7509,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Left to spend today"
+          }
+        }
+      }
+    },
+    "Less the %@ already spent today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less the %@ already spent today"
           }
         }
       }
@@ -7729,6 +7859,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mode"
+          }
+        }
+      }
+    },
+    "Money coming in": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money coming in"
+          }
+        }
+      }
+    },
+    "Money coming in before payday": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money coming in before payday"
           }
         }
       }
@@ -8633,6 +8783,16 @@
         }
       }
     },
+    "Not in your bank's balance yet": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in your bank's balance yet"
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "en-GB": {
@@ -8689,6 +8849,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing in %@, after %@ in %@."
+          }
+        }
+      }
+    },
+    "Nothing is counted twice. What you've spent today is already in your balance, so it comes off the usual spending still to come. A regular payment or income that has already gone through, even as pending, isn't expected again. Pending payments come off your balance only when your bank's balance doesn't include them yet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is counted twice. What you've spent today is already in your balance, so it comes off the usual spending still to come. A regular payment or income that has already gone through, even as pending, isn't expected again. Pending payments come off your balance only when your bank's balance doesn't include them yet."
           }
         }
       }
@@ -8979,6 +9149,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "One regular payment is expected in the next 7 days: %@."
+          }
+        }
+      }
+    },
+    "One-off money coming in, transfers between your own accounts and one-off bills DayLedger can't see coming aren't counted. Figures are rounded to the nearest %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-off money coming in, transfers between your own accounts and one-off bills DayLedger can't see coming aren't counted. Figures are rounded to the nearest %@."
           }
         }
       }
@@ -9579,6 +9759,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pending"
+          }
+        }
+      }
+    },
+    "Pending payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pending payments"
           }
         }
       }
@@ -12313,6 +12503,16 @@
         }
       }
     },
+    "The figure at the top is counted, not guessed: your balances now, plus money that comes in regularly before then (not your pay itself), minus each regular payment due before then. Each one is listed on this page.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The figure at the top is counted, not guessed: your balances now, plus money that comes in regularly before then (not your pay itself), minus each regular payment due before then. Each one is listed on this page."
+          }
+        }
+      }
+    },
     "The file is too big to be a bank statement.": {
       "localizations": {
         "en-GB": {
@@ -12389,6 +12589,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The most in %@ (%@)."
+          }
+        }
+      }
+    },
+    "The only thing DayLedger can't know is everyday spending you haven't made yet, so it shows your usual pace instead and what that would leave.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The only thing DayLedger can't know is everyday spending you haven't made yet, so it shows your usual pace instead and what that would leave."
           }
         }
       }
@@ -13575,6 +13785,16 @@
         }
       }
     },
+    "Usual everyday spending a day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usual everyday spending a day"
+          }
+        }
+      }
+    },
     "Usual for %lld days": {
       "localizations": {
         "en-GB": {
@@ -14375,6 +14595,26 @@
         }
       }
     },
+    "You usually spend about %@ a day on everyday things. At that pace, about %@ is left on payday.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You usually spend about %@ a day on everyday things. At that pace, about %@ is left on payday."
+          }
+        }
+      }
+    },
+    "You usually spend about %@ a day on everyday things. At that pace, you'd be about %@ short before payday.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You usually spend about %@ a day on everyday things. At that pace, you'd be about %@ short before payday."
+          }
+        }
+      }
+    },
     "You're %@ over your %@ %@ budget this month.": {
       "localizations": {
         "en-GB": {
@@ -14761,6 +15001,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your synced data is end-to-end encrypted with a key kept in iCloud Keychain, and it hasn't reached this iPhone yet. Turn on iCloud Keychain (Settings → your name → iCloud → Passwords and Keychain) and it will arrive automatically."
+          }
+        }
+      }
+    },
+    "Your usual pace comes from your last %lld days, bills left out: DayLedger added up every %lld-day stretch (%lld of them) and took the one in the middle, %@, so one big shop or one quiet week doesn't throw it off. That's about %@ a day.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your usual pace comes from your last %lld days, bills left out: DayLedger added up every %lld-day stretch (%lld of them) and took the one in the middle, %@, so one big shop or one quiet week doesn't throw it off. That's about %@ a day."
           }
         }
       }

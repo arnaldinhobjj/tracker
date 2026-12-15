@@ -276,6 +276,36 @@
         }
       }
     },
+    "About %@ a day leaves about %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %@ a day leaves about %@"
+          }
+        }
+      }
+    },
+    "About %@ a day runs about %@ short": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %@ a day runs about %@ short"
+          }
+        }
+      }
+    },
+    "after bills due": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "after bills due"
+          }
+        }
+      }
+    },
     "Any amount": {
       "localizations": {
         "en-GB": {
@@ -676,6 +706,16 @@
         }
       }
     },
+    "Open DayLedger to see what's left after bills until payday.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open DayLedger to see what's left after bills until payday."
+          }
+        }
+      }
+    },
     "Open today's spending": {
       "localizations": {
         "en-GB": {
@@ -732,6 +772,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Over today's allowance"
+          }
+        }
+      }
+    },
+    "Pay %@, in %lld days": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay %@, in %lld days"
+          }
+        }
+      }
+    },
+    "Pay %@, tomorrow": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay %@, tomorrow"
           }
         }
       }
@@ -986,6 +1046,16 @@
         }
       }
     },
+    "Until payday": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until payday"
+          }
+        }
+      }
+    },
     "Up to %@": {
       "localizations": {
         "en-GB": {
@@ -1022,6 +1092,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Welcome back offer"
+          }
+        }
+      }
+    },
+    "What's left after the bills due before payday, and how many days to go.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's left after the bills due before payday, and how many days to go."
           }
         }
       }
