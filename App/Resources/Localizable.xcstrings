@@ -2457,6 +2457,16 @@
         }
       }
     },
+    "access expires": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "access expires"
+          }
+        }
+      }
+    },
     "Access expires in %lld days": {
       "localizations": {
         "en-GB": {
@@ -2957,6 +2967,16 @@
         }
       }
     },
+    "alerts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alerts"
+          }
+        }
+      }
+    },
     "Alerts a week": {
       "localizations": {
         "en-GB": {
@@ -3337,6 +3357,16 @@
         }
       }
     },
+    "app icon": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "app icon"
+          }
+        }
+      }
+    },
     "App version: %@ (%@)\niOS: %@\nDevice: %@": {
       "localizations": {
         "en-GB": {
@@ -3417,12 +3447,162 @@
         }
       }
     },
+    "assistant": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "assistant"
+          }
+        }
+      }
+    },
+    "background": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "background"
+          }
+        }
+      }
+    },
+    "budget alerts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "budget alerts"
+          }
+        }
+      }
+    },
+    "category rules": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "category rules"
+          }
+        }
+      }
+    },
+    "connect": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connect"
+          }
+        }
+      }
+    },
+    "custom": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "custom"
+          }
+        }
+      }
+    },
+    "daily summary": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "daily summary"
+          }
+        }
+      }
+    },
+    "dark": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dark"
+          }
+        }
+      }
+    },
     "DayLedger support": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "DayLedger support"
+          }
+        }
+      }
+    },
+    "delete account": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "delete account"
+          }
+        }
+      }
+    },
+    "delete all my data": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "delete all my data"
+          }
+        }
+      }
+    },
+    "delete older history": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "delete older history"
+          }
+        }
+      }
+    },
+    "diary": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "diary"
+          }
+        }
+      }
+    },
+    "disconnect": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "disconnect"
+          }
+        }
+      }
+    },
+    "download": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "download"
+          }
+        }
+      }
+    },
+    "email": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "email"
           }
         }
       }
@@ -3437,12 +3617,112 @@
         }
       }
     },
+    "erase": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "erase"
+          }
+        }
+      }
+    },
+    "events": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "events"
+          }
+        }
+      }
+    },
     "Help & feedback": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Help & feedback"
+          }
+        }
+      }
+    },
+    "keep history": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keep history"
+          }
+        }
+      }
+    },
+    "large payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "large payments"
+          }
+        }
+      }
+    },
+    "light": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "light"
+          }
+        }
+      }
+    },
+    "log in": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "log in"
+          }
+        }
+      }
+    },
+    "open banking": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open banking"
+          }
+        }
+      }
+    },
+    "passcode": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "passcode"
+          }
+        }
+      }
+    },
+    "places": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "places"
+          }
+        }
+      }
+    },
+    "privacy": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "privacy"
           }
         }
       }
@@ -3457,12 +3737,162 @@
         }
       }
     },
+    "privacy policy": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "privacy policy"
+          }
+        }
+      }
+    },
+    "quiet hours": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quiet hours"
+          }
+        }
+      }
+    },
+    "rate": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rate"
+          }
+        }
+      }
+    },
     "Rate DayLedger": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Rate DayLedger"
+          }
+        }
+      }
+    },
+    "reconnect": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reconnect"
+          }
+        }
+      }
+    },
+    "reminders": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reminders"
+          }
+        }
+      }
+    },
+    "require after": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "require after"
+          }
+        }
+      }
+    },
+    "retention": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "retention"
+          }
+        }
+      }
+    },
+    "Search settings": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search settings"
+          }
+        }
+      }
+    },
+    "sign in": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sign in"
+          }
+        }
+      }
+    },
+    "sign out": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sign out"
+          }
+        }
+      }
+    },
+    "spending pace": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spending pace"
+          }
+        }
+      }
+    },
+    "spreadsheet": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spreadsheet"
+          }
+        }
+      }
+    },
+    "subscription": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "subscription"
+          }
+        }
+      }
+    },
+    "suggest": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "suggest"
+          }
+        }
+      }
+    },
+    "support": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "support"
           }
         }
       }
@@ -12957,6 +13387,16 @@
         }
       }
     },
+    "sync": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sync"
+          }
+        }
+      }
+    },
     "Sync key: %@": {
       "localizations": {
         "en-GB": {
@@ -13937,6 +14377,16 @@
         }
       }
     },
+    "theme": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "theme"
+          }
+        }
+      }
+    },
     "Then %@ after the free trial": {
       "localizations": {
         "en-GB": {
@@ -14517,6 +14967,16 @@
         }
       }
     },
+    "trial": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trial"
+          }
+        }
+      }
+    },
     "Trial ending reminder": {
       "localizations": {
         "en-GB": {
@@ -15089,6 +15549,16 @@
         }
       }
     },
+    "version": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "version"
+          }
+        }
+      }
+    },
     "View": {
       "localizations": {
         "en-GB": {
@@ -15155,6 +15625,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visit entries (place, times, matching spend) are written to your DayLedger calendar: on this iPhone (and iCloud, if your calendars sync there) with Apple Calendar, or in your Google account with Google Calendar."
+          }
+        }
+      }
+    },
+    "visits": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "visits"
           }
         }
       }
@@ -15315,6 +15795,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weekly summary"
+          }
+        }
+      }
+    },
+    "weekly summary": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "weekly summary"
           }
         }
       }
@@ -16245,6 +16735,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your categories"
+          }
+        }
+      }
+    },
+    "your categories": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your categories"
           }
         }
       }
