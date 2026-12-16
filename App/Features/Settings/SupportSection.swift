@@ -142,7 +142,7 @@ struct SupportMessage: Equatable {
 /// Mail's compose sheet, prefilled with a `SupportMessage`.
 private struct SupportMailComposer: UIViewControllerRepresentable {
     let message: SupportMessage
-    let onFinish: @MainActor () -> Void
+    let onFinish: @MainActor @Sendable () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(onFinish: onFinish) }
 
@@ -158,12 +158,14 @@ private struct SupportMailComposer: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: MFMailComposeViewController, context: Context) {}
 
     final class Coordinator: NSObject, MFMailComposeViewControllerDelegate {
-        let onFinish: @MainActor () -> Void
-        init(onFinish: @escaping @MainActor () -> Void) { self.onFinish = onFinish }
+        let onFinish: @MainActor @Sendable () -> Void
+        init(onFinish: @escaping @MainActor @Sendable () -> Void) { self.onFinish = onFinish }
 
         nonisolated func mailComposeController(_ controller: MFMailComposeViewController,
                                                didFinishWith result: MFMailComposeResult, error: Error?) {
-            // Mail calls its delegate on the main thread.
+            // Mail calls its delegate on the main thread. Copy the closure out so the
+            // main-actor block doesn't capture the non-Sendable coordinator.
+            let onFinish = self.onFinish
             MainActor.assumeIsolated { onFinish() }
         }
     }
