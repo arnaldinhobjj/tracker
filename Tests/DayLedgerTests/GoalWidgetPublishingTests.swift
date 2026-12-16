@@ -121,4 +121,12 @@ final class GoalWidgetPublishingTests: XCTestCase {
         center.reset()
         XCTAssertNil(center.pendingGoalID)
     }
+
+    func testAnotherLinkClosesTheGoalPage() {
+        let center = GoalLinkCenter()
+        center.presentedGoalID = "holiday"
+        center.dismiss()
+        XCTAssertNil(center.presentedGoalID)
+        XCTAssertNil(center.pendingGoalID)
+    }
 }

@@ -161,6 +161,14 @@ private struct GoalWording {
 
     /// What VoiceOver reads for the whole widget.
     var accessibility: String { String(localized: "Savings goal \(goal.name): \(progress), \(left)") }
+
+    /// What VoiceOver reads while the system hides the amounts (a locked iPhone): no figures.
+    var redactedAccessibility: String { String(localized: "Savings goal \(goal.name)") }
+
+    /// The label for VoiceOver, without amounts when `reasons` hide private content.
+    func accessibility(_ reasons: RedactionReasons) -> String {
+        reasons.contains(.privacy) ? redactedAccessibility : accessibility
+    }
 }
 
 // MARK: - Views
@@ -201,6 +209,7 @@ struct GoalWidgetView: View {
 private struct GoalSmallView: View {
     let goal: GoalWidgetSnapshot.Goal
     let wording: GoalWording
+    @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
         VStack(alignment: .leading, spacing: Design.Spacing.xs) {
@@ -236,13 +245,14 @@ private struct GoalSmallView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: wording.accessibility))
+        .accessibilityLabel(Text(verbatim: wording.accessibility(redactionReasons)))
     }
 }
 
 private struct GoalCircularView: View {
     let goal: GoalWidgetSnapshot.Goal
     let wording: GoalWording
+    @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
         Gauge(value: goal.fraction) {
@@ -259,13 +269,14 @@ private struct GoalCircularView: View {
         .gaugeStyle(.accessoryCircularCapacity)
         .widgetAccentable()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: wording.accessibility))
+        .accessibilityLabel(Text(verbatim: wording.accessibility(redactionReasons)))
     }
 }
 
 private struct GoalRectangularView: View {
     let goal: GoalWidgetSnapshot.Goal
     let wording: GoalWording
+    @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
         HStack(spacing: Design.Spacing.sm) {
@@ -297,7 +308,7 @@ private struct GoalRectangularView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: wording.accessibility))
+        .accessibilityLabel(Text(verbatim: wording.accessibility(redactionReasons)))
     }
 }
 

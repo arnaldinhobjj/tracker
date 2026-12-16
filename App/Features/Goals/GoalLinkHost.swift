@@ -36,6 +36,13 @@ final class GoalLinkCenter {
         }
     }
 
+    /// Another link (a spending widget tap) leads elsewhere: close the goal's page so it doesn't
+    /// cover where that link goes.
+    func dismiss() {
+        pendingGoalID = nil
+        presentedGoalID = nil
+    }
+
     /// Other data (sample data on or off, developer sign-in): drop what was asked for before.
     func reset() {
         pendingGoalID = nil
@@ -84,11 +91,13 @@ private struct GoalLinkPage: View {
         var id: String { goalID }
     }
 
+    let environment: AppEnvironment
     let goalID: String
     @State private var model: GoalsModel
     @Environment(\.dismiss) private var dismiss
 
     init(environment: AppEnvironment, goalID: String) {
+        self.environment = environment
         self.goalID = goalID
         _model = State(initialValue: GoalsModel(environment: environment))
     }
@@ -104,5 +113,7 @@ private struct GoalLinkPage: View {
                 }
         }
         .onAppear { model.reload() }
+        // A sync can change or delete the goal while its page is open.
+        .onChange(of: environment.cloudSync.lastSync) { model.reload() }
     }
 }

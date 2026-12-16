@@ -1359,6 +1359,17 @@
           }
         }
       }
+    },
+    "Savings goal %@": {
+      "comment": "Goal widget, read by VoiceOver while amounts are hidden on a locked iPhone.",
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Savings goal %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

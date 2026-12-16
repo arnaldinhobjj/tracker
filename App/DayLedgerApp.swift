@@ -37,8 +37,9 @@ struct DayLedgerApp: App {
                     // handled here. Bank and Google sign-ins come back through
                     // ASWebAuthenticationSession, not through this handler.
                     // The goal widget's `dayledger://goal?id=<id>` opens that goal's page.
-                    if !root.environment.account.handleOpenURL(url), !GoalLinkCenter.shared.handle(url: url) {
-                        NotificationRouter.shared.handle(url: url)
+                    if !root.environment.account.handleOpenURL(url), !GoalLinkCenter.shared.handle(url: url),
+                       NotificationRouter.shared.handle(url: url) != nil {
+                        GoalLinkCenter.shared.dismiss()
                     }
                 }
                 // A result tapped in iPhone search (the user-activity handler), and the page a
