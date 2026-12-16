@@ -235,6 +235,7 @@ final class AppEnvironment {
         PinnedCategoriesModel.start(in: self)
         WalletPassService.start(in: self)
         ReceiptStore.start(in: self)
+        NoSpendChallengeModel.start(in: self)
     }
 
     /// Connects the account, the subscription and cloud sync.
