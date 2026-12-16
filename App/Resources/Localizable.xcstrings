@@ -1553,6 +1553,82 @@
         }
       }
     },
+    "%lld payments counted in spending": {
+      "localizations": {
+        "en-GB": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld payment counted in spending"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld payments counted in spending"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld payments left out of spending": {
+      "localizations": {
+        "en-GB": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld payment left out of spending"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld payments left out of spending"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld payments moved to %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@payments@ moved to %2$@"
+          },
+          "substitutions": {
+            "payments": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg payment"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg payments"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld payments of %@ or more came to %@.": {
       "localizations": {
         "en-GB": {
@@ -1639,6 +1715,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld regular payments are expected in the next 7 days, about %@ in total: %@."
+          }
+        }
+      }
+    },
+    "%lld selected": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld selected"
           }
         }
       }
@@ -3227,6 +3313,16 @@
         }
       }
     },
+    "Also for future payments from these merchants": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also for future payments from these merchants"
+          }
+        }
+      }
+    },
     "Also use for new %@ transactions": {
       "localizations": {
         "en-GB": {
@@ -4623,6 +4719,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Category rules"
+          }
+        }
+      }
+    },
+    "Category…": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category…"
           }
         }
       }
@@ -6237,6 +6343,16 @@
         }
       }
     },
+    "Deselect all": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deselect all"
+          }
+        }
+      }
+    },
     "Developer (unlimited)": {
       "localizations": {
         "en-GB": {
@@ -6373,6 +6489,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "DLTrueLayerEnvironment"
+          }
+        }
+      }
+    },
+    "Don't count in spending": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't count in spending"
           }
         }
       }
@@ -9257,12 +9383,44 @@
         }
       }
     },
+    "Move %lld payments": {
+      "localizations": {
+        "en-GB": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move %lld payment"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move %lld payments"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Move back to goals": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Move back to goals"
+          }
+        }
+      }
+    },
+    "Move to": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to"
           }
         }
       }
@@ -10703,6 +10861,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Other money coming in before payday, transfers between your own accounts and one-off bills DayLedger can't see coming aren't counted. Figures are rounded to the nearest %@."
+          }
+        }
+      }
+    },
+    "Other payments already there from these merchants keep their category. Rules for new payments are in Settings → Categories.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other payments already there from these merchants keep their category. Rules for new payments are in Settings → Categories."
           }
         }
       }
@@ -12183,6 +12351,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "See what you spend each day, where it goes, and how the month is shaping up."
+          }
+        }
+      }
+    },
+    "Select": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select"
+          }
+        }
+      }
+    },
+    "Select all shown": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select all shown"
           }
         }
       }
