@@ -1,3 +1,4 @@
+import OSLog
 import Foundation
 import Observation
 import SharedModels
@@ -61,6 +62,15 @@ final class HistoryViewModel {
     private(set) var reviewCount = 0
 
     static let limit = 500
+    /// With no search or filter, the list is read in pages of this many months, newest first: the
+    /// first page when the screen opens, the next as the user nears the end.
+    static let pageMonths = 3
+    /// The unfiltered list starts here (moved back a page at a time by `loadMore()`). Kept across
+    /// reloads, so coming back from a payment doesn't shorten the list under the user.
+    private(set) var loadedFrom: Date?
+    /// Older payments exist before `loadedFrom` (the unfiltered list can grow).
+    private(set) var hasMore = false
+    private static let signposter = OSSignposter(subsystem: "app.dayledger", category: "History")
     /// The most rows read when an amount or period chip is set (those are checked in memory).
     private static let filteredFetchLimit = 100_000
 
@@ -108,9 +118,33 @@ final class HistoryViewModel {
         customDateRange?.displayName(calendar: calendar) ?? dateRange?.displayName
     }
 
+    /// No search and no chip: the list is paged by date instead of cut at `limit`.
+    var isPaged: Bool {
+        search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !hasActiveFilters
+    }
+
     func reload() {
+        let signpost = Self.signposter.beginInterval("HistoryLoad", id: Self.signposter.makeSignpostID())
+        defer { Self.signposter.endInterval("HistoryLoad", signpost) }
         let transactions: [BankTransaction]
         let custom = customFilter
+        if isPaged {
+            var from = loadedFrom ?? firstPageStart()
+            var page = repository.transactions(from: from, to: .distantFuture)
+            let earliest = repository.earliestTransactionDate()
+            // Nothing in the last few months but older payments exist: start the list at those.
+            if page.isEmpty, let earliest, earliest < from {
+                from = calendar.startOfDay(for: earliest)
+                page = repository.transactions(from: from, to: .distantFuture)
+            }
+            loadedFrom = from
+            transactions = page
+            hasMore = earliest.map { $0 < from } ?? false
+            isTruncated = false
+            group(transactions)
+            return
+        }
+        hasMore = false
         if amountRange == nil, dateRange == nil, tag == nil, !custom.isActive {
             transactions = repository.history(matching: search, category: category, limit: Self.limit + 1)
         } else {
@@ -119,8 +153,30 @@ final class HistoryViewModel {
             transactions = Array(passed.prefix(Self.limit + 1))
         }
         isTruncated = transactions.count > Self.limit
+        group(Array(transactions.prefix(Self.limit)))
+    }
+
+    /// The next page of older payments, when the user nears the end of the unfiltered list.
+    func loadMore() {
+        guard isPaged, hasMore, var from = loadedFrom else { return }
+        let shownBefore = shownIDs.count
+        // Months with no payments add nothing: keep going back until something older shows.
+        repeat {
+            from = calendar.date(byAdding: .month, value: -Self.pageMonths, to: from) ?? from
+            loadedFrom = from
+            reload()
+        } while hasMore && shownIDs.count == shownBefore
+    }
+
+    /// The start of the first page: the same day `pageMonths` months ago.
+    private func firstPageStart() -> Date {
+        let today = calendar.startOfDay(for: now())
+        return calendar.date(byAdding: .month, value: -Self.pageMonths, to: today) ?? today
+    }
+
+    private func group(_ transactions: [BankTransaction]) {
         var grouped: [Day] = []
-        for transaction in transactions.prefix(Self.limit) {
+        for transaction in transactions {
             let day = calendar.startOfDay(for: transaction.timestamp)
             if grouped.last?.day == day {
                 grouped[grouped.count - 1].transactions.append(transaction)
