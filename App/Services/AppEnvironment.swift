@@ -223,6 +223,7 @@ final class AppEnvironment {
         PaydayForecastService.start(in: self)
         LowBalanceAlertService.start(in: self)
         SubscriptionChangeAlertService.start(in: self)
+        RefundTrackerService.start(in: self)
         MerchantRenameStore.start(in: self)
         BudgetSavedFeedback.start(in: self)
         ManualPaymentIntents.start(in: self)
