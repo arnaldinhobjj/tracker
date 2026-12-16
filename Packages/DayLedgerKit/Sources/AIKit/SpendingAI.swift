@@ -145,9 +145,17 @@ public struct CategorySuggestion: Equatable, Sendable, Identifiable {
 public enum SpendingAnswerParser {
     public static let maxAnswerLength = 1_500
     public static let maxBudgetGBP = 100_000
-    /// Categories the AI may put an unsorted merchant in: the built-in ones only, so names the
-    /// user typed for their own categories aren't sent to the AI.
-    public static let sortableCategories: [SpendCategory] = SpendCategory.builtIn.filter { $0 != .transfer && $0 != .income && $0 != .other }
+    /// Categories the AI may put an unsorted merchant in: the built-in spending ones, then the
+    /// user's own (their names are sent with the merchants, so they can be chosen too), up to the
+    /// backend's limits of 20 categories of at most 40 characters.
+    public static var sortableCategories: [SpendCategory] {
+        let builtIn = SpendCategory.builtIn.filter { $0 != .transfer && $0 != .income && $0 != .other }
+        let custom = SpendCategory.allCases.filter { $0.isCustom && $0.displayName.count <= maxCategoryNameLength }
+        return Array((builtIn + custom).prefix(maxSortableCategories))
+    }
+
+    public static let maxSortableCategories = 20
+    public static let maxCategoryNameLength = 40
 
     private static func decode<T: Decodable>(_ type: T.Type, from text: String) throws -> T {
         guard let data = ProposalParser.extractJSON(from: text).data(using: .utf8),

@@ -4333,6 +4333,16 @@
         }
       }
     },
+    "Changes the category. Worked out on this iPhone; nothing is sent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes the category. Worked out on this iPhone; nothing is sent."
+          }
+        }
+      }
+    },
     "changes to %lld payments": {
       "localizations": {
         "en-GB": {
@@ -6001,6 +6011,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "suggest"
+          }
+        }
+      }
+    },
+    "Suggested on this iPhone: %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested on this iPhone: %@"
           }
         }
       }

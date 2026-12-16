@@ -1,3 +1,4 @@
+import AIKit
 import Observation
 import SharedModels
 import SwiftUI
@@ -315,6 +316,10 @@ struct ReviewQueueView: View {
             .foregroundStyle(Design.Palette.textSecondary)
             .accessibilityHidden(true)
 
+        OnDeviceSuggestion(transaction: current) { category in
+            step { model.setCategory(category) }
+        }
+
         VStack(alignment: .leading, spacing: Design.Spacing.sm) {
             Text("Or pick the right category")
                 .font(.headline)
@@ -471,5 +476,42 @@ private struct ReviewCategoryChoice: View {
         .background(isCurrent ? Design.Palette.accentSoft : Design.Palette.cardBackground, in: shape)
         .overlay(shape.strokeBorder(isCurrent ? Design.Palette.accent : Design.Palette.separator, lineWidth: Design.Size.hairline))
         .contentShape(shape)
+    }
+}
+
+/// A category suggested by Apple's on-device model for the payment on top, shown only when the
+/// model is available on this iPhone and it suggests something other than the current category.
+/// Nothing is sent anywhere; it's a suggestion to confirm with a tap.
+private struct OnDeviceSuggestion: View {
+    let transaction: BankTransaction
+    let onPick: (SpendCategory) -> Void
+    @State private var suggestion: SpendCategory?
+
+    var body: some View {
+        // Something always on screen (an empty Group would never start the task).
+        VStack(spacing: 0) {
+            Color.clear.frame(height: 0)
+            if let suggestion, suggestion != transaction.category {
+                Button {
+                    onPick(suggestion)
+                } label: {
+                    Label {
+                        Text("Suggested on this iPhone: \(suggestion.displayName)")
+                    } icon: {
+                        Image(systemName: "sparkles")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityHint(Text("Changes the category. Worked out on this iPhone; nothing is sent."))
+                .accessibilityIdentifier("reviewOnDeviceSuggestion")
+            }
+        }
+        .task(id: transaction.id) {
+            suggestion = nil
+            guard OnDeviceCategoriser.isAvailable else { return }
+            suggestion = await OnDeviceCategoriser.suggestion(merchant: transaction.merchant,
+                                                              statement: transaction.rawDescription)
+        }
     }
 }
