@@ -3537,6 +3537,16 @@
         }
       }
     },
+    "Search payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search payments"
+          }
+        }
+      }
+    },
     "Support emails include the app version, iOS version and device model, and nothing about your money.": {
       "localizations": {
         "en-GB": {
@@ -14963,6 +14973,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Up to yesterday."
+          }
+        }
+      }
+    },
+    "Update from the bank": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update from the bank"
           }
         }
       }
