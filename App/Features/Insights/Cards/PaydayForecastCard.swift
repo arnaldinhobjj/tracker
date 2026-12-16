@@ -93,7 +93,8 @@ struct PaydayForecastTodayRow: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(forecast.knownMinor < 0 ? Design.Palette.negative : Design.Palette.textPrimary)
                 }
-                DiscreetText(String(localized: "After bills due. About \(PaydayForecastText.money(forecast.perDayMinor, forecast.currency)) a day leaves about \(PaydayForecastText.roughMoney(forecast.likelyMinor, forecast.currency))."))
+                // The amounts go in already masked while hidden, so no currency format can slip by.
+                DiscreetText(String(localized: "After bills due. About \(DiscreetAmounts.amount(PaydayForecastText.money(forecast.perDayMinor, forecast.currency), hidden: hidesAmounts)) a day leaves about \(DiscreetAmounts.amount(PaydayForecastText.roughMoney(forecast.likelyMinor, forecast.currency), hidden: hidesAmounts))."))
                     .font(.footnote)
                     .foregroundStyle(PaydayForecastText.outlookColor(forecast))
                 Text(verbatim: PaydayForecastText.paydayLine(forecast))

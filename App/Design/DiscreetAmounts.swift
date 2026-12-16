@@ -45,10 +45,12 @@ enum DiscreetAmounts {
         text.replacing(amountPattern, with: mask)
     }
 
-    /// An amount as `MoneyFormatting` writes it in en_GB: an optional sign, an optional
-    /// currency prefix ("US"), the symbol, then digits with thousands commas and pence.
+    /// An amount as `MoneyFormatting` writes it in en_GB: an optional sign, then either a symbol
+    /// (with an optional prefix, as in "US$") or a three-letter code and the formatter's
+    /// no-break space ("CHF 1,234.56", for currencies without a symbol in en_GB; an ordinary
+    /// space doesn't count, so "ABC 7 days" stays), then digits with thousands commas and pence.
     nonisolated(unsafe) private static let amountPattern =
-        /[+\-\u{2212}]?[A-Z]{0,3}[£$€¥]\s?\d[\d,]*(?:\.\d+)?/
+        /[+\-\u{2212}]?(?:[A-Z]{0,3}[£$€¥₹₩₪₦₱₫]|\b[A-Z]{3}[\u{00A0}\u{202F}])\s?\d[\d,]*(?:\.\d+)?/
 
     /// What VoiceOver says for an amount shown alone: the amount, or "Hidden amount".
     static func spokenAmount(_ formatted: String, hidden: Bool) -> String {

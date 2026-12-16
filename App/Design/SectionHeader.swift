@@ -13,6 +13,9 @@ import SwiftUI
 struct SectionHeader<Accessory: View>: View {
     private let title: Text
     private let subtitle: Text?
+    /// What VoiceOver reads for a subtitle with hidden amounts in it ("hidden amount of hidden
+    /// amount saved"); nil to read the subtitle as shown.
+    private let spokenSubtitle: String?
     private let accessory: Accessory
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -33,11 +36,13 @@ struct SectionHeader<Accessory: View>: View {
     ) {
         self.init(
             title: Text(verbatim: String(title)), subtitle: subtitle.map { Text(verbatim: $0) }, accessory: accessory())
+        spokenSubtitle = subtitle.flatMap { $0.contains(DiscreetAmounts.mask) ? DiscreetAmounts.spoken($0) : nil }
     }
 
     private init(title: Text, subtitle: Text?, accessory: Accessory) {
         self.title = title
         self.subtitle = subtitle
+        self.spokenSubtitle = nil
         self.accessory = accessory
     }
 
@@ -57,6 +62,7 @@ struct SectionHeader<Accessory: View>: View {
                     subtitle
                         .font(.subheadline)
                         .foregroundStyle(Design.Palette.textSecondary)
+                        .accessibilityLabel(spokenSubtitle.map { Text(verbatim: $0) } ?? subtitle)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)

@@ -1,4 +1,5 @@
 import XCTest
+import SharedModels
 @testable import DayLedger
 
 /// "Hide amounts" (Today's eye button): what an amount turns into, and where the choice is kept.
@@ -47,6 +48,11 @@ final class DiscreetAmountsTests: XCTestCase {
         XCTAssertEqual(DiscreetAmounts.masked("Biggest: Tesco (£42.10)"), "Biggest: Tesco (••••)")
         XCTAssertEqual(DiscreetAmounts.masked("-£3.40 and +£12"), "•••• and ••••")
         XCTAssertEqual(DiscreetAmounts.masked("€15.00, US$5.00 and $7"), "••••, •••• and ••••")
+        // Currencies en_GB writes with their code (a balance in Swiss francs or złoty).
+        for code in ["CHF", "PLN", "SEK", "JPY"] {
+            let line = "About \(MoneyFormatting.string(minorUnits: 123_456, currencyCode: code)) a day"
+            XCTAssertEqual(DiscreetAmounts.masked(line), "About •••• a day", line)
+        }
         XCTAssertEqual(DiscreetAmounts.masked("12% more than the same days last month"),
                        "12% more than the same days last month", "Percentages and counts stay")
         XCTAssertEqual(DiscreetAmounts.masked("3 payments on Tuesday"), "3 payments on Tuesday")
