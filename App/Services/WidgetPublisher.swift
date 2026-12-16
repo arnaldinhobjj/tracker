@@ -14,6 +14,8 @@ final class WidgetPublisher {
     private let goalStore: GoalWidgetStore?
     /// Money added with the goal widget's button that the app hasn't added yet. Nil with `goalStore`.
     let goalDeposits: GoalWidgetDepositStore?
+    /// The balances widget's file (written by `AccountBalanceService` while the user has it on).
+    let balancesStore: BalancesWidgetStore?
     /// Nil until `attachGoals`: until then the goal widgets' file is left alone.
     private var goals: (() -> [SavingsGoal])?
     private var completedGoals: () -> CompletedGoals = { CompletedGoals() }
@@ -39,6 +41,7 @@ final class WidgetPublisher {
         self.store = store
         goalStore = store.map { GoalWidgetStore(next: $0) }
         goalDeposits = goalStore.map { GoalWidgetDepositStore(next: $0) }
+        balancesStore = store.map { BalancesWidgetStore(next: $0) }
         self.reloadGoals = reloadGoals
         self.repository = repository
         self.bank = bank
@@ -196,6 +199,9 @@ final class WidgetPublisher {
             goalStore.delete()
             goalDeposits?.remove(ids: Set(goalDeposits?.load().map(\.id) ?? []))
             reloadGoals()
+        }
+        if balancesStore?.delete() == true {
+            WidgetCenter.shared.reloadTimelines(ofKind: BalancesWidgetStore.widgetKind)
         }
         if store != nil { sendToWatch(nil) }
     }

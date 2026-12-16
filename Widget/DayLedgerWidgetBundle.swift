@@ -12,6 +12,7 @@ struct DayLedgerWidgetBundle: WidgetBundle {
         PaydayWidget()
         GoalWidget()
         NextBillWidget()
+        BalancesWidget()
         // Controls (Control Centre, the Lock Screen, the Action button) exist from iOS 18.
         if #available(iOS 18.0, *) {
             SpendControl()

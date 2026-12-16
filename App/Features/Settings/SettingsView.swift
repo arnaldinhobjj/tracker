@@ -53,6 +53,8 @@ struct SettingsView: View {
 
                     WalletPassSection(environment: environment)
 
+                    BalancesWidgetSection()
+
                     Section("Privacy") {
                         NavigationLink {
                             PrivacyView(eraser: DataEraser(environment: environment), onErased: onDataErased)

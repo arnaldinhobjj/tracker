@@ -4143,6 +4143,16 @@
         }
       }
     },
+    "Balances widget": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balances widget"
+          }
+        }
+      }
+    },
     "Bank account": {
       "localizations": {
         "en-GB": {
@@ -4915,6 +4925,16 @@
         }
       }
     },
+    "Lets the Balances widget list your accounts and cards on the Home Screen or Lock Screen. Edit the widget to hide amounts. Off by default.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets the Balances widget list your accounts and cards on the Home Screen or Lock Screen. Edit the widget to hide amounts. Off by default."
+          }
+        }
+      }
+    },
     "light": {
       "localizations": {
         "en-GB": {
@@ -5641,6 +5661,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Short a month, on average"
+          }
+        }
+      }
+    },
+    "Show balances in a widget": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show balances in a widget"
           }
         }
       }
