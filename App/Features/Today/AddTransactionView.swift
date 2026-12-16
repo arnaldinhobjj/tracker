@@ -130,6 +130,9 @@ struct AddTransactionView: View {
 
     private func delete() {
         guard let editing else { return }
+        // The saved copy (its category and note may be newer than the sheet's), for Undo.
+        let removed = repository.transaction(id: editing.id) ?? editing
+        let split = repository.split(forTransactionID: editing.id)
         do {
             try repository.deleteManualPayment(id: editing.id)
         } catch {
@@ -139,6 +142,20 @@ struct AddTransactionView: View {
         onChange()
         onDeleted()
         dismiss()
+        let repository = repository
+        let onChange = onChange
+        UndoCenter.shared.offer(String(localized: "Payment deleted")) {
+            Self.restore(removed, split: split, in: repository)
+            onChange()
+        }
+    }
+
+    /// Puts a deleted payment back as it was, split included.
+    static func restore(_ payment: BankTransaction, split: TransactionSplit?, in repository: TransactionRepository) {
+        try? repository.saveManualPayment(payment)
+        if let split {
+            _ = try? repository.setSplit(split, forTransactionID: payment.id)
+        }
     }
 }
 

@@ -96,6 +96,7 @@ struct HistoryView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .undoBar()
         .navigationTitle("All transactions")
         .searchable(text: $model.search, prompt: Text("Merchant, category or amount (>50)"))
         .searchSuggestions {

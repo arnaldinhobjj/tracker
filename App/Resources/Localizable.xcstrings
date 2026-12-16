@@ -1333,6 +1333,16 @@
         }
       }
     },
+    "%@. Undo available.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Undo available."
+          }
+        }
+      }
+    },
     "%@/month": {
       "localizations": {
         "en-GB": {
@@ -4243,6 +4253,16 @@
         }
       }
     },
+    "Category changed": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category changed"
+          }
+        }
+      }
+    },
     "category rules": {
       "localizations": {
         "en-GB": {
@@ -5195,6 +5215,26 @@
         }
       }
     },
+    "Payment deleted": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment deleted"
+          }
+        }
+      }
+    },
+    "Payment split": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment split"
+          }
+        }
+      }
+    },
     "Payments matched to a visit in the last %lld days, at the place of the visit. Bigger circles mean more spent.": {
       "localizations": {
         "en-GB": {
@@ -5645,6 +5685,16 @@
         }
       }
     },
+    "Split changed": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split changed"
+          }
+        }
+      }
+    },
     "Split evenly": {
       "localizations": {
         "en-GB": {
@@ -5671,6 +5721,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Split payment"
+          }
+        }
+      }
+    },
+    "Split removed": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split removed"
           }
         }
       }

@@ -367,10 +367,13 @@ final class TransactionDetailModel {
     /// Sets the category of this transaction and, if `includingSameMerchant`, of every other
     /// transaction from the same merchant. Nil goes back to the automatic category.
     func setCategory(_ category: SpendCategory?, includingSameMerchant: Bool) {
-        var ids = [transaction.id]
+        var before = [transaction]
         if includingSameMerchant {
-            ids += repository.otherTransactions(sameMerchantAs: transaction).map(\.id)
+            before += repository.otherTransactions(sameMerchantAs: transaction)
         }
+        let ids = before.map(\.id)
+        let merchant = transaction.merchant
+        let previousRule = repository.rules?.category(for: merchant)
         do {
             try repository.setUserCategory(category, forTransactionIDs: ids)
             // "All of this merchant's transactions": new ones too.
@@ -381,6 +384,28 @@ final class TransactionDetailModel {
             self.error = UserFacingError(title: String(localized: "Couldn't change the category"),
                                          message: error.localizedDescription, action: .none)
             return
+        }
+        if let updated = repository.transaction(id: transaction.id) {
+            transaction = updated
+        }
+        countSameMerchant()
+        onChange()
+        UndoCenter.shared.offer(String(localized: "Category changed")) { [weak self] in
+            self?.undoCategoryChange(before: before, rule: includingSameMerchant ? (merchant: merchant, category: previousRule) : nil)
+        }
+    }
+
+    /// Puts the categories back exactly as they were, and the merchant's rule when it changed.
+    func undoCategoryChange(before: [BankTransaction], rule: (merchant: String, category: SpendCategory?)?) {
+        do {
+            try repository.restoreCategories(from: before)
+        } catch {
+            self.error = UserFacingError(title: String(localized: "Couldn't undo the change"),
+                                         message: error.localizedDescription, action: .none)
+            return
+        }
+        if let rule {
+            repository.rules?.set(rule.category, for: rule.merchant)
         }
         if let updated = repository.transaction(id: transaction.id) {
             transaction = updated

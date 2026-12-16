@@ -167,6 +167,7 @@ struct TransactionDetailView: View {
             loadPastPayments()
             split = model.repository.split(forTransactionID: model.transaction.id)
         }
+        .undoBar()
         .sheet(isPresented: $isSplitting, onDismiss: reloadSplit) {
             SplitPaymentView(transaction: model.transaction, split: split, repository: model.repository, onChange: model.onChange)
         }
@@ -359,7 +360,31 @@ struct TransactionDetailView: View {
     private func reloadSplit() {
         let before = split
         split = model.repository.split(forTransactionID: model.transaction.id)
-        if split != before, before?.removedFromAmountMinor != nil { model.onChange() }
+        guard split != before else { return }
+        if before?.removedFromAmountMinor != nil {
+            model.onChange() // A dismissed notice: nothing to undo.
+        } else {
+            offerSplitUndo(before: before, after: split)
+        }
+    }
+
+    /// The Undo bar after splitting, changing a split or putting a payment back together.
+    private func offerSplitUndo(before: TransactionSplit?, after: TransactionSplit?) {
+        let message = after == nil ? String(localized: "Split removed")
+            : before == nil ? String(localized: "Payment split") : String(localized: "Split changed")
+        let model = model
+        let id = model.transaction.id
+        UndoCenter.shared.offer(message) {
+            do {
+                try model.repository.setSplit(before, forTransactionID: id)
+            } catch {
+                model.error = UserFacingError(title: String(localized: "Couldn't undo the change"),
+                                              message: error.localizedDescription, action: .none)
+                return
+            }
+            split = model.repository.split(forTransactionID: id)
+            model.onChange()
+        }
     }
 
     // MARK: Earlier payments
