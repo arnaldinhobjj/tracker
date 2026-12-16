@@ -231,6 +231,7 @@ final class AppEnvironment {
         WatchPaymentReceiver.start(in: self) // After ManualPaymentIntents, which it saves through.
         GoalBudgetIntents.start(in: self)
         YearRecapModel.start(in: self)
+        PinnedCategoriesModel.start(in: self)
         WalletPassService.start(in: self)
     }
 

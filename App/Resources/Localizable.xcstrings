@@ -1091,6 +1091,16 @@
         }
       }
     },
+    "%@, %@ last month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@ last month"
+          }
+        }
+      }
+    },
     "%@, %@ of spending": {
       "localizations": {
         "en-GB": {
@@ -4445,6 +4455,16 @@
         }
       }
     },
+    "Keep an eye on up to three categories here, against their budgets or last month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep an eye on up to three categories here, against their budgets or last month."
+          }
+        }
+      }
+    },
     "keep history": {
       "localizations": {
         "en-GB": {
@@ -4771,6 +4791,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Payments matched to a visit in the last %lld days, at the place of the visit. Bigger circles mean more spent."
+          }
+        }
+      }
+    },
+    "Pin categories": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin categories"
+          }
+        }
+      }
+    },
+    "Pinned": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned"
           }
         }
       }
@@ -16853,6 +16893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Up to date"
+          }
+        }
+      }
+    },
+    "Up to three. Each shows this month against its budget, or against last month without one.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to three. Each shows this month against its budget, or against last month without one."
           }
         }
       }
