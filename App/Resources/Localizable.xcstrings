@@ -1193,6 +1193,16 @@
         }
       }
     },
+    "%@: %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        }
+      }
+    },
     "%@: %@ of %@ saved (%lld%%). %@ to go.": {
       "localizations": {
         "en-GB": {
