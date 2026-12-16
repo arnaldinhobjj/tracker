@@ -83,6 +83,13 @@ struct HistoryView: View {
                     }
                 }
             }
+            if model.hasMore {
+                // Lists draw rows lazily: this appears as the user nears the end of the page.
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .onAppear { model.loadMore() }
+                    .accessibilityIdentifier("historyLoadingMore")
+            }
             if model.isTruncated {
                 Text("Showing the latest \(HistoryViewModel.limit). Search to find older transactions.")
                     .font(.footnote)
