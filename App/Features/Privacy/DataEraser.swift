@@ -74,6 +74,7 @@ struct DataEraser {
         // 4. The widgets' copies of today's spending and the payday forecast.
         environment.widgetPublisher.clear()
         PaydayForecastService.current?.clear()
+        ReceiptStore.current?.deleteAll()
 
         // 5. Preferences and sync bookkeeping.
         //    Usage counts go off with them; what was already sent still has to be deleted.
@@ -135,6 +136,7 @@ struct DataEraser {
         try? environment.visitRepository.deleteAll()
         // Savings goals too: left here they would be uploaded into the new account.
         try? environment.cloudSync.goals.deleteAll()
+        ReceiptStore.current?.deleteAll()
 
         // Every Keychain item except the new account's session.
         let store = environment.secureStore
