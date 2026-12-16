@@ -2313,6 +2313,16 @@
         }
       }
     },
+    "A heads-up mid-month when your spending is on course to go over your budgets.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A heads-up mid-month when your spending is on course to go over your budgets."
+          }
+        }
+      }
+    },
     "A likely match: you were here when you paid, but the place's name doesn't match the merchant.": {
       "localizations": {
         "en-GB": {
@@ -3783,12 +3793,32 @@
         }
       }
     },
+    "Carry what's left of a budget into next month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carry what's left of a budget into next month."
+          }
+        }
+      }
+    },
     "Cash flow": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Cash flow"
+          }
+        }
+      }
+    },
+    "Choose System, Light or Dark in Settings.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose System, Light or Dark in Settings."
           }
         }
       }
@@ -3935,6 +3965,26 @@
         }
       }
     },
+    "From mid-December, a story of your year: what you spent, where and your best streak.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From mid-December, a story of your year: what you spent, where and your best streak."
+          }
+        }
+      }
+    },
+    "Give a merchant a name you'll recognise, on your payments and in search.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give a merchant a name you'll recognise, on your payments and in search."
+          }
+        }
+      }
+    },
     "Help & feedback": {
       "localizations": {
         "en-GB": {
@@ -4001,6 +4051,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Less"
+          }
+        }
+      }
+    },
+    "Light or Dark": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light or Dark"
           }
         }
       }
@@ -4201,6 +4261,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refund received %@"
+          }
+        }
+      }
+    },
+    "Rename a merchant": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename a merchant"
+          }
+        }
+      }
+    },
+    "Rollover budgets": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rollover budgets"
           }
         }
       }
@@ -14077,6 +14157,16 @@
         }
       }
     },
+    "Tags from your notes": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags from your notes"
+          }
+        }
+      }
+    },
     "Tap a category to change it. Your choice is kept when your bank updates the transaction, and syncs to your other devices if you use cloud sync. Rules for new transactions, and your own categories, are in Settings → Categories.": {
       "localizations": {
         "en-GB": {
@@ -16459,6 +16549,16 @@
         }
       }
     },
+    "What's new in DayLedger": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's new in DayLedger"
+          }
+        }
+      }
+    },
     "What's stored on this iPhone for the period you choose, as a spreadsheet file. The file isn't encrypted: keep it somewhere safe.": {
       "localizations": {
         "en-GB": {
@@ -16705,6 +16805,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Worked out on this iPhone from payments to the same merchant, of about the same amount, at a regular interval."
+          }
+        }
+      }
+    },
+    "Write #holiday in a payment's note to tag it, then filter and total by tag.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write #holiday in a payment's note to tag it, then filter and total by tag."
           }
         }
       }
@@ -17565,6 +17675,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your week"
+          }
+        }
+      }
+    },
+    "Your year in review": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your year in review"
           }
         }
       }
