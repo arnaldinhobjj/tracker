@@ -48,6 +48,58 @@ An iOS app (SwiftUI, iOS 17+) that combines your spending, the places you visit 
 - **Anonymous usage counts** (optional, off by default): **Settings → Privacy & your data → Share anonymous usage counts** sends the day each of five steps was first reached (first open, bank connected, paywall shown, trial started, subscription started), the app version, a random install number and which paywall design you saw. Never amounts, merchants, categories, places or your account. Sent only to DayLedger's own backend.
 - **Account** (optional): sign in for **DayLedger Pro**, which adds cloud sync (end-to-end encrypted), DayLedger AI and two extra app icons. Pro is **£4.99 a month or £39.99 a year**, each with a **one-week free trial**. The paywall shows how the trial works (full access today, a reminder on day 5, the first charge on day 7), and Pro features show a locked preview with a button to it. Someone whose subscription ended sees a **Welcome back** paywall, with a win-back offer when the App Store has one for them (iOS 18). **Settings → Invite & codes** can share a free-month offer code and redeem one; it stays hidden until an offer code is configured. DayLedger asks for an App Store rating only after a good moment (a month within budget, or the tenth open), at most three times a year. Everything above except the AI features and cloud sync works without an account.
 
+
+### Added in the second improvement plan
+
+- **Year in review**: from late December a swipeable story of the year: the total against last year, top categories and merchants, the biggest and quietest month, the longest streak, no-spend days and the number of payments. Its share images keep the no-amounts rule.
+- **Rollover budgets**: a **Roll over** switch per budget. When it's on, last month's leftover is added to this month's limit, or last month's overspend is taken off it (one month deep, never below £0). The Today allowance, alerts and widgets all use the rolled-over limit.
+- **Rename a merchant**: on a payment's page, a name of your own for every payment from that merchant. Search finds both names, and the statement text stays on the page.
+- **Goal reached**: a short celebration on the goal's page (none with Reduce Motion), then **Mark as done** moves the goal to Completed.
+- **Bills and subscriptions apart**: Regular payments lists Subscriptions and Bills separately, each with its own monthly and yearly total. You can move one from its row.
+- **Add a payment from anywhere**: a Siri and Shortcuts action, and a Control Centre control that opens the Add payment sheet.
+- **Require after**: **Settings → Lock** asks again straight away, after 1 minute or after 5 minutes.
+- **Appearance**: System, Light or Dark, beside the app icon choice.
+- **More cancel guides** for common UK subscriptions, each linking to the service's official cancel page.
+- **Freshness on Today**: "Updated N min ago" under the hero card. When an update fails, a banner explains why, with **Retry**, or **Reconnect** when the bank's access has ended.
+- **Split a payment** into 2 to 5 parts, each with its own amount and category. Totals, budgets, charts, widgets and exports count the parts as separate payments.
+- **Tags**: words starting with `#` in a note become tags. All transactions has a **Tag** filter chip, and a Tags page shows each tag's total and count this year.
+- **Bulk edit**: **Select** in All transactions picks payments to move to a category or to count in spending or not, all in one go.
+- **Pace alert** (optional, off by default): once a month, between the 10th and the 25th, a notification if your budgeted spending is on course to end over your total budget.
+- **Spending calendar**: a month grid shaded by daily spending, with no-spend days marked. The bills calendar shows the month's total and what's due this week.
+- **Hide amounts**: the eye button on Today shows "••••" in place of amounts across the app, and widgets have the same option in Edit Widget. VoiceOver says "Hidden amount".
+- **Goal widget**: Home and Lock Screen widgets for one goal. A button on the small widget adds a set amount (£10 unless you change it in Edit Widget).
+- **Goals and budgets in Shortcuts**: "Add money to a goal", "Set a budget" and "How close am I to my goal?". Done goals are left out of these, the weekly review and the Add to goal quick action.
+- **Help and feedback** in Settings: email support (with the app and iOS version only), the privacy policy and **Rate DayLedger**.
+- **Receipt photos**: on a payment's page, add a receipt from the camera, your photos or a document scan. Receipts stay on this iPhone: they are never synced or backed up, and they're deleted with the payment.
+- **Back up and restore without an account**: **Settings → Backup** saves one file (payments and your edits, splits, manual payments, budgets, goals, rules, categories and renames) through the share sheet. **Restore** merges a backup without making duplicates. The file isn't encrypted, and the screen says so.
+- **Cash flow**: money in, money out and what was left over each of the last 12 months, leaving out transfers between your own accounts.
+- **Low balance warning** (optional, off by default): when your balances minus the bills due before payday fall below an amount you choose.
+- **No-spend challenge**: for this weekend, the next 7 days or days you pick, with a card on Today and a badge when you finish.
+- **Spending map**: Places switches between visits and spending. Pins are sized by what you spent there in the last 30 days.
+- **iPad keyboard shortcuts** (⌘F, ⌘N, ⌘1 to ⌘5, ⌘R). The iPad app also runs on Apple silicon Macs.
+- **One-tap budgets**: with two full months of history and no budgets yet, **Set budgets from my average**.
+- **Apple Watch second page**: up to four budgets and the last five payments. Merchants are hidden while Require Face ID is on. The main page says how much you're over today.
+- **Faster All transactions**: the last 3 months load first and more load as you scroll. Search and filters still cover everything.
+- **Expected refunds**: mark a payment **Waiting for a refund**. A refund from the same merchant within 60 days marks it received, and you get one reminder after 14 days.
+- **Leave an account out**: per bank account, **Count in spending** off keeps its payments out of totals, budgets, widgets and AI, but still in history and balances. This month's See all page also breaks spending down **By account**.
+- **Next bill widget** for the Lock Screen.
+- **Compare two months** side by side, by category, sorted by the biggest change.
+- **Pinned categories**: up to three categories on Today, each with a slim bar against its budget, or against last month without one.
+- **Search in Settings** ("Face ID" finds Lock).
+- **What's new**: one sheet after an update.
+- **Round-ups idea**: on a goal's page, what rounding up last month's payments would have saved, with **Add to this goal**. DayLedger never moves money itself.
+- **Free against Pro** table on the paywall, and the yearly plan's price per week.
+- **On-device AI** (iOS 26 with Apple Intelligence, free, nothing is sent):
+  - the category review suggests a category for each payment;
+  - without Pro, last month's review can be written on the iPhone.
+  The cloud AI now also sorts merchants into your own categories, and its suggested question chips appear in Insights too.
+- **Price rise and new subscription alerts** (optional, off by default).
+- **Undo**: after a category change, a split, or deleting a manual payment, an Undo bar for about five seconds.
+- **Liquid Glass** on iOS 26 for the Today hero, the add button and cards. Older iOS keeps the previous look.
+- **Cash payment from the watch**: an amount set with the Digital Crown and a recent merchant, saved on the iPhone.
+- **Linux tests in CI**: the SharedModels tests also run in a Linux job, so most logic fails fast.
+- **Accessibility audit**: a UI test runs Xcode's accessibility audit on the main screens.
+
 > "DayLedger" is a placeholder name.
 
 ---
@@ -258,6 +310,8 @@ Key flows:
 - **iPhone search index**: merchant names, category names and regular payments (no amounts, no single transactions) go into the iPhone's on-device Spotlight index after each bank sync. Nothing leaves the iPhone. With **Require Face ID** on, the next bank sync empties the index and nothing is added while it stays on (so search results can't show merchants without unlocking); sample data is never indexed, and "Delete all my data" empties it.
 - **Account balances** are read from the bank and kept on the iPhone only, with about 120 days of history. They are not synced, and stay out of widgets, the watch, exports, share images and AI prompts; the Until payday widget gets only what's left after bills, the daily pace, the estimate and the payday date.
 - **Apple Watch**: the iPhone sends the watch only today's total, what's left today and the streak, over WatchConnectivity.
+- **Receipt photos and backups stay on the device**: receipts are kept in the app's own storage on this iPhone, never synced and never put in a backup file. A backup file only goes where you send it with the share sheet.
+- **On-device AI sends nothing**: category suggestions and the review written on the iPhone use Apple's on-device model (iOS 26). Nothing leaves the iPhone, and you don't need Pro or DayLedger AI turned on.
 - **App Attest** protects the two functions that hold DayLedger's secrets or spend its money (`truelayer-token`, `ai-suggest`): each install registers a Secure Enclave key once (attested by Apple), then signs every request body with it. The backend checks the signature and a counter that must always go up, so requests can't be forged by a script or replayed. The key belongs to the install, not to you: nothing about you is stored. Devices that can't attest (the simulator) send no signature; see `APP_ATTEST_MODE` in [`supabase/README.md`](supabase/README.md) for when that is refused.
 - **Privacy manifests**: `App/PrivacyInfo.xcprivacy` (UserDefaults reasons `CA92.1` and `1C8F.1`; collected data: email address, user ID, purchase history, other financial info, coarse and precise location, all linked to the account and used only for app functionality; and product interaction, not linked to you, used for analytics (the opt-in usage counts); none used for tracking) and `Widget/PrivacyInfo.xcprivacy` (nothing collected, no required-reason APIs). Keep the App Store Connect privacy label in line with them; [`docs/app-store-listing.md`](docs/app-store-listing.md) has the answers. Financial info and location are end-to-end encrypted but declared anyway, to be conservative.
 

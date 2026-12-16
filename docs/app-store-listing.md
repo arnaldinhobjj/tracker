@@ -40,12 +40,14 @@ budget,expense,tracker,money,open banking,subscription,bills,savings,goals,net w
 > • Reminders before renewals and a warning a week before a bank's access expires
 >
 > BUDGETS AND GOALS
-> • Monthly budgets per category, filled in from your average if you like
+> • Monthly budgets per category, filled in from your average in one tap, with rollover if you like
 > • Alerts near and over a budget, with quiet hours and a weekly limit
 > • Savings goals with the amount you need each month
 >
 > YOUR WAY
 > • Your own categories, cash payments and statement imports for older history
+> • Split a payment, tag it from its note, attach a receipt photo, or undo a change
+> • Back up to a file and restore it, no account needed
 > • Search, filter chips and a quick swipe-through review of categories
 > • Widgets for the Home Screen and Lock Screen, a Control Centre control, Apple Watch complications and iPad
 > • Siri: "How much have I spent today in DayLedger?"
@@ -54,7 +56,8 @@ budget,expense,tracker,money,open banking,subscription,bills,savings,goals,net w
 > • No account needed. Your data stays on your iPhone unless you turn on cloud sync
 > • Cloud sync is end-to-end encrypted: we can't read your merchants, amounts or places
 > • No ads, no tracking. Anonymous usage counts are off unless you turn them on
-> • Optional Face ID lock
+> • Optional Face ID lock, and an eye button that hides amounts
+> • On iOS 26, on-device AI sorts payments and reviews your month for free, with nothing sent
 >
 > DAYLEDGER PRO
 > End-to-end encrypted sync and backup across your devices, DayLedger AI (ask about your spending, a review of last month, budget suggestions and event suggestions from your routine) and extra app icons. £4.99 a month or £39.99 a year, each with a one-week free trial. Payment is charged to your Apple ID when the trial ends unless cancelled at least 24 hours before. Subscriptions renew automatically; manage or cancel them in your App Store account settings.
@@ -116,6 +119,13 @@ Answers for App Store Connect → App Privacy, matching `App/PrivacyInfo.xcpriva
 | Usage Data → Product Interaction | Yes | **No** | No | **Analytics** | Opt-in anonymous usage counts (off by default): the day each of five steps was first reached, the app version, a random install number and the paywall variant |
 
 Not collected: balances (kept on the iPhone only), contacts, health, browsing or search history, diagnostics (MetricKit stays on the device), photos, audio, other identifiers.
+
+Also not collected:
+- **Receipt photos** stay in the app's storage on the iPhone. They are never synced or uploaded, and they aren't in backup files.
+- **Backups without an account** are files you save and share yourself. DayLedger never receives them.
+- **On-device AI** (category suggestions and the review written on the iPhone, iOS 26) runs on Apple's on-device model, and nothing is sent.
+
+The Photos and camera access used for receipts is not data collection, because nothing leaves the device.
 
 Re-check this table whenever `App/PrivacyInfo.xcprivacy` changes.
 
