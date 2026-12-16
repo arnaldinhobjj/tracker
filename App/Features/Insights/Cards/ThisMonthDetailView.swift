@@ -48,6 +48,8 @@ struct ThisMonthDetailView: View {
                 }
             }
 
+            ByAccountSection(repository: repository, month: model.month)
+
             if model.hasTransactions {
                 Section {
                     charts.dailyChart
@@ -299,5 +301,51 @@ struct ThisMonthDetailView: View {
             }
         }
         .padding(.vertical, 6)
+    }
+}
+
+/// "By account": what each account spent this month, largest first, and the accounts left out of
+/// spending. Shown when payments came from more than one account.
+private struct ByAccountSection: View {
+    let repository: TransactionRepository
+    let month: DateInterval
+
+    var body: some View {
+        let scope = repository.accountScope()
+        let rows = scope.spendingByAccount(repository.transactions(from: month.start, to: month.end))
+        if rows.count > 1 {
+            Section {
+                ForEach(rows) { row in
+                    LabeledContent {
+                        if row.isLeftOut {
+                            Text("Left out of spending")
+                        } else {
+                            Text(MoneyFormatting.string(minorUnits: row.spentMinor)).monospacedDigit()
+                        }
+                    } label: {
+                        Text(Self.name(for: row.accountID))
+                    }
+                    .accessibilityIdentifier("byAccountRow")
+                }
+            } header: {
+                Text("By account")
+            } footer: {
+                Text("Choose which accounts count in spending in Settings → Bank accounts.")
+            }
+        }
+    }
+
+    /// The bank's name for the account ("Monzo · Current account"), from the Balances card.
+    @MainActor
+    static func name(for accountID: String) -> String {
+        switch accountID {
+        case ManualPayment.accountID: return String(localized: "Added by hand")
+        case CSVImport.accountID: return String(localized: "Imported")
+        default:
+            if let balance = AccountBalanceService.current?.summary.balances.first(where: { $0.accountID == accountID }) {
+                return "\(balance.providerName) · \(balance.name)"
+            }
+            return String(localized: "Bank account")
+        }
     }
 }

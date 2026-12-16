@@ -4123,6 +4123,16 @@
         }
       }
     },
+    "Bank account": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bank account"
+          }
+        }
+      }
+    },
     "Below": {
       "localizations": {
         "en-GB": {
@@ -4189,6 +4199,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Budgets with rollover, the payday forecast, savings goals, recaps and widgets stay free on this iPhone."
+          }
+        }
+      }
+    },
+    "By account": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By account"
           }
         }
       }
@@ -4299,6 +4319,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose System, Light or Dark in Settings."
+          }
+        }
+      }
+    },
+    "Choose which accounts count in spending in Settings → Bank accounts.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose which accounts count in spending in Settings → Bank accounts."
           }
         }
       }
@@ -4831,6 +4861,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Left each month over the last 12 months"
+          }
+        }
+      }
+    },
+    "Left out of spending": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left out of spending"
           }
         }
       }
@@ -17153,6 +17193,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn it on in Settings to log the places you visit and match them with your spending."
+          }
+        }
+      }
+    },
+    "Turn off Count in spending for an account you don't want in totals, budgets, widgets or AI, like a joint or business account. Its payments stay in your history and its balance on the Balances card.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off Count in spending for an account you don't want in totals, budgets, widgets or AI, like a joint or business account. Its payments stay in your history and its balance on the Balances card."
           }
         }
       }

@@ -17,6 +17,10 @@ final class TransactionRepository {
     var onDeleted: (@MainActor ([BankTransaction]) -> Void)?
     /// Merchants the user always puts in a category: applied to new transactions.
     var rules: MerchantCategoryRules?
+    /// Accounts the user left out of spending (set when the app starts). Every list read below
+    /// applies it, so their payments are listed but don't count (`AccountScope`). Single payments
+    /// read by id are left as stored, so a payment's page shows its own switch as the user set it.
+    var accountScope: () -> AccountScope = { AccountScope() }
 
     init(container: ModelContainer) {
         self.container = container
@@ -31,7 +35,7 @@ final class TransactionRepository {
             predicate: #Predicate { $0.timestamp >= start && $0.timestamp < end },
             sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
         )
-        return ((try? context.fetch(descriptor)) ?? []).flatMap(\.payments)
+        return scoped(((try? context.fetch(descriptor)) ?? []).flatMap(\.payments))
     }
 
     /// Payments in `[start, end)` as the bank charged them, split or not (duplicate charges are
@@ -41,13 +45,20 @@ final class TransactionRepository {
             predicate: #Predicate { $0.timestamp >= start && $0.timestamp < end },
             sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
         )
-        return ((try? context.fetch(descriptor)) ?? []).map(\.domain)
+        return scoped(((try? context.fetch(descriptor)) ?? []).map(\.domain))
     }
 
     /// Every payment, with split payments read as their parts (for exports). Cloud sync and
     /// imports use `allStored()`, which has each payment once, as the bank sent it.
     func allPayments() -> [BankTransaction] {
-        allStored().flatMap(\.payments)
+        scoped(allStored().flatMap(\.payments))
+    }
+
+    /// The payments as spending should see them: those from left-out accounts don't count.
+    private func scoped(_ payments: [BankTransaction]) -> [BankTransaction] {
+        let scope = accountScope()
+        guard !scope.excludedAccountIDs.isEmpty else { return payments }
+        return payments.map(scope.applied(to:))
     }
 
     func transactions(on day: Date, calendar: Calendar = .current) -> [BankTransaction] {
@@ -194,13 +205,13 @@ final class TransactionRepository {
         }
         if query.isEmpty, category == nil {
             descriptor.fetchLimit = limit
-            return Array(((try? context.fetch(descriptor)) ?? []).flatMap(\.payments).prefix(limit))
+            return scoped(Array(((try? context.fetch(descriptor)) ?? []).flatMap(\.payments).prefix(limit)))
         }
         // Filtered in memory: #Predicate can't fold accents, and a few thousand rows are quick.
         let matches = ((try? context.fetch(descriptor)) ?? []).lazy.flatMap(\.payments)
             .filter { category == nil || $0.category == category }
             .filter { query.isEmpty || Self.matches($0, query) }
-        return Array(matches.prefix(limit))
+        return scoped(Array(matches.prefix(limit)))
     }
 
     /// Text in the merchant (as the bank names it or as the user renamed it), statement, category or note, or an amount ("12.99", ">50").
@@ -243,7 +254,7 @@ final class TransactionRepository {
         let merchant = transaction.merchant
         let id = transaction.id
         let descriptor = FetchDescriptor<StoredTransaction>(predicate: #Predicate { $0.merchant == merchant && $0.id != id })
-        return ((try? context.fetch(descriptor)) ?? []).map(\.domain)
+        return scoped(((try? context.fetch(descriptor)) ?? []).map(\.domain))
     }
 
     /// Every transaction from this merchant (as the bank names it) since `start`, newest first.
@@ -252,7 +263,7 @@ final class TransactionRepository {
             predicate: #Predicate { $0.merchant == merchant && $0.timestamp >= start },
             sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
         )
-        return ((try? context.fetch(descriptor)) ?? []).flatMap(\.payments)
+        return scoped(((try? context.fetch(descriptor)) ?? []).flatMap(\.payments))
     }
 
     /// Sets the category the user chose for these transactions, or with nil goes back to the
