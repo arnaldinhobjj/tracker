@@ -43,10 +43,11 @@ struct DesignCardStyle: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Design.Radius.lg, style: .continuous)
+        let radius = Design.Glass.isAvailable ? Design.Radius.glassCard : Design.Radius.lg
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
             .padding(padding)
-            .background(Design.Palette.cardBackground, in: shape)
+            .designGlassSurface(in: shape)
             // With Increase Contrast on, an outline separates the card from the screen behind it.
             .overlay {
                 if contrast == .increased {
@@ -57,10 +58,53 @@ struct DesignCardStyle: ViewModifier {
     }
 }
 
+/// A card's surface: Liquid Glass on iOS 26 (which turns frosted by itself with Reduce
+/// Transparency on), the solid card colour before.
+private struct DesignGlassSurface<S: Shape>: ViewModifier {
+    let shape: S
+    var tint: Color?
+
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            content.glassEffect(tint.map { Glass.regular.tint($0) } ?? .regular, in: shape)
+        } else {
+            content.background(Design.Palette.cardBackground, in: shape)
+        }
+        #else
+        content.background(Design.Palette.cardBackground, in: shape)
+        #endif
+    }
+}
+
+extension View {
+    /// The card surface in `shape`: glass on iOS 26, the solid card colour before.
+    /// - Parameter tint: A colour the glass picks up (iOS 26 only), for a hero surface.
+    func designGlassSurface<S: Shape>(in shape: S, tint: Color? = nil) -> some View {
+        modifier(DesignGlassSurface(shape: shape, tint: tint))
+    }
+}
+
 extension View {
     /// Puts this view on a card surface: padding, card background and rounded corners.
     func designCard(padding: CGFloat = Design.Spacing.lg) -> some View {
         modifier(DesignCardStyle(padding: padding))
+    }
+}
+
+extension View {
+    /// The app's main action button in a toolbar: prominent glass on iOS 26, unchanged before.
+    @ViewBuilder
+    func designProminentGlassButton() -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            buttonStyle(.glassProminent)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 }
 
