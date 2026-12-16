@@ -74,6 +74,10 @@ struct CategoryWidgetIntent: WidgetConfigurationIntent {
     @Parameter(title: "Category")
     var category: WidgetCategoryOption?
 
+    /// Amounts show as "••••" (percentages and names still show).
+    @Parameter(title: "Hide amounts", default: false)
+    var hidesAmounts: Bool
+
     init() {}
 
     init(category: WidgetCategoryOption) {
@@ -87,6 +91,8 @@ struct CategoryWidgetIntent: WidgetConfigurationIntent {
 struct CategoryEntry: TimelineEntry {
     let date: Date
     let state: CategoryWidgetState
+    /// The widget's Hide amounts option.
+    var hidesAmounts = false
 }
 
 /// What the category widget has to show.
@@ -119,7 +125,8 @@ struct CategoryProvider: AppIntentTimelineProvider {
         let now = Date()
         WidgetCategories.load()
         let snapshot = context.isPreview ? .largePlaceholder : store?.load()
-        return CategoryEntry(date: now, state: CategoryWidgetState(snapshot: snapshot, category: configuration.spendCategory, at: now))
+        return CategoryEntry(date: now, state: CategoryWidgetState(snapshot: snapshot, category: configuration.spendCategory, at: now),
+                             hidesAmounts: configuration.hidesAmounts)
     }
 
     func timeline(for configuration: CategoryWidgetIntent, in context: Context) async -> Timeline<CategoryEntry> {
@@ -132,8 +139,10 @@ struct CategoryProvider: AppIntentTimelineProvider {
 
         // Two entries: now, and midnight, when today's figure (and on the 1st the month's) restarts.
         let entries = [
-            CategoryEntry(date: now, state: CategoryWidgetState(snapshot: snapshot, category: category, at: now)),
-            CategoryEntry(date: midnight, state: CategoryWidgetState(snapshot: snapshot, category: category, at: midnight)),
+            CategoryEntry(date: now, state: CategoryWidgetState(snapshot: snapshot, category: category, at: now),
+                          hidesAmounts: configuration.hidesAmounts),
+            CategoryEntry(date: midnight, state: CategoryWidgetState(snapshot: snapshot, category: category, at: midnight),
+                          hidesAmounts: configuration.hidesAmounts),
         ]
         return Timeline(entries: entries, policy: .after(midnight.addingTimeInterval(60)))
     }
@@ -146,7 +155,7 @@ struct CategorySpendWidget: Widget {
             CategoryWidgetView(entry: entry)
         }
         .configurationDisplayName("Category spending")
-        .description("One category's spending today and this month, and its budget. Edit the widget to choose the category.")
+        .description("One category's spending today and this month, and its budget. Edit the widget to choose the category or hide amounts.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }
@@ -157,9 +166,10 @@ struct CategorySpendWidget: Widget {
 private struct CategoryWording {
     let figures: CategoryFigures
     let currency: String
+    var hidesAmounts = false
 
     private func money(_ minor: Int) -> String {
-        MoneyFormatting.string(minorUnits: minor, currencyCode: currency)
+        WidgetAmounts.money(minorUnits: minor, currencyCode: currency, hidden: hidesAmounts)
     }
 
     var name: String { figures.category.displayName }
@@ -201,7 +211,7 @@ struct CategoryWidgetView: View {
         Group {
             switch entry.state {
             case .figures(let figures, let currency):
-                let wording = CategoryWording(figures: figures, currency: currency)
+                let wording = CategoryWording(figures: figures, currency: currency, hidesAmounts: entry.hidesAmounts)
                 switch family {
                 case .systemMedium: CategoryMediumView(wording: wording)
                 case .accessoryRectangular: CategoryRectangularView(wording: wording)
@@ -349,4 +359,64 @@ private struct CategoryRectangularView: View {
     CategorySpendWidget()
 } timeline: {
     CategoryEntry(date: .now, state: CategoryWidgetState(snapshot: .largePlaceholder, category: .groceries, at: .now))
+}
+
+// MARK: - Hide amounts
+
+/// The one setting of the spending, payday and next bill widgets (the category widget has it beside
+/// its category): amounts show as "••••".
+struct HideAmountsWidgetIntent: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource { "Widget options" }
+    static var description: IntentDescription { IntentDescription("Choose whether the widget shows amounts.") }
+
+    @Parameter(title: "Hide amounts", default: false)
+    var hidesAmounts: Bool
+
+    init() {}
+}
+
+private struct WidgetHidesAmountsKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// The widget's Hide amounts option, for its views.
+    var widgetHidesAmounts: Bool {
+        get { self[WidgetHidesAmountsKey.self] }
+        set { self[WidgetHidesAmountsKey.self] = newValue }
+    }
+}
+
+/// An entry of a widget that had no settings, with its Hide amounts option.
+struct HidingAmountsEntry<Base: TimelineEntry>: TimelineEntry {
+    let base: Base
+    let hidesAmounts: Bool
+    var date: Date { base.date }
+    var relevance: TimelineEntryRelevance? { base.relevance }
+}
+
+/// Gives a widget that had no settings the Hide amounts option: its own provider still reads the
+/// App Group as before, and each entry carries the option. The widget's kind stays the same, so
+/// widgets people already placed keep working.
+struct HidingAmountsProvider<Base: TimelineProvider>: AppIntentTimelineProvider {
+    let base: Base
+
+    func placeholder(in context: Context) -> HidingAmountsEntry<Base.Entry> {
+        HidingAmountsEntry(base: base.placeholder(in: context), hidesAmounts: false)
+    }
+
+    func snapshot(for configuration: HideAmountsWidgetIntent, in context: Context) async -> HidingAmountsEntry<Base.Entry> {
+        let entry = await withCheckedContinuation { continuation in
+            base.getSnapshot(in: context) { continuation.resume(returning: $0) }
+        }
+        return HidingAmountsEntry(base: entry, hidesAmounts: configuration.hidesAmounts)
+    }
+
+    func timeline(for configuration: HideAmountsWidgetIntent, in context: Context) async -> Timeline<HidingAmountsEntry<Base.Entry>> {
+        let timeline = await withCheckedContinuation { continuation in
+            base.getTimeline(in: context) { continuation.resume(returning: $0) }
+        }
+        let hides = configuration.hidesAmounts
+        return Timeline(entries: timeline.entries.map { HidingAmountsEntry(base: $0, hidesAmounts: hides) }, policy: timeline.policy)
+    }
 }

@@ -302,6 +302,7 @@
 		CC15CAB14B6E9A813F0D8F4F /* BankKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3CFCABE4ABA01105B912BEBD /* BankKit */; };
 		CDABC321BABF25AAE6E65B9C /* PaydayForecastServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C34827AB5425B43310C0F57F /* PaydayForecastServiceTests.swift */; };
 		CDF5EDFD2D3B8FFDAAFB4CE5 /* SyncStatusBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8334F416EFCFE8AE671DFB0A /* SyncStatusBar.swift */; };
+		CE2980DBF6A6B8537BE94425 /* NextBillWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B0C706295A69A1A659E3345 /* NextBillWidget.swift */; };
 		D0E2E66D847DB777054EC85B /* SupportSectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7DB76AA24AB0FE561AC7467 /* SupportSectionTests.swift */; };
 		D1A157987B70DA7038ABFF50 /* TransactionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA45C6C6FB058332677243F /* TransactionRow.swift */; };
 		D26F0DA12A6649CDE38476A4 /* BudgetAlertService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75ADB4C75083560B9383B795 /* BudgetAlertService.swift */; };
@@ -442,6 +443,7 @@
 		091505FDA792FD004AC69F5A /* ReceiptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptStore.swift; sourceTree = "<group>"; };
 		0A129AA49AD787F91789B9FA /* DayLedgerWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DayLedgerWidget.entitlements; sourceTree = "<group>"; };
 		0AC37038097FB763B76C5B9A /* ItemLinkViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemLinkViews.swift; sourceTree = "<group>"; };
+		0B0C706295A69A1A659E3345 /* NextBillWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextBillWidget.swift; sourceTree = "<group>"; };
 		0CA92EA39A73F757F305215A /* NotificationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPolicy.swift; sourceTree = "<group>"; };
 		0CCF4A2A6F0F13A47BD7A9C3 /* RoundUpsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundUpsUITests.swift; sourceTree = "<group>"; };
 		0EC5C195EA2D6C29E5B5E889 /* HabitsDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitsDetailView.swift; sourceTree = "<group>"; };
@@ -876,6 +878,7 @@
 				3588C0D9935F0628DC898B28 /* GoalWidget.swift */,
 				67381585BE28958806D9452D /* Info.plist */,
 				FCAC8716A51526F980BFF816 /* Localizable.xcstrings */,
+				0B0C706295A69A1A659E3345 /* NextBillWidget.swift */,
 				95A6AF2AE97D61CCEC6DC9C0 /* OpenAddPaymentIntent.swift */,
 				13FDA772501FAA0A5C778B7E /* OpenTodayIntent.swift */,
 				7D4EDB9470308385C6998855 /* PaydayWidget.swift */,
@@ -2073,6 +2076,7 @@
 				EB5CE9D5F624C35E34223232 /* DayLedgerWidgetBundle.swift in Sources */,
 				6C4E67AA5346F2FC8B99935C /* DesignTokens.swift in Sources */,
 				5AF43A88778CA171173DC06B /* GoalWidget.swift in Sources */,
+				CE2980DBF6A6B8537BE94425 /* NextBillWidget.swift in Sources */,
 				7BA5AE5C4D473E36962F58B2 /* OpenAddPaymentIntent.swift in Sources */,
 				0EB90285BDAD78A7BD0AD7C8 /* OpenTodayIntent.swift in Sources */,
 				8CC2D4CAE70323A04E0AE8C6 /* PaydayWidget.swift in Sources */,
