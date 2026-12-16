@@ -261,6 +261,16 @@
         }
       }
     },
+    "%@ close to the limit": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ close to the limit"
+          }
+        }
+      }
+    },
     "%@ for the first %@, then %@": {
       "localizations": {
         "en-GB": {
@@ -507,6 +517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ more a year"
+          }
+        }
+      }
+    },
+    "%@ more budgets": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ more budgets"
           }
         }
       }
@@ -2977,6 +2997,16 @@
         }
       }
     },
+    "All %@ under their limit": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All %@ under their limit"
+          }
+        }
+      }
+    },
     "All %lld under their limit": {
       "localizations": {
         "en-GB": {
@@ -3437,6 +3467,16 @@
         }
       }
     },
+    "Fills in each category's average over the last %lld full months, for you to check and save.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fills in each category's average over the last %lld full months, for you to check and save."
+          }
+        }
+      }
+    },
     "Help & feedback": {
       "localizations": {
         "en-GB": {
@@ -3463,6 +3503,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rate DayLedger"
+          }
+        }
+      }
+    },
+    "Set budgets from my average": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set budgets from my average"
           }
         }
       }

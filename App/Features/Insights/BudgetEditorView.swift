@@ -7,6 +7,9 @@ struct BudgetEditorView: View {
     let model: InsightsViewModel
     /// DayLedger AI, to suggest budgets (only offered when it's available).
     var assistant: SpendingAssistant?
+    /// Amounts to fill in when the editor opens (the Budgets card's "Set budgets from my
+    /// average"); nothing is saved until Save.
+    var prefill: [SpendCategory: Int] = [:]
 
     @Environment(\.dismiss) private var dismiss
     @State private var texts: [SpendCategory: String] = [:]
@@ -111,6 +114,12 @@ struct BudgetEditorView: View {
                 }
                 averages = model.averageBudgets()
                 rollover = BudgetRollover.enabledCategories
+                if !prefill.isEmpty {
+                    for (category, amount) in prefill where budgetable.contains(category) {
+                        texts[category] = Self.text(for: amount)
+                    }
+                    filledFromAverage = true
+                }
             }
         }
     }
