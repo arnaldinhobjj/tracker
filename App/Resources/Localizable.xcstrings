@@ -3427,6 +3427,46 @@
         }
       }
     },
+    "Ask about your spending and get suggestions from an anonymised summary. Nothing changes until you approve it.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask about your spending and get suggestions from an anonymised summary. Nothing changes until you approve it."
+          }
+        }
+      }
+    },
+    "Budgets that roll what's left into next month, with a daily allowance.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budgets that roll what's left into next month, with a daily allowance."
+          }
+        }
+      }
+    },
+    "Budgets with rollover and the payday forecast": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budgets with rollover and the payday forecast"
+          }
+        }
+      }
+    },
+    "Budgets with rollover, the payday forecast, savings goals, recaps and widgets stay free on this iPhone.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budgets with rollover, the payday forecast, savings goals, recaps and widgets stay free on this iPhone."
+          }
+        }
+      }
+    },
     "DayLedger support": {
       "localizations": {
         "en-GB": {
@@ -3487,6 +3527,16 @@
         }
       }
     },
+    "More than a list of what you spent: budgets, a forecast to payday, goals and recaps, from your bank's payments.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than a list of what you spent: budgets, a forecast to payday, goals and recaps, from your bank's payments."
+          }
+        }
+      }
+    },
     "Privacy policy": {
       "localizations": {
         "en-GB": {
@@ -3517,12 +3567,22 @@
         }
       }
     },
-    "Spending, budgets and insights": {
+    "Savings goals and recaps": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spending, budgets and insights"
+            "value": "Savings goals and recaps"
+          }
+        }
+      }
+    },
+    "Savings goals, plus a recap of every month and year.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Savings goals, plus a recap of every month and year."
           }
         }
       }
@@ -6497,16 +6557,6 @@
         }
       }
     },
-    "Events proposed from an anonymised summary of your routine. Nothing is added until you approve it.": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Events proposed from an anonymised summary of your routine. Nothing is added until you approve it."
-          }
-        }
-      }
-    },
     "Every goal reached": {
       "localizations": {
         "en-GB": {
@@ -7793,16 +7843,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Insights"
-          }
-        }
-      }
-    },
-    "Insights, budgets and regular payments, worked out for you.": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Insights, budgets and regular payments, worked out for you."
           }
         }
       }
@@ -11877,16 +11917,6 @@
         }
       }
     },
-    "See what you spend each day, where it goes, and how the month is shaping up.": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See what you spend each day, where it goes, and how the month is shaping up."
-          }
-        }
-      }
-    },
     "Sends an anonymised summary (place names, usual days and times, weekly spend per category rounded to £5, busy/free times) through DayLedger's server to Anthropic's Claude. Neither is stored by DayLedger.": {
       "localizations": {
         "en-GB": {
@@ -12593,16 +12623,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spending over the last six months"
-          }
-        }
-      }
-    },
-    "Spending, widgets, places and your calendar diary stay free on this iPhone.": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spending, widgets, places and your calendar diary stay free on this iPhone."
           }
         }
       }
@@ -14327,16 +14347,6 @@
         }
       }
     },
-    "Today's spending at a glance, in the app and on your Home Screen.": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today's spending at a glance, in the app and on your Home Screen."
-          }
-        }
-      }
-    },
     "Tomorrow": {
       "localizations": {
         "en-GB": {
@@ -15425,6 +15435,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What DayLedger collects"
+          }
+        }
+      }
+    },
+    "What you'll have left before payday, with your bills counted.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you'll have left before payday, with your bills counted."
           }
         }
       }
