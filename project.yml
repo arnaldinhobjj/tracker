@@ -160,7 +160,8 @@ targets:
 
   # Apple Watch app: today's total, left to spend today and the streak, as the iPhone sends them
   # (App/Services/WatchSender.swift). No bank access, network or sign-in on the watch. It compiles
-  # WatchGlance.swift from SharedModels directly (Foundation only) instead of linking the package.
+  # WatchGlance.swift and WatchPayment.swift from SharedModels directly (Foundation only) instead
+  # of linking the package. Its + adds a cash payment, which the iPhone saves.
   DayLedgerWatch:
     type: application
     platform: watchOS
@@ -172,6 +173,8 @@ targets:
         buildPhase: resources
       - path: Watch/Shared
       - path: Packages/DayLedgerKit/Sources/SharedModels/WatchGlance.swift
+      # Cash payments added on the watch (sent to the iPhone).
+      - path: Packages/DayLedgerKit/Sources/SharedModels/WatchPayment.swift
     dependencies:
       - target: DayLedgerComplications
     info:

@@ -71,6 +71,26 @@ final class WatchSender: NSObject, WCSessionDelegate, @unchecked Sendable {
         queue.async { [self] in flush(WCSession.default) }
     }
 
+    /// A payment added on the watch while the iPhone was reachable: save it and say how it went.
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+        let reply = ReplyBox(send: replyHandler)
+        guard let request = WatchPaymentRequest(message: message) else {
+            reply.send(WatchPaymentReply.invalid.message)
+            return
+        }
+        Task { @MainActor in
+            let outcome = WatchSender.receivePayment?(request) ?? .failed
+            reply.send(outcome.message)
+        }
+    }
+
+    /// A payment queued on the watch while the iPhone wasn't reachable (also the copy of one that
+    /// was sent as a message: the id keeps it from being saved twice).
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let request = WatchPaymentRequest(message: userInfo) else { return }
+        Task { @MainActor in _ = WatchSender.receivePayment?(request) }
+    }
+
     func sessionDidBecomeInactive(_ session: WCSession) {
         lock.withLock { $0.activated = false }
     }
@@ -81,7 +101,24 @@ final class WatchSender: NSObject, WCSessionDelegate, @unchecked Sendable {
     }
 }
 
+/// WatchConnectivity's reply handler, called once from the main actor.
+private struct ReplyBox: @unchecked Sendable {
+    let send: ([String: Any]) -> Void
+}
+
 extension WatchSender {
+    /// Saves a payment added on the watch (set by `WatchPaymentReceiver.start(in:)`). Nil in UI
+    /// tests, sample data and the developer account: the watch is then told it failed.
+    @MainActor static var receivePayment: (@MainActor (WatchPaymentRequest) -> WatchPaymentReply)?
+
+    /// Starts the session at launch, so a payment from the watch arrives even before a glance is
+    /// sent. Does nothing where WatchConnectivity isn't supported (iPad).
+    func activate() {
+        guard let session, session.delegate == nil || session.delegate === self else { return }
+        session.delegate = self
+        if session.activationState != .activated { session.activate() }
+    }
+
     /// Whether Require Face ID is on: the watch then shows no merchants. Set by `start(in:)`.
     @MainActor static var hidesMerchants: @MainActor () -> Bool = { false }
 
@@ -97,9 +134,12 @@ extension WatchSender {
         let recent = repository.transactions(from: start, to: now.addingTimeInterval(3_600))
         let names = Dictionary(recent.map { ($0.merchant, MerchantRenameStore.displayName(for: $0.merchant)) },
                                uniquingKeysWith: { first, _ in first })
+        let hides = hidesMerchants()
         return WatchGlance(snapshot: snapshot, now: now)
             .withDetails(budgets: snapshot.budgets?.statuses ?? [], month: snapshot.budgets?.month, recent: recent,
-                         hidesMerchants: hidesMerchants(), displayName: { names[$0] ?? $0 })
+                         hidesMerchants: hides, displayName: { names[$0] ?? $0 })
+            .withAddChoices(recent: recent, offered: ManualPaymentDraft.categories, hidesMerchants: hides,
+                            displayName: { names[$0] ?? $0 })
     }
 
     /// How far back the latest payments are looked for.
