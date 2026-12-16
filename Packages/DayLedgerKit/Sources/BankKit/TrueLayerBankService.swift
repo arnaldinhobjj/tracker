@@ -58,7 +58,8 @@ public final class TrueLayerBankService: BankService, @unchecked Sendable {
             id: connectionID,
             providerName: me?.provider?.displayName ?? "Bank",
             providerID: me?.provider?.providerId,
-            connectedAt: now()
+            connectedAt: now(),
+            consentExpiresAt: me?.consentExpiryDate
         )
 
         // Reconnecting the same bank replaces the old connection rather than duplicating it.
@@ -102,6 +103,11 @@ public final class TrueLayerBankService: BankService, @unchecked Sendable {
         var accountIDs: Set<String> = []
 
         let accounts = try await client.accounts().map { ($0.accountId, TrueLayerDataClient.AccountKind.account) }
+        // The consent's real end date can change (a bank that renews it, or one connected before
+        // DayLedger read it): keep it up to date. A failure here never stops the update.
+        if let expiry = try? await client.me()?.consentExpiryDate, expiry != connection.consentExpiresAt {
+            connectionStore.setConsentExpiresAt(expiry, id: connection.id)
+        }
         let cards = try await client.cards().map { ($0.accountId, TrueLayerDataClient.AccountKind.card) }
 
         for (accountID, kind) in accounts + cards {

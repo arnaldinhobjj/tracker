@@ -29,6 +29,8 @@ struct DayLedgerApp: App {
                 .weeklyReview(environment: root.environment)
                 // Settings → Appearance: System, Light or Dark, for every screen and sheet.
                 .appAppearance(defaults: root.environment.defaults)
+                // Today's eye button: "••••" in place of amounts on every screen that reads it.
+                .discreetAmounts(defaults: root.environment.defaults)
                 // A new environment (developer sign-in or sign-out) starts every screen afresh.
                 .id(ObjectIdentifier(root.environment))
                 .onOpenURL { url in

@@ -175,6 +175,40 @@ final class CloudSyncServiceTests: XCTestCase {
         XCTAssertTrue(orFilter?.contains("id.gt.\"a:remote\"") == true, orFilter ?? "no cursor")
     }
 
+    func testASplitPaymentsPartsSyncEncryptedInsideItsRow() async throws {
+        let h = makeHarness(canWrite: true)
+        try h.transactions.apply([transaction("a:local")], refreshedAccountIDs: [])
+        let split = TransactionSplit(parts: [.init(amountMinor: 240, category: .coffee), .init(amountMinor: 100, category: .eatingOut)])
+        try h.transactions.setSplit(split, forTransactionID: "a:local")
+        // Another device split this one into three.
+        var remote = transaction("a:remote")
+        remote.merchant = "Pret"
+        let remoteSplit = TransactionSplitSyncContent(parts: [.init(amountMinor: 140, category: "coffee"),
+                                                              .init(amountMinor: 100, category: "eatingOut"),
+                                                              .init(amountMinor: 100, category: "other")])
+        var remoteRow = TransactionSyncRow(stored: remote, userID: userID)
+        remoteRow.content?.split = remoteSplit
+        let sealed = try remoteRow.sealing(with: key)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(sealed)) as? [String: Any])
+        json["updated_at"] = far(-60)
+        stubRun(h, transactions: "[\(String(data: try JSONSerialization.data(withJSONObject: json), encoding: .utf8)!)]")
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+        h.http.on("/rest/v1/transactions", status: 201, body: "")
+
+        await h.service.sync()
+
+        XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+        let rows = try pushedRows(h, table: "transactions")
+        XCTAssertEqual(rows.map { $0["id"] as? String }, ["a:local"])
+        XCTAssertEqual(try decrypt(XCTUnwrap(rows.first))?.split, split.syncContent)
+        let body = String(data: try XCTUnwrap(h.http.requests.last { $0.httpMethod == "POST" && $0.url?.path == "/rest/v1/transactions" }?.httpBody), encoding: .utf8)
+        XCTAssertFalse(body?.contains("eatingOut") ?? true, "The parts are sealed too")
+
+        XCTAssertEqual(h.transactions.split(forTransactionID: "a:remote")?.parts.map(\.amountMinor), [140, 100, 100])
+        XCTAssertEqual(h.transactions.transactions(on: Date()).map(\.id).sorted(),
+                       ["a:local#1", "a:local#2", "a:remote#1", "a:remote#2", "a:remote#3"])
+    }
+
     func testLegacyPlaintextRowsAreReuploadedEncrypted() async throws {
         let h = makeHarness(canWrite: true)
         stubRun(h, transactions: "[\(legacyRowJSON("a:old", updatedAt: far(-60)))]")

@@ -315,6 +315,9 @@ final class InsightsViewModel {
 
     static let averageBudgetMonths = 3
 
+    /// When DayLedger's history starts (its first transaction).
+    var earliestTransactionDate: Date? { repository.earliestTransactionDate() }
+
     /// Replaces every budget (categories left out have none).
     func setBudgets(_ budgets: [SpendCategory: Int]) {
         settings.categoryBudgets = budgets.filter { $0.value > 0 }

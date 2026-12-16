@@ -1,5 +1,6 @@
 import AIKit
 import AuthenticationServices
+import SharedModels
 import StoreKit
 import SwiftUI
 
@@ -17,6 +18,10 @@ struct RootView: View {
     @State private var recap: MonthlyRecapModel
     @State private var widgetGuide: WidgetGuide
     @State private var showsWidgetGuide = false
+    /// What's new since the last version opened, shown once after an update (see `WhatsNew`).
+    @State private var whatsNew: [WhatsNew.Item] = []
+    /// Read before this launch counts its own open: DayLedger was used before.
+    private let openedBefore: Bool
     /// The rating sheet was requested since launch: the widget guide waits for another launch.
     /// Shared state, because the launch and becoming active can both be settling at once.
     @State private var requestedReviewThisLaunch = false
@@ -44,6 +49,7 @@ struct RootView: View {
         _bankModel = State(initialValue: BankConnectionViewModel(bank: environment.bankService, sync: environment.transactionSync))
         _assistant = State(initialValue: AssistantViewModel(environment: environment))
         _reviewPrompter = State(initialValue: ReviewPrompter(defaults: environment.defaults))
+        openedBefore = ReviewPrompter(defaults: environment.defaults).state.firstOpen != nil
         _recap = State(initialValue: MonthlyRecapModel(environment: environment))
         _widgetGuide = State(initialValue: WidgetGuide(defaults: environment.defaults, mode: WidgetGuide.mode(environment: environment)))
     }
@@ -64,7 +70,13 @@ struct RootView: View {
                 showsWidgetGuide = false
             }
         }
-        .task { recap.reload() }
+        .sheet(isPresented: Binding(get: { !whatsNew.isEmpty }, set: { if !$0 { whatsNew = [] } })) {
+            WhatsNewView(items: whatsNew) { whatsNew = [] }
+        }
+        .task {
+            recap.reload()
+            whatsNew = WhatsNewLauncher.itemsForLaunch(environment: environment, isExistingUser: openedBefore)
+        }
         // A refresh that just finished may have brought in the rest of last month.
         .onChange(of: today.isRefreshing) { _, isRefreshing in
             if !isRefreshing { recap.reload() }
@@ -200,10 +212,10 @@ struct RootView: View {
 
     /// Shows the widget guide when `WidgetGuide` says it's time and nothing else is on screen.
     private func offerWidgetGuideIfDue() async {
-        guard !showsWidgetGuide else { return }
+        guard !showsWidgetGuide, whatsNew.isEmpty else { return }
         let isDue = await widgetGuide.shouldOffer(earliestKnownUse: reviewPrompter.state.firstOpen)
         // Launch and becoming active can both get here; only the first shows it.
-        guard isDue, !showsWidgetGuide, !requestedReviewThisLaunch, scenePhase == .active, !recap.isShowingStory, !bankModel.isConnecting,
+        guard isDue, !showsWidgetGuide, whatsNew.isEmpty, !requestedReviewThisLaunch, scenePhase == .active, !recap.isShowingStory, !bankModel.isConnecting,
               today.error == nil, bankModel.error == nil,
               environment.accountSheet == nil, !environment.appLock.isLocked else { return }
         widgetGuide.recordShown()
@@ -219,7 +231,7 @@ struct RootView: View {
         guard !environment.isUITesting, !environment.account.isDeveloperAccount else { return false }
         reviewPrompter.registerOpen()
         try? await Task.sleep(for: .seconds(3))
-        guard scenePhase == .active, !today.isRefreshing, !bankModel.isConnecting,
+        guard scenePhase == .active, !today.isRefreshing, !bankModel.isConnecting, whatsNew.isEmpty,
               environment.accountSheet == nil, !environment.appLock.isLocked else { return false }
         let showsError = today.error != nil || bankModel.error != nil
             || environment.cloudSync.error != nil || environment.calendarSync.error != nil
