@@ -473,7 +473,9 @@ queue of ids to purge is kept per user until the delete succeeds.
   in content written by earlier versions, which read as "automatic" and which ignore it. It may
   also carry `note` (the user's note) and `excludedFromSpending: true` (left out of spending
   totals; omitted when false). Both are absent in earlier content (no note, counted) and ignored
-  by earlier versions. A goal's content is `name`, `targetMinor`, `savedMinor` (pence) and an
+  by earlier versions. A split payment's content also carries `split`: `parts` (each `amountMinor`
+  and `category`, adding up to the payment) and, once a bank update changed the amount,
+  `removedFromAmountMinor` with no parts; absent when not split, and ignored by earlier versions. A goal's content is `name`, `targetMinor`, `savedMinor` (pence) and an
   optional `targetDate`. A custom category's content is `name`, `symbolName` (an SF Symbol) and
   `colorHex` (0xRRGGBB as a number).
 - **Upgrade from plaintext:** the first time a device syncs with a key (or when the account's key

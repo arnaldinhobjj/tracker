@@ -195,6 +195,50 @@ final class PersistenceMigrationTests: XCTestCase {
         XCTAssertEqual(transactions.allStored().filter(\.isManual).map(\.id), ["manual:1"])
     }
 
+    func testAStoreWrittenByVersion6KeepsEverythingAndNothingIsSplit() throws {
+        let url = try makeStoreURL()
+        do {
+            let v6 = Schema(versionedSchema: SchemaV6.self)
+            let container = try ModelContainer(for: v6, configurations: ModelConfiguration(schema: v6, url: url))
+            let context = ModelContext(container)
+            let transaction = SchemaV6.StoredTransaction(
+                id: "a:1", accountID: "a", merchant: "Tesco", rawDescription: "TESCO", amountMinor: 3_000, currency: "GBP",
+                directionRaw: "debit", bankCategory: "PURCHASE", categoryRaw: "groceries", timestamp: Date(), hasTime: true,
+                isPending: false, updatedAt: Date(timeIntervalSince1970: 1_000), cloudSyncedAt: Date(timeIntervalSince1970: 2_000),
+                needsCloudPush: false)
+            transaction.note = "Weekly shop"
+            context.insert(transaction)
+            let cash = SchemaV6.StoredTransaction(
+                id: "manual:1", accountID: "manual", merchant: "Market", rawDescription: "Market", amountMinor: 300, currency: "GBP",
+                directionRaw: "debit", bankCategory: "MANUAL", categoryRaw: "groceries", timestamp: Date(), hasTime: true,
+                isPending: false, updatedAt: Date(timeIntervalSince1970: 1_000), cloudSyncedAt: nil, needsCloudPush: true)
+            cash.isManual = true
+            context.insert(cash)
+            context.insert(SchemaV6.StoredGoal(id: "g1", name: "Holiday", targetMinor: 120_000, savedMinor: 30_000, targetDate: nil,
+                                               updatedAt: Date(timeIntervalSince1970: 1_000)))
+            context.insert(SchemaV6.StoredVisit(id: "v1", arrival: Date(), departure: nil, latitude: 51.5, longitude: -0.1,
+                                                isNamedPlace: true, isResolved: true, updatedAt: nil, cloudSyncedAt: nil))
+            try context.save()
+        }
+
+        let (container, result) = PersistenceController.open(at: url)
+
+        XCTAssertEqual(result, .opened)
+        let transactions = TransactionRepository(container: container)
+        let stored = try XCTUnwrap(transactions.allStored().first { $0.id == "a:1" })
+        XCTAssertNil(stored.splitData, "Nothing was split before")
+        XCTAssertEqual(stored.domain.note, "Weekly shop")
+        XCTAssertEqual(transactions.allStored().filter(\.isManual).map(\.id), ["manual:1"])
+        XCTAssertEqual(transactions.cloudDirty().map(\.id), ["manual:1"], "Upload state is kept")
+        XCTAssertEqual(try ModelContext(container).fetch(FetchDescriptor<StoredGoal>()).map(\.name), ["Holiday"])
+        XCTAssertEqual(VisitRepository(container: container).allVisits().count, 1)
+
+        // The migrated payment can be split.
+        let split = TransactionSplit(parts: [.init(amountMinor: 2_000, category: .groceries), .init(amountMinor: 1_000, category: .home)])
+        XCTAssertTrue(try transactions.setSplit(split, forTransactionID: "a:1"))
+        XCTAssertEqual(transactions.split(forTransactionID: "a:1"), split)
+    }
+
     func testAnUnreadableStoreIsMovedAsideAndReplaced() throws {
         let url = try makeStoreURL()
         let garbage = Data("not a database".utf8)

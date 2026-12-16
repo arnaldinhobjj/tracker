@@ -53,6 +53,8 @@ struct TransactionDetailView: View {
     @State private var pastPayments: [BankTransaction] = []
     @State private var isRenaming = false
     @State private var renameText = ""
+    @State private var split: TransactionSplit?
+    @State private var isSplitting = false
     @FocusState private var noteFocused: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -81,6 +83,11 @@ struct TransactionDetailView: View {
                     Text("Renamed by you. Your bank calls it \(model.transaction.merchant).")
                 }
             }
+
+            SplitPaymentSection(transaction: model.transaction, split: split, onEdit: { isSplitting = true }, onDismissNotice: {
+                _ = try? model.repository.setSplit(nil, forTransactionID: model.transaction.id)
+                reloadSplit()
+            })
 
             categorySection
 
@@ -154,6 +161,10 @@ struct TransactionDetailView: View {
             noteText = model.transaction.note ?? ""
             visit = TransactionVisitLookup.shared.visit(for: model.transaction)
             loadPastPayments()
+            split = model.repository.split(forTransactionID: model.transaction.id)
+        }
+        .sheet(isPresented: $isSplitting, onDismiss: reloadSplit) {
+            SplitPaymentView(transaction: model.transaction, split: split, repository: model.repository, onChange: model.onChange)
         }
         // A likely match depends on the category (a subscription isn't bought in person).
         .onChange(of: model.transaction.category) { _, _ in
@@ -337,6 +348,14 @@ struct TransactionDetailView: View {
             time = String(localized: "From \(arrival)")
         }
         return [visit.categoryName, time].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    // MARK: Split
+
+    private func reloadSplit() {
+        let before = split
+        split = model.repository.split(forTransactionID: model.transaction.id)
+        if split != before, before?.removedFromAmountMinor != nil { model.onChange() }
     }
 
     // MARK: Earlier payments
