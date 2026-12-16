@@ -73,7 +73,7 @@ struct InsightsView: View {
             .navigationDestination(item: $openCard) { card in
                 switch card {
                 case .thisMonth:
-                    ThisMonthDetailView(model: model)
+                    ThisMonthDetailView(model: model, repository: environment.transactionRepository)
                 case .categories:
                     CategoriesDetailView(model: model, environment: environment)
                 case .habits:
