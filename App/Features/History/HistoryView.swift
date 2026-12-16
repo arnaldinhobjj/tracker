@@ -37,9 +37,16 @@ struct HistoryView: View {
             }
             HistoryFilterBar(model: model)
             if let summary = model.bulkSummary {
-                Label(summary, systemImage: "checkmark.circle.fill")
-                    .font(.subheadline)
-                    .accessibilityIdentifier("bulkEditSummary")
+                Label {
+                    Text(verbatim: summary)
+                } icon: {
+                    // The symbol reads "Selected" to VoiceOver: the line says it all.
+                    Image(systemName: "checkmark.circle.fill")
+                        .accessibilityHidden(true)
+                }
+                .font(.subheadline)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("bulkEditSummary")
             }
             if model.days.isEmpty {
                 ContentUnavailableView {
