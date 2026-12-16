@@ -225,6 +225,7 @@ final class AppEnvironment {
         SubscriptionChangeAlertService.start(in: self)
         RefundTrackerService.start(in: self)
         MerchantRenameStore.start(in: self)
+        WatchSender.start(in: self)
         BudgetSavedFeedback.start(in: self)
         ManualPaymentIntents.start(in: self)
         GoalBudgetIntents.start(in: self)
