@@ -6,6 +6,8 @@ struct CategorySpendRow: View {
     let spend: CategorySpend
     let totalMinor: Int
     var changeText: String?
+    /// Today's eye button: amounts show as "••••".
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     private var share: Double {
         totalMinor > 0 ? Double(spend.amountMinor) / Double(totalMinor) : 0
@@ -17,20 +19,21 @@ struct CategorySpendRow: View {
                 Label(spend.category.displayName, systemImage: spend.category.symbolName)
             } trailing: {
                 Text(MoneyFormatting.string(minorUnits: spend.amountMinor))
+                    .discreetAmount()
                     .monospacedDigit()
             }
             ProgressView(value: share)
                 .tint(.accentColor)
                 .accessibilityHidden(true)
             if let changeText {
-                Text(changeText)
+                DiscreetText(changeText)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spend.category.displayName)
-        .accessibilityValue(String(localized: "\(MoneyFormatting.string(minorUnits: spend.amountMinor)), \(share.formatted(.percent.precision(.fractionLength(0)))) of spending") + (changeText.map { ", " + $0 } ?? ""))
+        .accessibilityValue(DiscreetAmounts.spokenLine(String(localized: "\(MoneyFormatting.string(minorUnits: spend.amountMinor)), \(share.formatted(.percent.precision(.fractionLength(0)))) of spending") + (changeText.map { ", " + $0 } ?? ""), hidden: hidesAmounts))
     }
 }
 
@@ -41,6 +44,8 @@ struct BudgetRow: View {
     var dailyAllowanceMinor: Int?
     /// For the current month: how far ahead of (positive) or behind an even pace it is.
     var paceDifferenceMinor: Int?
+    /// Today's eye button: amounts show as "••••".
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -58,21 +63,21 @@ struct BudgetRow: View {
                 .accessibilityHidden(true)
             // One above the other at the accessibility text sizes, so neither is cut short.
             AdaptiveFigureStack {
-                Text("\(MoneyFormatting.string(minorUnits: max(0, status.spentMinor))) of \(MoneyFormatting.string(minorUnits: status.limitMinor))")
+                DiscreetText(String(localized: "\(MoneyFormatting.string(minorUnits: max(0, status.spentMinor))) of \(MoneyFormatting.string(minorUnits: status.limitMinor))"))
             } trailing: {
-                Text(remaining)
+                DiscreetText(remaining)
             }
             .font(.footnote)
             .foregroundStyle(.secondary)
             .monospacedDigit()
             if let daily = dailyAllowanceText {
-                Text(daily)
+                DiscreetText(daily)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("budgetDailyAllowance")
             }
             if let pace = paceText {
-                Text(pace)
+                DiscreetText(pace)
                     .font(.footnote)
                     .foregroundStyle((paceDifferenceMinor ?? 0) > 0 ? Color.orange : Color.secondary)
                     .accessibilityIdentifier("budgetPace")
@@ -81,7 +86,7 @@ struct BudgetRow: View {
         .padding(.vertical, 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "\(status.category.displayName) budget"))
-        .accessibilityValue(String(localized: "\(MoneyFormatting.string(minorUnits: max(0, status.spentMinor))) of \(MoneyFormatting.string(minorUnits: status.limitMinor)), \(remaining)\(dailyAllowanceText.map { ", " + $0 } ?? "")\(paceText.map { ", " + $0 } ?? "")"))
+        .accessibilityValue(DiscreetAmounts.spokenLine(String(localized: "\(MoneyFormatting.string(minorUnits: max(0, status.spentMinor))) of \(MoneyFormatting.string(minorUnits: status.limitMinor)), \(remaining)\(dailyAllowanceText.map { ", " + $0 } ?? "")\(paceText.map { ", " + $0 } ?? "")"), hidden: hidesAmounts))
         .accessibilityIdentifier("budgetRow")
     }
 
