@@ -9,7 +9,7 @@ enum NotificationDestination: Equatable, Sendable {
     case insights
     /// Budgets, which are on Insights. The category the alert was about, when it's still known.
     case budgets(SpendCategory?)
-    /// The payment a large-payment alert was about (`LargePaymentAlertService.key`).
+    /// The payment a large-payment alert or refund reminder was about (`LargePaymentAlertService.key`).
     case transaction(key: String)
     /// Regular payments, which are on Insights. The payment the reminder was about.
     case regularPayments(paymentID: String)
@@ -56,6 +56,7 @@ enum NotificationRoute {
         if id == weeklySummaryID { return .insights }
         if let key = suffix(of: id, after: budgetPrefix) { return .budgets(budgetCategory(fromKey: key)) }
         if let key = suffix(of: id, after: largePaymentPrefix) { return .transaction(key: key) }
+        if let key = RefundTrackerService.paymentKey(fromNotificationID: id) { return .transaction(key: key) }
         if let paymentID = suffix(of: id, after: renewalPrefix) { return .regularPayments(paymentID: paymentID) }
         if id.hasPrefix(BankExpiryReminderService.notificationPrefix) { return .bankConnections }
         if id.hasPrefix(LowBalanceAlertService.notificationPrefix) { return .insights }
@@ -108,8 +109,9 @@ enum NotificationRoute {
 final class NotificationRouter {
     static let shared = NotificationRouter()
 
-    /// How far back the payment an alert was about is looked for (an alert can be tapped days later).
-    static let transactionSearchDays = 60
+    /// How far back the payment an alert was about is looked for (an alert can be tapped days later,
+    /// and a refund reminder comes 14 days after an older payment was marked).
+    static let transactionSearchDays = 120
 
     private let navigation: AppNavigation
     private let items: ItemLinkCenter

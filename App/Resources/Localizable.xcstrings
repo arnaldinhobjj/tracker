@@ -281,6 +281,16 @@
         }
       }
     },
+    "%@ from %@ hasn't come back yet. Contact them if it should have.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ from %@ hasn't come back yet. Contact them if it should have."
+          }
+        }
+      }
+    },
     "%@ had a problem": {
       "localizations": {
         "en-GB": {
@@ -1269,6 +1279,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@/year, which is %@/month"
+          }
+        }
+      }
+    },
+    "%@/year, which is %@/month or %@/week": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/year, which is %@/month or %@/week"
           }
         }
       }
@@ -2773,6 +2793,16 @@
         }
       }
     },
+    "Add %@ to this goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %@ to this goal"
+          }
+        }
+      }
+    },
     "Add %lld approved to calendar": {
       "localizations": {
         "en-GB": {
@@ -2999,6 +3029,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Added 1 event to your DayLedger calendar."
+          }
+        }
+      }
+    },
+    "Added to this goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to this goal"
           }
         }
       }
@@ -3463,6 +3503,16 @@
         }
       }
     },
+    "Amount (all of it if empty)": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount (all of it if empty)"
+          }
+        }
+      }
+    },
     "Amount in pounds": {
       "localizations": {
         "en-GB": {
@@ -3539,6 +3589,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "And %lld days with no spending at all."
+          }
+        }
+      }
+    },
+    "and %lld more": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "and %lld more"
           }
         }
       }
@@ -3793,6 +3853,16 @@
         }
       }
     },
+    "DayLedger marks it received when a refund from %@ comes in, up to 60 days after the payment. If it hasn't by then, you'll get one reminder 14 days after you turn this on.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger marks it received when a refund from %@ comes in, up to 60 days after the payment. If it hasn't by then, you'll get one reminder 14 days after you turn this on."
+          }
+        }
+      }
+    },
     "DayLedger support": {
       "localizations": {
         "en-GB": {
@@ -3873,12 +3943,84 @@
         }
       }
     },
+    "Each payment last month rounded up to the next pound, %lld payments in all. DayLedger can't move money: move it to your savings in your bank's app, then add it here.": {
+      "localizations": {
+        "en-GB": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Each payment last month rounded up to the next pound, %lld payment in all. DayLedger can't move money: move it to your savings in your bank's app, then add it here."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Each payment last month rounded up to the next pound, %lld payments in all. DayLedger can't move money: move it to your savings in your bank's app, then add it here."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Email support": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Email support"
+          }
+        }
+      }
+    },
+    "Extra app icons": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra app icons"
+          }
+        }
+      }
+    },
+    "Fills in each category's average over the last %lld full months, for you to check and save.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fills in each category's average over the last %lld full months, for you to check and save."
+          }
+        }
+      }
+    },
+    "Forget this refund": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forget this refund"
+          }
+        }
+      }
+    },
+    "Free": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free"
+          }
+        }
+      }
+    },
+    "Free and Pro": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free and Pro"
           }
         }
       }
@@ -3963,6 +4105,16 @@
         }
       }
     },
+    "Loading…": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading…"
+          }
+        }
+      }
+    },
     "Low balance warning": {
       "localizations": {
         "en-GB": {
@@ -3999,6 +4151,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "New regular payment: %@"
+          }
+        }
+      }
+    },
+    "No payments matched to a visit in the last %lld days yet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No payments matched to a visit in the last %lld days yet."
           }
         }
       }
@@ -4063,6 +4225,16 @@
         }
       }
     },
+    "Paid %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid %@"
+          }
+        }
+      }
+    },
     "Part %lld": {
       "localizations": {
         "en-GB": {
@@ -4083,12 +4255,32 @@
         }
       }
     },
+    "Payments matched to a visit in the last %lld days, at the place of the visit. Bigger circles mean more spent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payments matched to a visit in the last %lld days, at the place of the visit. Bigger circles mean more spent."
+          }
+        }
+      }
+    },
     "Privacy policy": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Privacy policy"
+          }
+        }
+      }
+    },
+    "Pro": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro"
           }
         }
       }
@@ -4103,12 +4295,42 @@
         }
       }
     },
+    "Refund": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refund"
+          }
+        }
+      }
+    },
+    "Refund received %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refund received %@"
+          }
+        }
+      }
+    },
     "Remove part": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Remove part"
+          }
+        }
+      }
+    },
+    "Round-ups last month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round-ups last month"
           }
         }
       }
@@ -4133,6 +4355,16 @@
         }
       }
     },
+    "Set budgets from my average": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set budgets from my average"
+          }
+        }
+      }
+    },
     "Short": {
       "localizations": {
         "en-GB": {
@@ -4153,12 +4385,32 @@
         }
       }
     },
+    "Spending": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending"
+          }
+        }
+      }
+    },
     "Spending calendar": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Spending calendar"
+          }
+        }
+      }
+    },
+    "Spending, budgets and insights": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending, budgets and insights"
           }
         }
       }
@@ -4199,6 +4451,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Split payment"
+          }
+        }
+      }
+    },
+    "Still owed back": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still owed back"
+          }
+        }
+      }
+    },
+    "Still waiting for a refund?": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still waiting for a refund?"
           }
         }
       }
@@ -15555,6 +15827,16 @@
         }
       }
     },
+    "Turn on location logging in Settings to see where you spend.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on location logging in Settings to see where you spend."
+          }
+        }
+      }
+    },
     "Turn on summaries": {
       "localizations": {
         "en-GB": {
@@ -16097,6 +16379,16 @@
         }
       }
     },
+    "Visits": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visits"
+          }
+        }
+      }
+    },
     "Visits (places and times) are synced too, encrypted, on all your devices.": {
       "localizations": {
         "en-GB": {
@@ -16133,6 +16425,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visits stay on your devices unless you turn on visit sync."
+          }
+        }
+      }
+    },
+    "Waiting for a refund": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for a refund"
           }
         }
       }
@@ -16417,6 +16719,16 @@
         }
       }
     },
+    "Where you spent": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where you spent"
+          }
+        }
+      }
+    },
     "Where you were": {
       "localizations": {
         "en-GB": {
@@ -16473,6 +16785,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Widgets"
+          }
+        }
+      }
+    },
+    "Widgets, Apple Watch and places": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets, Apple Watch and places"
           }
         }
       }

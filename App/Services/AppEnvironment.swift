@@ -223,9 +223,12 @@ final class AppEnvironment {
         PaydayForecastService.start(in: self)
         LowBalanceAlertService.start(in: self)
         SubscriptionChangeAlertService.start(in: self)
+        RefundTrackerService.start(in: self)
         MerchantRenameStore.start(in: self)
+        WatchSender.start(in: self)
         BudgetSavedFeedback.start(in: self)
         ManualPaymentIntents.start(in: self)
+        WatchPaymentReceiver.start(in: self) // After ManualPaymentIntents, which it saves through.
         GoalBudgetIntents.start(in: self)
         YearRecapModel.start(in: self)
     }

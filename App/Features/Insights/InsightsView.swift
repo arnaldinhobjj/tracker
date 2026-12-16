@@ -51,6 +51,8 @@ struct InsightsView: View {
                     }
                 }
 
+                ExpectedRefundsSection()
+
                 if let forecast = PaydayForecastCard.forecast(model: model, environment: environment) {
                     Section {
                         PaydayForecastCard(forecast: forecast) { openForecast = forecast }
