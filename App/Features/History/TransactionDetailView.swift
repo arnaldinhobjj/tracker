@@ -149,7 +149,8 @@ struct TransactionDetailView: View {
             }
 
             if let receipts = ReceiptStore.current {
-                ReceiptSection(transactionID: model.transaction.id, store: receipts)
+                ReceiptSection(transactionID: model.transaction.id, store: receipts, payment: model.transaction,
+                               repository: model.repository, onSplit: { reloadSplit(); model.onChange() })
             }
 
             if model.transaction.direction == .debit, let refunds = RefundTrackerService.current {

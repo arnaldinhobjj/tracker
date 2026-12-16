@@ -4073,6 +4073,26 @@
         }
       }
     },
+    "Ask for their share": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask for their share"
+          }
+        }
+      }
+    },
+    "Ask the others": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask the others"
+          }
+        }
+      }
+    },
     "assistant": {
       "localizations": {
         "en-GB": {
@@ -4725,6 +4745,16 @@
         }
       }
     },
+    "Everyone else": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone else"
+          }
+        }
+      }
+    },
     "Everything in the backup was already on this iPhone.": {
       "localizations": {
         "en-GB": {
@@ -5085,6 +5115,16 @@
         }
       }
     },
+    "No items with prices were found on this receipt. Try a sharper photo, or split the payment by amount instead.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No items with prices were found on this receipt. Try a sharper photo, or split the payment by amount instead."
+          }
+        }
+      }
+    },
     "No payments matched to a visit in the last %lld days yet.": {
       "localizations": {
         "en-GB": {
@@ -5181,6 +5221,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "open banking"
+          }
+        }
+      }
+    },
+    "Others' share · Not counted": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Others' share · Not counted"
           }
         }
       }
@@ -5295,6 +5345,16 @@
         }
       }
     },
+    "PayPal.me or Monzo.me link (optional)": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PayPal.me or Monzo.me link (optional)"
+          }
+        }
+      }
+    },
     "Pin categories": {
       "localizations": {
         "en-GB": {
@@ -5391,6 +5451,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rate DayLedger"
+          }
+        }
+      }
+    },
+    "Reading the receipt…": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the receipt…"
           }
         }
       }
@@ -5745,6 +5815,16 @@
         }
       }
     },
+    "Split between %lld people": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split between %lld people"
+          }
+        }
+      }
+    },
     "Split changed": {
       "localizations": {
         "en-GB": {
@@ -5791,6 +5871,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Split removed"
+          }
+        }
+      }
+    },
+    "Split the bill": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split the bill"
+          }
+        }
+      }
+    },
+    "Split the payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split the payment"
           }
         }
       }
@@ -15917,6 +16017,16 @@
         }
       }
     },
+    "That isn't a PayPal.me or Monzo.me link, so the message goes without it.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That isn't a PayPal.me or Monzo.me link, so the message goes without it."
+          }
+        }
+      }
+    },
     "That isn't a whole recovery key": {
       "localizations": {
         "en-GB": {
@@ -16317,6 +16427,16 @@
         }
       }
     },
+    "The link is kept on this iPhone for next time.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link is kept on this iPhone for next time."
+          }
+        }
+      }
+    },
     "The lock is still off: Face ID wasn't confirmed.": {
       "localizations": {
         "en-GB": {
@@ -16403,6 +16523,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The passwords don't match."
+          }
+        }
+      }
+    },
+    "The payment couldn't be split": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The payment couldn't be split"
           }
         }
       }
@@ -16903,6 +17033,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Through TrueLayer, an FCA-authorised Open Banking provider. Your bank login details never pass through the app."
+          }
+        }
+      }
+    },
+    "Tick what was yours": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tick what was yours"
           }
         }
       }
@@ -18699,6 +18839,16 @@
         }
       }
     },
+    "You can pay me here: %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can pay me here: %@"
+          }
+        }
+      }
+    },
     "You did it!": {
       "localizations": {
         "en-GB": {
@@ -19405,6 +19555,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your session has ended."
+          }
+        }
+      }
+    },
+    "Your share": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your share"
+          }
+        }
+      }
+    },
+    "Your share counts in spending. Everyone else's stays in this payment's history but doesn't count.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your share counts in spending. Everyone else's stays in this payment's history but doesn't count."
+          }
+        }
+      }
+    },
+    "Your share of %@ comes to %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your share of %@ comes to %@."
           }
         }
       }

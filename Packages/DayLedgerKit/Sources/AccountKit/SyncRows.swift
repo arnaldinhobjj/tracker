@@ -69,10 +69,13 @@ public struct TransactionSplitSyncContent: Codable, Equatable, Sendable {
         public var amountMinor: Int
         /// `SpendCategory` raw value.
         public var category: String
+        /// True for a part left out of spending (others' share of a bill); absent counts.
+        public var excludedFromSpending: Bool?
 
-        public init(amountMinor: Int, category: String) {
+        public init(amountMinor: Int, category: String, excludedFromSpending: Bool? = nil) {
             self.amountMinor = amountMinor
             self.category = category
+            self.excludedFromSpending = excludedFromSpending
         }
     }
 
