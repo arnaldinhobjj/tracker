@@ -11,15 +11,18 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
       - name: Show toolchain
+        # macOS 26 runners default to Xcode 26 (iOS 26 SDK; the app still targets iOS 17).
+        # Fail early if the image ever defaults to something else.
         run: |
           xcodebuild -version
           swift --version
+          xcodebuild -version | head -1 | grep -q "^Xcode 26" || { echo "::error::Expected Xcode 26"; exit 1; }
 
       - name: Install XcodeGen (pinned)
         # Pinned so every workflow generates the identical project. `brew install` kept whatever
@@ -124,7 +127,7 @@ jobs:
   # The iPad layout (sidebar on regular width) and the iPad App Store screenshots, on a 13-inch
   # iPad Pro simulator. Only the iPad-aware UI tests run here: the others tap the iPhone tab bar.
   ipad:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     permissions:
       contents: write
