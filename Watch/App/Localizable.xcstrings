@@ -11,6 +11,26 @@
         }
       }
     },
+    "%@ of %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@"
+          }
+        }
+      }
+    },
+    "%@ over today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ over today"
+          }
+        }
+      }
+    },
     "%lld payments": {
       "localizations": {
         "en-GB": {
@@ -51,12 +71,42 @@
         }
       }
     },
+    "Budgets": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budgets"
+          }
+        }
+      }
+    },
     "Connect a bank in DayLedger on your iPhone.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Connect a bank in DayLedger on your iPhone."
+          }
+        }
+      }
+    },
+    "Latest payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest payments"
+          }
+        }
+      }
+    },
+    "Merchants are hidden while Require Face ID is on in DayLedger.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merchants are hidden while Require Face ID is on in DayLedger."
           }
         }
       }
@@ -77,6 +127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Over today's allowance"
+          }
+        }
+      }
+    },
+    "Payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment"
           }
         }
       }
@@ -107,6 +167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Streak ended today"
+          }
+        }
+      }
+    },
+    "This month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month"
           }
         }
       }

@@ -222,6 +222,7 @@ final class AppEnvironment {
         AccountBalanceService.start(in: self)
         PaydayForecastService.start(in: self)
         MerchantRenameStore.start(in: self)
+        WatchSender.start(in: self)
         BudgetSavedFeedback.start(in: self)
         ManualPaymentIntents.start(in: self)
         GoalBudgetIntents.start(in: self)

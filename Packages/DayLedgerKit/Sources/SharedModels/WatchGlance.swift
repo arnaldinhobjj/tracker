@@ -1,7 +1,8 @@
 import Foundation
 
 /// What the Apple Watch app and its complications show: today's total, what's left to spend
-/// today and the under-budget streak.
+/// today (or how much over it is) and the under-budget streak; on the app's second page, up to
+/// four budgets and the last five payments.
 ///
 /// The iPhone works it out from the widget snapshot (`WatchGlance(snapshot:)`) and sends it over
 /// WatchConnectivity. The watch keeps the last one it received and never reaches a bank, the
@@ -25,6 +26,64 @@ public struct WatchGlance: Codable, Equatable, Sendable {
     public var streak: Streak?
     /// False until a bank is connected on the iPhone.
     public var hasBankConnection: Bool
+    /// How much today has gone over its allowance. Nil while it hasn't, when it isn't known, or
+    /// from an iPhone that didn't send it.
+    public var overTodayMinor: Int?
+    /// This month's budgets that most need a look (most used first), at most `maxBudgets`. Nil
+    /// without budgets, or from an iPhone that didn't send them.
+    public var budgets: [Budget]?
+    /// The month `budgets` are for (its first moment).
+    public var budgetsMonth: Date?
+    /// The latest payments, newest first, at most `maxPayments`. Nil from an iPhone that didn't
+    /// send them.
+    public var recent: [Payment]?
+
+    /// Budgets on the second page.
+    public static let maxBudgets = 4
+    /// Payments on the second page.
+    public static let maxPayments = 5
+
+    /// One budget on the second page, named on the iPhone (the watch doesn't know categories).
+    public struct Budget: Codable, Equatable, Sendable, Identifiable {
+        public var id: String
+        /// "Groceries".
+        public var name: String
+        /// An SF Symbol.
+        public var symbolName: String
+        public var spentMinor: Int
+        public var limitMinor: Int
+
+        public init(id: String, name: String, symbolName: String, spentMinor: Int, limitMinor: Int) {
+            self.id = id
+            self.name = name
+            self.symbolName = symbolName
+            self.spentMinor = spentMinor
+            self.limitMinor = limitMinor
+        }
+
+        /// 0 and up; over 1 when over the limit.
+        public var fraction: Double { limitMinor > 0 ? Double(max(0, spentMinor)) / Double(limitMinor) : 0 }
+        public var isOver: Bool { spentMinor > limitMinor }
+    }
+
+    /// One recent payment on the second page.
+    public struct Payment: Codable, Equatable, Sendable, Identifiable {
+        public var id: String
+        /// As renamed on the iPhone. Nil while Require Face ID is on there: the watch shows no
+        /// merchants then.
+        public var merchant: String?
+        public var amountMinor: Int
+        public var isCredit: Bool
+        public var date: Date
+
+        public init(id: String, merchant: String?, amountMinor: Int, isCredit: Bool, date: Date) {
+            self.id = id
+            self.merchant = merchant
+            self.amountMinor = amountMinor
+            self.isCredit = isCredit
+            self.date = date
+        }
+    }
 
     public struct Streak: Codable, Equatable, Sendable {
         /// Finished days in a row within the allowance, ending yesterday.
@@ -39,7 +98,12 @@ public struct WatchGlance: Codable, Equatable, Sendable {
     }
 
     public init(day: Date, generatedAt: Date, currency: String = "GBP", spentTodayMinor: Int, transactionCount: Int,
-                leftTodayMinor: Int?, streak: Streak?, hasBankConnection: Bool) {
+                leftTodayMinor: Int?, streak: Streak?, hasBankConnection: Bool, overTodayMinor: Int? = nil,
+                budgets: [Budget]? = nil, budgetsMonth: Date? = nil, recent: [Payment]? = nil) {
+        self.overTodayMinor = overTodayMinor
+        self.budgets = budgets
+        self.budgetsMonth = budgetsMonth
+        self.recent = recent
         self.day = day
         self.generatedAt = generatedAt
         self.currency = currency
@@ -68,6 +132,12 @@ public struct WatchGlance: Codable, Equatable, Sendable {
         next.spentTodayMinor = 0
         next.transactionCount = 0
         next.leftTodayMinor = nil
+        next.overTodayMinor = nil
+        // A new month: last month's budgets would mislead.
+        if let month = budgetsMonth, !calendar.isDate(month, equalTo: today, toGranularity: .month) {
+            next.budgets = nil
+            next.budgetsMonth = nil
+        }
         if let streak {
             let held = streak.isTodaySafe ? streak.currentDays + 1 : 0
             next.streak = Streak(currentDays: held + elapsed - 1, isTodaySafe: true)
@@ -97,9 +167,15 @@ public struct WatchGlance: Codable, Equatable, Sendable {
 
     public var spentText: String { Self.money(spentTodayMinor, currency: currency) }
 
-    /// "£18.40 left today", "Over today's allowance", or nil when the allowance isn't known.
+    /// "£18.40 left today", "£4.20 over today", "Over today's allowance", or nil when the
+    /// allowance isn't known.
     public var leftText: String? {
-        if isOverToday { return String(localized: "Over today's allowance") }
+        if isOverToday {
+            if let over = overTodayMinor, over > 0 {
+                return String(localized: "\(Self.money(over, currency: currency)) over today")
+            }
+            return String(localized: "Over today's allowance")
+        }
         guard let leftTodayMinor else { return nil }
         return String(localized: "\(Self.money(leftTodayMinor, currency: currency)) left today")
     }
@@ -110,6 +186,20 @@ public struct WatchGlance: Codable, Equatable, Sendable {
         guard let leftTodayMinor else { return nil }
         return Self.money(max(0, leftTodayMinor), currency: currency)
     }
+
+    /// "£120.00 of £300.00".
+    public func budgetText(_ budget: Budget) -> String {
+        String(localized: "\(Self.money(budget.spentMinor, currency: currency)) of \(Self.money(budget.limitMinor, currency: currency))")
+    }
+
+    /// "£4.50", or "+£20.00" for money in.
+    public func paymentAmountText(_ payment: Payment) -> String {
+        let amount = Self.money(payment.amountMinor, currency: currency)
+        return payment.isCredit ? "+" + amount : amount
+    }
+
+    /// Whether the second page has anything to show.
+    public var hasDetails: Bool { !(budgets ?? []).isEmpty || !(recent ?? []).isEmpty }
 
     /// "5-day streak", "Streak ended today", or nil without budgets.
     public var streakText: String? {

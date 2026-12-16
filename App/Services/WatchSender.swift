@@ -80,3 +80,28 @@ final class WatchSender: NSObject, WCSessionDelegate, @unchecked Sendable {
         session.activate()
     }
 }
+
+extension WatchSender {
+    /// Whether Require Face ID is on: the watch then shows no merchants. Set by `start(in:)`.
+    @MainActor static var hidesMerchants: @MainActor () -> Bool = { false }
+
+    /// Wires the Face ID setting in. Called once at launch.
+    @MainActor static func start(in environment: AppEnvironment) {
+        hidesMerchants = { [settings = environment.settings] in settings.appLockEnabled }
+    }
+
+    /// The glance for `snapshot`, with the second page's budgets and latest payments (from the
+    /// last `recentDays` days), merchants renamed as on the iPhone.
+    @MainActor static func glance(snapshot: WidgetSnapshot, now: Date, repository: TransactionRepository) -> WatchGlance {
+        let start = now.addingTimeInterval(-Double(recentDays) * 86_400)
+        let recent = repository.transactions(from: start, to: now.addingTimeInterval(3_600))
+        let names = Dictionary(recent.map { ($0.merchant, MerchantRenameStore.displayName(for: $0.merchant)) },
+                               uniquingKeysWith: { first, _ in first })
+        return WatchGlance(snapshot: snapshot, now: now)
+            .withDetails(budgets: snapshot.budgets?.statuses ?? [], month: snapshot.budgets?.month, recent: recent,
+                         hidesMerchants: hidesMerchants(), displayName: { names[$0] ?? $0 })
+    }
+
+    /// How far back the latest payments are looked for.
+    static let recentDays = 30
+}
