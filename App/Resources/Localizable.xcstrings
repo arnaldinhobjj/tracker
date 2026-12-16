@@ -981,6 +981,16 @@
         }
       }
     },
+    "%@, %@ last month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@ last month"
+          }
+        }
+      }
+    },
     "%@, %@ of spending": {
       "localizations": {
         "en-GB": {
@@ -3443,6 +3453,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Help & feedback"
+          }
+        }
+      }
+    },
+    "Keep an eye on up to three categories here, against their budgets or last month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep an eye on up to three categories here, against their budgets or last month."
+          }
+        }
+      }
+    },
+    "Pin categories": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin categories"
+          }
+        }
+      }
+    },
+    "Pinned": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned"
           }
         }
       }
@@ -14873,6 +14913,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Up to date"
+          }
+        }
+      }
+    },
+    "Up to three. Each shows this month against its budget, or against last month without one.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to three. Each shows this month against its budget, or against last month without one."
           }
         }
       }

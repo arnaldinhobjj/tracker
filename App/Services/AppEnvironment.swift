@@ -226,6 +226,7 @@ final class AppEnvironment {
         ManualPaymentIntents.start(in: self)
         GoalBudgetIntents.start(in: self)
         YearRecapModel.start(in: self)
+        PinnedCategoriesModel.start(in: self)
     }
 
     /// Connects the account, the subscription and cloud sync.
