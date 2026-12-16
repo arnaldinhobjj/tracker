@@ -151,7 +151,8 @@ public enum BillsCalendar {
             days.append(BillsCalendarDay(date: day, day: calendar.component(.day, from: day), entries: entries,
                                          isPayday: paydays.contains(day), isToday: day == today, isPast: day < today))
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
-            day = next
+            day = calendar.startOfDay(for: next) // Where a clock change skips midnight, see SpendingCalendar.
+
         }
 
         return BillsCalendarMonth(month: interval.start,

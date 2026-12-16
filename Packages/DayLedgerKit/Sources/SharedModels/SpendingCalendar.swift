@@ -95,10 +95,14 @@ public enum SpendingCalendar {
     }
 
     /// The start of each month the calendar can show, oldest first: from the month of the first
-    /// payment DayLedger has (this month when there's none) to this month.
-    public static func months(earliest: Date?, now: Date, calendar: Calendar = .current) -> [Date] {
+    /// payment DayLedger has (this month when there's none) to this month. `including` reaches
+    /// further back, for a month opened from Insights before the first payment.
+    public static func months(earliest: Date?, including: Date? = nil, now: Date,
+                              calendar: Calendar = .current) -> [Date] {
         guard let current = calendar.dateInterval(of: .month, for: now)?.start else { return [] }
-        let first = earliest.flatMap { calendar.dateInterval(of: .month, for: min($0, now))?.start } ?? current
+        let starts = [earliest, including].compactMap { $0 }
+            .compactMap { calendar.dateInterval(of: .month, for: min($0, now))?.start }
+        let first = starts.min() ?? current
         var months: [Date] = []
         var month = first
         while month <= current, months.count < 1_200 {
@@ -132,7 +136,9 @@ public enum SpendingCalendar {
         while day < interval.end {
             dates.append(day)
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
-            day = next
+            // Back to the start of the day: where a clock change skips midnight, a day starts at
+            // 01:00 and adding a day to it would stay at 01:00 for the rest of the month.
+            day = calendar.startOfDay(for: next)
         }
         let typical = typicalDayMinor(dates.filter { $0 <= today }.map { byDay[$0] ?? 0 })
 

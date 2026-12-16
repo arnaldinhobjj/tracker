@@ -28,7 +28,8 @@ struct SpendingCalendarView: View {
 
     var body: some View {
         let now = Date()
-        let months = SpendingCalendar.months(earliest: earliest, now: now, calendar: calendar)
+        // Includes the month showing, so one opened from before the first payment still steps on.
+        let months = SpendingCalendar.months(earliest: earliest, including: monthStart, now: now, calendar: calendar)
         let index = months.firstIndex(of: monthStart) ?? max(months.count - 1, 0)
         let month = SpendingCalendar.month(containing: monthStart, transactions: transactions, earliest: earliest,
                                            now: now, calendar: calendar)

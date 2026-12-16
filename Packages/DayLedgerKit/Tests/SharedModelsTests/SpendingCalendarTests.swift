@@ -116,4 +116,24 @@ final class SpendingCalendarTests: XCTestCase {
                                                  calendar: calendar)
         XCTAssertEqual(payments.map(\.merchant), ["Dishoom", "Boots", "Pret"])
     }
+
+    func testMonthsReachBackToAMonthOpenedBeforeTheFirstPayment() {
+        XCTAssertEqual(SpendingCalendar.months(earliest: date(11, 20), including: day(10, 1), now: date(12, 3),
+                                               calendar: calendar),
+                       [day(10, 1), day(11, 1), day(12, 1)])
+    }
+
+    func testDaysStayAtMidnightWhenAClockChangeSkipsIt() throws {
+        // Havana's clocks went forward at midnight on 8 March 2026: that day starts at 01:00.
+        var havana = Calendar(identifier: .gregorian)
+        havana.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Havana"))
+        let lunch = try XCTUnwrap(havana.date(from: DateComponents(year: 2026, month: 3, day: 20, hour: 13)))
+        let month = try XCTUnwrap(SpendingCalendar.month(containing: lunch, transactions: [spend(1_250, on: lunch)],
+                                                         earliest: lunch, now: lunch, calendar: havana))
+        XCTAssertEqual(month.days.count, 31)
+        XCTAssertEqual(month.days.map(\.day), Array(1...31))
+        XCTAssertEqual(month.days[19].amountMinor, 1_250)
+        XCTAssertEqual(month.totalMinor, 1_250)
+        XCTAssertTrue(month.days.allSatisfy { $0.date == havana.startOfDay(for: $0.date) })
+    }
 }
