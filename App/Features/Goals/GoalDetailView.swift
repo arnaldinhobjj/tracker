@@ -11,6 +11,8 @@ import SwiftUI
 struct GoalDetailView: View {
     let model: GoalsModel
     let goalID: String
+    /// Last month's payments for the round-ups idea; nil leaves it out.
+    var roundUpsSource: RoundUpsSource?
 
     @Environment(\.dismiss) private var dismiss
     @State private var isAddingMoney = false
@@ -19,6 +21,7 @@ struct GoalDetailView: View {
     /// Counts celebrations, so each one starts a fresh burst.
     @State private var celebration = 0
     @State private var isCelebrating = false
+    @State private var roundUps: RoundUps?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -122,6 +125,10 @@ struct GoalDetailView: View {
                 }
             }
 
+            if completedAt == nil, let roundUps, roundUps.totalMinor > 0, let roundUpsSource {
+                RoundUpsSection(model: model, goalID: goal.id, roundUps: roundUps, defaults: roundUpsSource.defaults)
+            }
+
             Section {
                 if completedAt != nil {
                     Button("Move back to goals") { model.moveBack(id: goal.id) }
@@ -136,6 +143,7 @@ struct GoalDetailView: View {
             }
         }
         .navigationTitle(Text(verbatim: goal.name))
+        .task { roundUps = roundUpsSource?.lastMonth() }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Edit") { isEditing = true }
