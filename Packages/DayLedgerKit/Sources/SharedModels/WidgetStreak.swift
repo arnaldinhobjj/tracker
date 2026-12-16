@@ -15,18 +15,23 @@ extension WidgetSnapshot {
         /// What can still be spent today without breaking the run. Zero once today is over; nil
         /// when it isn't known (a new day the app hasn't worked out yet).
         public var todayLeftMinor: Int?
+        /// How much today has gone over its allowance (zero while it hasn't). Nil when it isn't
+        /// known: a new day, or a snapshot from an earlier version.
+        public var todayOverMinor: Int?
 
-        public init(day: Date, currentDays: Int, bestDays: Int, isTodaySafe: Bool, todayLeftMinor: Int?) {
+        public init(day: Date, currentDays: Int, bestDays: Int, isTodaySafe: Bool, todayLeftMinor: Int?,
+                    todayOverMinor: Int? = nil) {
             self.day = day
             self.currentDays = currentDays
             self.bestDays = bestDays
             self.isTodaySafe = isTodaySafe
             self.todayLeftMinor = todayLeftMinor
+            self.todayOverMinor = todayOverMinor
         }
 
         public init(_ streak: UnderBudgetStreak, day: Date) {
             self.init(day: day, currentDays: streak.currentDays, bestDays: streak.bestDays,
-                      isTodaySafe: streak.isTodaySafe, todayLeftMinor: streak.todayLeftMinor)
+                      isTodaySafe: streak.isTodaySafe, todayLeftMinor: streak.todayLeftMinor, todayOverMinor: streak.todayOverMinor)
         }
 
         /// How many months of history the streak is worked out from, the current one included.
