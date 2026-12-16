@@ -4,12 +4,14 @@ import Foundation
 public enum CSVExport {
     public static let transactionHeader = ["Date", "Time", "Merchant", "Statement description", "Amount", "Currency",
                                            "Direction", "Category", "Category chosen by you", "Bank category", "Pending", "Account",
-                                           "Counted in spending", "Note"]
+                                           "Counted in spending", "Note", "Your name for the merchant"]
     public static let visitHeader = ["Arrival", "Departure", "Minutes", "Place", "Place type", "Latitude", "Longitude"]
 
     /// Oldest first. Amounts are signed decimals (money out is negative), in the transaction's
-    /// currency; dates are ISO 8601 (`yyyy-MM-dd`) in `timeZone`.
-    public static func transactions(_ transactions: [BankTransaction], timeZone: TimeZone = .current) -> String {
+    /// currency; dates are ISO 8601 (`yyyy-MM-dd`) in `timeZone`. The merchant is the bank's; the
+    /// name the user gave it (`renames`) is the last column, so importing an export still works.
+    public static func transactions(_ transactions: [BankTransaction], timeZone: TimeZone = .current,
+                                    renames: MerchantRenames = .current) -> String {
         let rows = transactions.sorted { $0.timestamp < $1.timestamp }.map { transaction in
             [
                 day(transaction.timestamp, timeZone),
@@ -26,6 +28,7 @@ public enum CSVExport {
                 text(transaction.accountID),
                 transaction.isExcludedFromSpending ? "no" : "yes",
                 text(transaction.note ?? ""),
+                text(renames.customName(for: transaction.merchant) ?? ""),
             ]
         }
         return document([transactionHeader] + rows)

@@ -79,3 +79,63 @@ final class MerchantRenamesTests: XCTestCase {
         XCTAssertEqual(MerchantRenames.current.displayName(for: "UBER TRIP"), "Taxi")
     }
 }
+
+final class MerchantRenameLogTests: XCTestCase {
+    private let early = Date(timeIntervalSince1970: 1_800_000_000)
+    private var later: Date { early.addingTimeInterval(60) }
+
+    private func renamed(_ pairs: [(String, String?)]) -> MerchantRenames {
+        var renames = MerchantRenames()
+        for (merchant, name) in pairs { renames.rename(merchant, to: name) }
+        return renames
+    }
+
+    func testTheNewerChangeWinsForEachMerchant() {
+        let ours = renamed([("AMZN Mktp", "Amazon"), ("TESCO STORES", "Tesco")])
+        var ourLog = MerchantRenameLog()
+        ourLog.record("AMZN Mktp", in: ours, at: early)
+        ourLog.record("TESCO STORES", in: ours, at: later)
+        let theirs = renamed([("AMZN Mktp", "Amazon shopping"), ("TESCO STORES", "Big shop")])
+        var theirLog = MerchantRenameLog()
+        theirLog.record("AMZN Mktp", in: theirs, at: later)
+        theirLog.record("TESCO STORES", in: theirs, at: early)
+
+        let merged = MerchantRenameLog.merge(names: ours, log: ourLog, remote: theirLog)
+        XCTAssertEqual(merged.names.displayName(for: "AMZN Mktp"), "Amazon shopping", "Theirs is newer")
+        XCTAssertEqual(merged.names.displayName(for: "TESCO STORES"), "Tesco", "Ours is newer")
+    }
+
+    func testARenameTakenAwayElsewhereIsTakenAwayHere() {
+        let ours = renamed([("AMZN Mktp", "Amazon")])
+        var ourLog = MerchantRenameLog()
+        ourLog.record("AMZN Mktp", in: ours, at: early)
+        var theirLog = MerchantRenameLog()
+        theirLog.record("AMZN Mktp", in: MerchantRenames(), at: later)
+
+        let merged = MerchantRenameLog.merge(names: ours, log: ourLog, remote: theirLog)
+        XCTAssertNil(merged.names.customName(for: "AMZN Mktp"))
+        XCTAssertEqual(merged.log.entries.count, 1, "The removal is kept, for the next device")
+    }
+
+    func testNamesFromBeforeSyncAreKeptUnlessChangedElsewhere() {
+        let ours = renamed([("AMZN Mktp", "Amazon"), ("Pret A Manger", "Pret")])
+        var theirLog = MerchantRenameLog()
+        theirLog.record("Pret A Manger", in: renamed([("Pret A Manger", "Lunch")]), at: early)
+
+        let merged = MerchantRenameLog.merge(names: ours, log: MerchantRenameLog(), remote: theirLog)
+        XCTAssertEqual(merged.names.displayName(for: "AMZN Mktp"), "Amazon", "Sent to the account on the next push")
+        XCTAssertEqual(merged.names.displayName(for: "Pret A Manger"), "Lunch")
+        XCTAssertEqual(merged.log.entries.count, 2)
+        XCTAssertEqual(MerchantRenameLog.merge(names: ours, log: MerchantRenameLog(), remote: nil).names, ours)
+    }
+
+    func testTheLogIsKeptInDefaults() {
+        let defaults = UserDefaults(suiteName: "renames.log.\(UUID().uuidString)")!
+        var log = MerchantRenameLog()
+        log.record("AMZN Mktp", in: renamed([("AMZN Mktp", "Amazon")]), at: early)
+        log.write(to: defaults)
+        XCTAssertEqual(MerchantRenameLog.read(from: defaults), log)
+        MerchantRenameLog().write(to: defaults)
+        XCTAssertNil(defaults.object(forKey: MerchantRenameLog.storageKey))
+    }
+}

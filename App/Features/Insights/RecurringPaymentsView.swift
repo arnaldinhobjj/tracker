@@ -63,7 +63,7 @@ struct RecurringPaymentsView: View {
                     LabeledContent {
                         Text(MoneyFormatting.string(minorUnits: next.amountMinor)).monospacedDigit()
                     } label: {
-                        Text("Next: \(next.merchant)")
+                        Text("Next: \(MerchantRenames.shown(next.merchant))")
                         Text(next.nextExpected.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                     }
                     .accessibilityIdentifier("recurringNext")
@@ -76,7 +76,7 @@ struct RecurringPaymentsView: View {
                         Text(MoneyFormatting.string(minorUnits: top.yearlyCostMinor)).monospacedDigit()
                     } label: {
                         Text("Costs the most")
-                        Text(String(localized: "\(top.merchant), a year"))
+                        Text(String(localized: "\(MerchantRenames.shown(top.merchant)), a year"))
                     }
                     .accessibilityIdentifier("recurringMostExpensive")
                 }
@@ -85,7 +85,7 @@ struct RecurringPaymentsView: View {
                         Text(MoneyFormatting.string(minorUnits: cheapest.yearlyCostMinor))
                     } label: {
                         Text("Costs the least")
-                        Text(String(localized: "\(cheapest.merchant), a year"))
+                        Text(String(localized: "\(MerchantRenames.shown(cheapest.merchant)), a year"))
                     }
                     .accessibilityIdentifier("recurringCheapest")
                 }
@@ -94,7 +94,7 @@ struct RecurringPaymentsView: View {
                         Text(first.formatted(.dateTime.month(.abbreviated).year()))
                     } label: {
                         Text("Paid the longest")
-                        Text(String(localized: "\(longest.merchant), since"))
+                        Text(String(localized: "\(MerchantRenames.shown(longest.merchant)), since"))
                     }
                     .accessibilityIdentifier("recurringLongestRunning")
                 }
@@ -141,7 +141,7 @@ struct RecurringPaymentsView: View {
                         Text(MoneyFormatting.string(minorUnits: RecurringPaymentDetector.yearlyPriceCutMinor(cuts)))
                     } label: {
                         Text("Price cuts save a year")
-                        Text(cuts.map(\.merchant).formatted(.list(type: .and)))
+                        Text(cuts.map { MerchantRenames.shown($0.merchant) }.formatted(.list(type: .and)))
                     }
                     .foregroundStyle(.green)
                     .accessibilityIdentifier("recurringPriceCuts")
@@ -170,7 +170,7 @@ struct RecurringPaymentsView: View {
                         LabeledContent {
                             Text(MoneyFormatting.string(minorUnits: payment.amountMinor)).monospacedDigit()
                         } label: {
-                            Text(payment.merchant)
+                            Text(verbatim: MerchantRenames.shown(payment.merchant))
                             Text(payment.nextExpected.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                         }
                         .accessibilityIdentifier("yearlyRenewal")
@@ -190,7 +190,7 @@ struct RecurringPaymentsView: View {
                             Button("Hide") { hide(payment) }
                                 .buttonStyle(.borderless)
                         } label: {
-                            Text(payment.merchant)
+                            Text(verbatim: MerchantRenames.shown(payment.merchant))
                             Text("Last paid \(payment.lastPaid.formatted(.dateTime.day().month(.wide)))")
                         }
                         .accessibilityIdentifier("recurringMayHaveStopped")
@@ -229,7 +229,7 @@ struct RecurringPaymentsView: View {
                 Section("Hidden") {
                     ForEach(model.hiddenRecurring) { payment in
                         HStack {
-                            Text(payment.merchant)
+                            Text(verbatim: MerchantRenames.shown(payment.merchant))
                             Spacer()
                             Button("Show") { model.show(payment) }
                                 .buttonStyle(.borderless)
@@ -343,7 +343,7 @@ struct RecurringPaymentRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(payment.merchant)
+                    Text(verbatim: MerchantRenames.shown(payment.merchant))
                     if isNew {
                         Text("New")
                             .font(.caption2.weight(.semibold))
@@ -438,7 +438,7 @@ struct PriceRiseRow: View {
         VStack(alignment: .leading, spacing: Design.Spacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: Design.Spacing.md) {
                 VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
-                    Text(rise.payment.merchant)
+                    Text(verbatim: MerchantRenames.shown(rise.payment.merchant))
                     Text("Was \(MoneyFormatting.string(minorUnits: rise.previousAmountMinor)), now \(MoneyFormatting.string(minorUnits: rise.payment.amountMinor))")
                         .font(.caption)
                         .foregroundStyle(Design.Palette.textSecondary)

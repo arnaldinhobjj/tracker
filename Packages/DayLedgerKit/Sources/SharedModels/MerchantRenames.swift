@@ -104,4 +104,74 @@ public struct MerchantRenames: Codable, Equatable, Sendable {
     public static func use(_ renames: MerchantRenames) {
         store.lock.withLock { store.renames = renames }
     }
+
+    /// The name to show for a merchant with the renames in use: for widgets, notifications,
+    /// Siri answers, Spotlight and other text built away from the screens.
+    public static func shown(_ merchant: String) -> String {
+        current.displayName(for: merchant)
+    }
+}
+
+/// When each merchant's name was last set or taken away, so renames sync between the user's
+/// devices: each merchant keeps whichever change is newest, wherever it was made. A rename taken
+/// away stays as an entry without a name, so another device that still has it learns it's gone.
+/// Kept beside the names in the app's defaults (`storageKey`).
+public struct MerchantRenameLog: Codable, Equatable, Sendable {
+    public static let storageKey = "merchants.renames.log"
+
+    public struct Entry: Codable, Equatable, Sendable {
+        /// Nil when the rename was taken away.
+        public var name: String?
+        public var changedAt: Date
+
+        public init(name: String?, changedAt: Date) {
+            self.name = name
+            self.changedAt = changedAt
+        }
+    }
+
+    /// Merchant key (`MerchantRenames.key(for:)`) → its latest change.
+    public private(set) var entries: [String: Entry]
+
+    public init(entries: [String: Entry] = [:]) {
+        self.entries = entries
+    }
+
+    /// Notes the merchant's name as it is after a rename (nil when taken away).
+    public mutating func record(_ merchant: String, in renames: MerchantRenames, at date: Date) {
+        let key = MerchantRenames.key(for: merchant)
+        entries[key] = Entry(name: renames.names[key], changedAt: date)
+    }
+
+    /// The names after taking in `remote` (another device's log): for each merchant, the newer
+    /// change wins; on a tie, this device's. A name this device has with no logged change (made
+    /// before renames synced) counts as older than any change from elsewhere.
+    public static func merge(names: MerchantRenames, log: MerchantRenameLog,
+                             remote: MerchantRenameLog?) -> (names: MerchantRenames, log: MerchantRenameLog) {
+        var merged = log.entries
+        for (key, name) in names.names where merged[key] == nil {
+            merged[key] = Entry(name: name, changedAt: .distantPast)
+        }
+        for (key, theirs) in remote?.entries ?? [:] {
+            if let ours = merged[key], ours.changedAt >= theirs.changedAt { continue }
+            merged[key] = theirs
+        }
+        let mergedNames = merged.compactMapValues(\.name)
+        return (MerchantRenames(names: mergedNames), MerchantRenameLog(entries: merged))
+    }
+
+    public static func read(from defaults: UserDefaults) -> MerchantRenameLog {
+        guard let data = defaults.data(forKey: storageKey),
+              let log = try? JSONDecoder().decode(MerchantRenameLog.self, from: data)
+        else { return MerchantRenameLog() }
+        return log
+    }
+
+    public func write(to defaults: UserDefaults) {
+        if entries.isEmpty {
+            defaults.removeObject(forKey: Self.storageKey)
+        } else if let data = try? JSONEncoder().encode(self) {
+            defaults.set(data, forKey: Self.storageKey)
+        }
+    }
 }

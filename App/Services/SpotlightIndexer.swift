@@ -166,7 +166,7 @@ enum SpotlightCatalog {
             .sorted { $0.value.count != $1.value.count ? $0.value.count > $1.value.count : $0.key < $1.key }
             .prefix(maxMerchants)
             .map { merchant, value in
-                SpotlightEntry(identifier: ItemLink.merchant(merchant).identifier, title: merchant,
+                SpotlightEntry(identifier: ItemLink.merchant(merchant).identifier, title: MerchantRenames.shown(merchant),
                                detail: String(localized: "Merchant · \(value.latest.category.displayName)"))
             }
             .sorted { ($0.title.lowercased(), $0.identifier) < ($1.title.lowercased(), $1.identifier) }
@@ -182,7 +182,7 @@ enum SpotlightCatalog {
             .filter { seen.insert($0.id).inserted }
             .sorted { $0.id < $1.id }
             .map { payment in
-                SpotlightEntry(identifier: ItemLink.regularPayment(id: payment.id).identifier, title: payment.merchant,
+                SpotlightEntry(identifier: ItemLink.regularPayment(id: payment.id).identifier, title: MerchantRenames.shown(payment.merchant),
                                detail: detail(for: payment))
             }
 

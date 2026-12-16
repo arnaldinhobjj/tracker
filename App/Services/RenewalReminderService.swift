@@ -86,7 +86,7 @@ struct RenewalReminderPlan: Equatable {
               let fire = calendar.date(bySettingHour: RenewalReminderService.hour, minute: 0, second: 0, of: dayBefore),
               fire > now else { return nil }
         let amount = MoneyFormatting.string(minorUnits: payment.amountMinor)
-        return RenewalReminderPlan(fireDate: fire, title: String(localized: "\(payment.merchant) tomorrow"),
-                                   body: String(localized: "About \(amount) is expected to go to \(payment.merchant) tomorrow."))
+        return RenewalReminderPlan(fireDate: fire, title: String(localized: "\(MerchantRenames.shown(payment.merchant)) tomorrow"),
+                                   body: String(localized: "About \(amount) is expected to go to \(MerchantRenames.shown(payment.merchant)) tomorrow."))
     }
 }

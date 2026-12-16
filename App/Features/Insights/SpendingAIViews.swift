@@ -300,7 +300,7 @@ struct CategorySuggestionsView: View {
             if !assistant.hasSuggestedCategories {
                 Section {
                     ForEach(assistant.unsortedMerchants, id: \.self) { merchant in
-                        Text(merchant)
+                        Text(verbatim: MerchantRenames.shown(merchant))
                     }
                 } header: {
                     Text("Merchants in Other")
@@ -338,7 +338,7 @@ struct CategorySuggestionsView: View {
                             }
                         )) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(suggestion.merchant)
+                                Text(verbatim: MerchantRenames.shown(suggestion.merchant))
                                 Label(suggestion.category.displayName, systemImage: suggestion.category.symbolName)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)

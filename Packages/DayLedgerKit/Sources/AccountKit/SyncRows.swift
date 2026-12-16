@@ -537,6 +537,96 @@ public struct CustomCategorySyncRow: SyncRow, Equatable {
     }
 }
 
+/// What the merchant renames row holds once decrypted: each merchant's latest name change
+/// (the app's `MerchantRenameLog`), keyed by the merchant's normalised name. A name taken away is
+/// an entry without a name.
+public struct MerchantRenamesSyncContent: Codable, Equatable, Sendable {
+    public struct Entry: Codable, Equatable, Sendable {
+        public var name: String?
+        public var changedAt: Date
+
+        public init(name: String?, changedAt: Date) {
+            self.name = name
+            self.changedAt = changedAt
+        }
+    }
+
+    public var entries: [String: Entry]
+
+    public init(entries: [String: Entry]) {
+        self.entries = entries
+    }
+}
+
+/// `public.merchant_renames`: one row per user (primary key `user_id`) holding all of the user's
+/// merchant names, only ever encrypted (`key_id`, `payload`). The server can't read a name, or
+/// which merchants were renamed.
+public struct MerchantRenamesSyncRow: SyncRow, Equatable {
+    public static let table = "merchant_renames"
+    /// The row id the payload is sealed under (there is one row per user).
+    static let sealedRowID = "renames"
+
+    public var userID: UUID
+    public var content: MerchantRenamesSyncContent?
+    public var sealed: SealedPayload?
+    public var updatedAt: String?
+
+    public init(userID: UUID, content: MerchantRenamesSyncContent?, sealed: SealedPayload? = nil, updatedAt: String? = nil) {
+        self.userID = userID
+        self.content = content
+        self.sealed = sealed
+        self.updatedAt = updatedAt
+    }
+
+    public var cursorID: String? { nil }
+
+    public func sealing(with key: SyncKey) throws -> MerchantRenamesSyncRow {
+        guard let content else { throw SyncCryptoError.nothingToSeal }
+        var copy = self
+        copy.sealed = try SyncCipher.seal(content, table: Self.table, userID: userID, rowID: Self.sealedRowID, key: key)
+        return copy
+    }
+
+    public func opening(with key: SyncKey) throws -> MerchantRenamesSyncRow {
+        guard let sealed else { return self }
+        var copy = self
+        copy.content = try SyncCipher.open(MerchantRenamesSyncContent.self, from: sealed, table: Self.table, userID: userID,
+                                           rowID: Self.sealedRowID, key: key)
+        return copy
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case userID = "user_id"
+        case keyID = "key_id"
+        case payload
+        case updatedAt = "updated_at"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        userID = try c.decode(UUID.self, forKey: .userID)
+        updatedAt = try c.decodeIfPresent(String.self, forKey: .updatedAt)
+        if let payload = try c.decodeIfPresent(String.self, forKey: .payload) {
+            sealed = SealedPayload(keyID: try c.decodeIfPresent(String.self, forKey: .keyID) ?? "", ciphertext: payload)
+        } else {
+            sealed = nil
+        }
+        content = nil
+    }
+
+    /// Only a sealed row can be encoded; `updated_at` is never sent.
+    public func encode(to encoder: Encoder) throws {
+        guard let sealed else {
+            throw EncodingError.invalidValue(self, .init(codingPath: encoder.codingPath,
+                                                         debugDescription: "Refusing to upload unencrypted merchant names."))
+        }
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(userID.uuidString.lowercased(), forKey: .userID)
+        try c.encode(sealed.keyID, forKey: .keyID)
+        try c.encode(sealed.ciphertext, forKey: .payload)
+    }
+}
+
 /// `public.sync_keys`: which key the account's rows are encrypted with (its id only; the key
 /// itself never leaves the user's devices and iCloud Keychain).
 public struct SyncKeyRecord: Codable, Equatable, Sendable {

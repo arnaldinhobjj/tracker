@@ -117,10 +117,10 @@ struct WeeklySummaryPlan: Equatable {
         // Only worth naming among several purchases.
         if thisWeek.filter(SpendingCalculator.isSpend).count > 1,
            let biggest = SpendingInsights.biggestPurchases(thisWeek, limit: 1).first {
-            text += " " + String(localized: "Biggest: \(biggest.merchant) (\(MoneyFormatting.string(minorUnits: biggest.amountMinor))).")
+            text += " " + String(localized: "Biggest: \(MerchantRenames.shown(biggest.merchant)) (\(MoneyFormatting.string(minorUnits: biggest.amountMinor))).")
         }
         if let often = SpendingInsights.mostFrequentMerchant(thisWeek) {
-            text += " " + String(localized: "Most often: \(often.merchant) (\(often.paymentCount) times).")
+            text += " " + String(localized: "Most often: \(MerchantRenames.shown(often.merchant)) (\(often.paymentCount) times).")
         }
         if let busiest = SpendingInsights.busiestDay(thisWeek, calendar: calendar) {
             var style = Date.FormatStyle.dateTime.weekday(.wide)

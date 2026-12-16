@@ -181,7 +181,7 @@ struct ThisMonthDetailView: View {
                             Text(model.refunds.count == 1 ? String(localized: "1 refund, already taken off spending")
                                                           : String(localized: "\(model.refunds.count) refunds, already taken off spending"))
                             if model.refunds.count > 1, let biggest = model.biggestRefund {
-                                Text("Biggest: \(biggest.merchant) (\(MoneyFormatting.string(minorUnits: biggest.amountMinor)))")
+                                Text("Biggest: \(MerchantRenames.shown(biggest.merchant)) (\(MoneyFormatting.string(minorUnits: biggest.amountMinor)))")
                                     .accessibilityIdentifier("biggestRefund")
                             }
                         }

@@ -98,7 +98,7 @@ final class WidgetPublisher {
         let todays = SpendingCalculator.transactions(repository.transactions(on: now), on: now, calendar: calendar)
         let biggest = SpendingInsights.biggestPurchases(todays, limit: 1).first
         return WidgetSnapshot.RecentDays(day: today, yesterdayMinor: yesterdayMinor, typicalDayMinor: typical, thisWeekMinor: thisWeek,
-                                         biggestTodayMerchant: biggest?.merchant, biggestTodayMinor: biggest?.amountMinor)
+                                         biggestTodayMerchant: biggest.map { MerchantRenames.shown($0.merchant) }, biggestTodayMinor: biggest?.amountMinor)
     }
 
     /// This month's spending so far, for Siri's "spent this month".
@@ -110,7 +110,7 @@ final class WidgetPublisher {
         return WidgetSnapshot.MonthTotal(month: month.start, spentMinor: SpendingCalculator.netSpendMinor(transactions),
                                          topCategory: top?.category.rawValue, topCategoryMinor: top?.amountMinor,
                                          byCategory: SpendingInsights.byCategoryRaw(transactions),
-                                         biggestPurchaseMerchant: biggest?.merchant, biggestPurchaseMinor: biggest?.amountMinor,
+                                         biggestPurchaseMerchant: biggest.map { MerchantRenames.shown($0.merchant) }, biggestPurchaseMinor: biggest?.amountMinor,
                                          biggestPurchaseDate: biggest?.timestamp,
                                          regularPaymentsMonthlyMinor: RecurringPaymentDetector.monthlyTotalMinor(recurring),
                                          regularPaymentsCount: recurring.count)
@@ -131,7 +131,7 @@ final class WidgetPublisher {
 
     private func upcomingPayments(_ recurring: [RecurringPayment], now: Date) -> [WidgetSnapshot.UpcomingPayment] {
         RecurringPaymentDetector.upcoming(recurring, now: now, calendar: Calendar.current).map {
-            WidgetSnapshot.UpcomingPayment(merchant: $0.merchant, amountMinor: $0.amountMinor, date: $0.nextExpected)
+            WidgetSnapshot.UpcomingPayment(merchant: MerchantRenames.shown($0.merchant), amountMinor: $0.amountMinor, date: $0.nextExpected)
         }
     }
 

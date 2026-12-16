@@ -84,6 +84,6 @@ final class LargePaymentAlertService {
 
     static func text(for transaction: BankTransaction) -> (title: String, body: String) {
         let amount = MoneyFormatting.string(minorUnits: transaction.amountMinor)
-        return (String(localized: "Large payment"), String(localized: "\(amount) at \(transaction.merchant)."))
+        return (String(localized: "Large payment"), String(localized: "\(amount) at \(MerchantRenames.shown(transaction.merchant))."))
     }
 }

@@ -272,6 +272,8 @@ final class CSVExportTests: XCTestCase {
     }
 
     func testTransactionsOldestFirstWithSignedAmountsAndEscaping() {
+        var renamedTesco = MerchantRenames()
+        renamedTesco.rename("Tesco", to: "Big Tesco")
         let csv = CSVExport.transactions([
             BankTransaction(id: "2", accountID: "acc", merchant: "Joe's \"Best\" Café, Soho", rawDescription: "=HYPERLINK(\"x\")",
                             amountMinor: 1_250, direction: .credit, bankCategory: "PURCHASE", category: .eatingOut,
@@ -280,11 +282,11 @@ final class CSVExportTests: XCTestCase {
             BankTransaction(id: "1", accountID: "acc", merchant: "Tesco", rawDescription: "TESCO 1234", amountMinor: 340,
                             direction: .debit, bankCategory: "PURCHASE", category: .groceries, timestamp: date(1, 18, 30),
                             hasTime: true, isPending: false),
-        ], timeZone: london)
+        ], timeZone: london, renames: renamedTesco)
         let lines = csv.components(separatedBy: "\r\n")
-        XCTAssertEqual(lines[0], "Date,Time,Merchant,Statement description,Amount,Currency,Direction,Category,Category chosen by you,Bank category,Pending,Account,Counted in spending,Note")
-        XCTAssertEqual(lines[1], "2024-07-01,18:30,Tesco,TESCO 1234,-3.40,GBP,out,Groceries,no,PURCHASE,no,acc,yes,")
-        XCTAssertEqual(lines[2], #"2024-07-02,,"Joe's ""Best"" Café, Soho","'=HYPERLINK(""x"")",12.50,GBP,in,Coffee,yes,PURCHASE,yes,acc,no,"'-paid back, by Sam""#)
+        XCTAssertEqual(lines[0], "Date,Time,Merchant,Statement description,Amount,Currency,Direction,Category,Category chosen by you,Bank category,Pending,Account,Counted in spending,Note,Your name for the merchant")
+        XCTAssertEqual(lines[1], "2024-07-01,18:30,Tesco,TESCO 1234,-3.40,GBP,out,Groceries,no,PURCHASE,no,acc,yes,,Big Tesco", "The bank's name, then the user's")
+        XCTAssertEqual(lines[2], #"2024-07-02,,"Joe's ""Best"" Café, Soho","'=HYPERLINK(""x"")",12.50,GBP,in,Coffee,yes,PURCHASE,yes,acc,no,"'-paid back, by Sam","#)
         XCTAssertEqual(lines.last, "", "Ends with a line break")
     }
 
