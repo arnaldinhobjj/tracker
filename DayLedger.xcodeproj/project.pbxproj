@@ -147,6 +147,7 @@
 		60EFEC2068D181F8C1895C51 /* SchemaVersions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0ACF15397409BE1B934C887 /* SchemaVersions.swift */; };
 		6189263FB28B9F536AB2F820 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 427C9103F99C87C27AB71A9D /* Assets.xcassets */; };
 		626977E7695A8C5E81986069 /* StoredPendingDeletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BA55690F531A77FEB5E0B13 /* StoredPendingDeletion.swift */; };
+		629DECE2E60879CBF0346CAD /* AccessibilityAuditUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD71FB6B4D9BFB2F38651DAC /* AccessibilityAuditUITests.swift */; };
 		632C35FF19C59A0A4412558B /* ReceiptUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A826572D5FD1B92CBA0D1EA2 /* ReceiptUITests.swift */; };
 		648146DCB8630079434A1C9C /* TransactionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4010329A1F675703A504AD2 /* TransactionRepository.swift */; };
 		65998292413ED8112820EE48 /* WalletPassService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6330AEFF4EAE46F6BE27CABA /* WalletPassService.swift */; };
@@ -800,6 +801,7 @@
 		FCAC8716A51526F980BFF816 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		FCF00D1291C0624DEA4EA8C3 /* ExperimentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentsTests.swift; sourceTree = "<group>"; };
 		FD3EEF5E51D0806E3C531609 /* MonthlyRecapModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthlyRecapModelTests.swift; sourceTree = "<group>"; };
+		FD71FB6B4D9BFB2F38651DAC /* AccessibilityAuditUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityAuditUITests.swift; sourceTree = "<group>"; };
 		FDD568018977FC04800F44DC /* CloudSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncService.swift; sourceTree = "<group>"; };
 		FE53CEE42FE4635F4521482B /* SettingsSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSearchTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -1465,6 +1467,7 @@
 		F344FA87BFFAA4FAA0EAE56D /* DayLedgerUITests */ = {
 			isa = PBXGroup;
 			children = (
+				FD71FB6B4D9BFB2F38651DAC /* AccessibilityAuditUITests.swift */,
 				474FD378E09E806265216DA8 /* AccessibilityUITests.swift */,
 				30A38A67AD7F159C4672C6E3 /* AccountScopeUITests.swift */,
 				D7FC5EA9E86A0CEA1594292E /* AddPaymentControlUITests.swift */,
@@ -2037,6 +2040,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				629DECE2E60879CBF0346CAD /* AccessibilityAuditUITests.swift in Sources */,
 				FC4E8D35988EB7A7DB272194 /* AccessibilityUITests.swift in Sources */,
 				F4EA9EF7B4A5E6D295B5BDA3 /* AccountScopeUITests.swift in Sources */,
 				0D3FF78A1E6838C816C232D7 /* AddPaymentControlUITests.swift in Sources */,
