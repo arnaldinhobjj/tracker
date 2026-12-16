@@ -62,12 +62,12 @@ struct GoalRow: View {
             VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
                 Text(verbatim: goal.name)
                     .foregroundStyle(Design.Palette.textPrimary)
-                Text(verbatim: GoalText.progress(goal))
+                DiscreetText(GoalText.progress(goal))
                     .font(.subheadline)
                     .monospacedDigit()
                     .foregroundStyle(Design.Palette.textPrimary)
                     .animatedNumber(goal.savedMinor)
-                Text(verbatim: completedAt.map(GoalText.completed) ?? GoalText.status(status, targetDate: goal.targetDate))
+                DiscreetText(completedAt.map(GoalText.completed) ?? GoalText.status(status, targetDate: goal.targetDate))
                     .font(.footnote)
                     .foregroundStyle(Design.Palette.textSecondary)
             }
