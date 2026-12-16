@@ -49,6 +49,8 @@ struct SettingsView: View {
                     AppIconSettingsSection(environment: environment)
                         .id(SettingsSearch.Section.appearance)
 
+                    WalletPassSection(environment: environment)
+
                     Section("Privacy") {
                         NavigationLink {
                             PrivacyView(eraser: DataEraser(environment: environment), onErased: onDataErased)

@@ -131,3 +131,8 @@ verify_jwt = true
 # The anon key is enough, and the app never sends a user session here: opt-in anonymous usage
 # counts are not linked to an account.
 verify_jwt = true
+
+[functions.wallet-pass]
+# Apple Wallet calls it with the pass's own "ApplePass" token, not a Supabase JWT. The app's
+# routes (/pass, /update) check the user's token in the function.
+verify_jwt = false
