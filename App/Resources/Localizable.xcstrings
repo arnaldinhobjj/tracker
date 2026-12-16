@@ -301,6 +301,16 @@
         }
       }
     },
+    "%@ from %@ hasn't come back yet. Contact them if it should have.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ from %@ hasn't come back yet. Contact them if it should have."
+          }
+        }
+      }
+    },
     "%@ had a problem": {
       "localizations": {
         "en-GB": {
@@ -831,6 +841,26 @@
         }
       }
     },
+    "%@ refunded": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ refunded"
+          }
+        }
+      }
+    },
+    "%@ so far": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ so far"
+          }
+        }
+      }
+    },
     "%@ so far this month.": {
       "localizations": {
         "en-GB": {
@@ -961,6 +991,16 @@
         }
       }
     },
+    "%@ took %@, up from %@. Tap to see the payment.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ took %@, up from %@. Tap to see the payment."
+          }
+        }
+      }
+    },
     "%@ under an even pace": {
       "localizations": {
         "en-GB": {
@@ -997,6 +1037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ went to categories without a budget."
+          }
+        }
+      }
+    },
+    "%@ went up": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ went up"
           }
         }
       }
@@ -1071,6 +1121,16 @@
         }
       }
     },
+    "%@, %lld of them short": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %lld of them short"
+          }
+        }
+      }
+    },
     "%@, %lld tagged payments": {
       "localizations": {
         "en-GB": {
@@ -1109,6 +1169,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, %lld times"
+          }
+        }
+      }
+    },
+    "%@, 1 of them short": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, 1 of them short"
           }
         }
       }
@@ -1229,6 +1299,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@/year, which is %@/month"
+          }
+        }
+      }
+    },
+    "%@/year, which is %@/month or %@/week": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/year, which is %@/month or %@/week"
           }
         }
       }
@@ -1543,6 +1623,82 @@
         }
       }
     },
+    "%lld payments counted in spending": {
+      "localizations": {
+        "en-GB": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld payment counted in spending"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld payments counted in spending"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld payments left out of spending": {
+      "localizations": {
+        "en-GB": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld payment left out of spending"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld payments left out of spending"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld payments moved to %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@payments@ moved to %2$@"
+          },
+          "substitutions": {
+            "payments": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg payment"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg payments"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld payments of %@ or more came to %@.": {
       "localizations": {
         "en-GB": {
@@ -1629,6 +1785,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld regular payments are expected in the next 7 days, about %@ in total: %@."
+          }
+        }
+      }
+    },
+    "%lld selected": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld selected"
           }
         }
       }
@@ -2197,6 +2363,16 @@
         }
       }
     },
+    "A heads-up mid-month when your spending is on course to go over your budgets.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A heads-up mid-month when your spending is on course to go over your budgets."
+          }
+        }
+      }
+    },
     "A likely match: you were here when you paid, but the place's name doesn't match the merchant.": {
       "localizations": {
         "en-GB": {
@@ -2293,6 +2469,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "A typical day is about %@"
+          }
+        }
+      }
+    },
+    "A typical spending day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A typical spending day"
+          }
+        }
+      }
+    },
+    "A typical spending day: %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A typical spending day: %@."
           }
         }
       }
@@ -2423,6 +2619,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "About %@ is expected to go to %@ tomorrow."
+          }
+        }
+      }
+    },
+    "about a typical day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "about a typical day"
           }
         }
       }
@@ -2623,6 +2829,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add"
+          }
+        }
+      }
+    },
+    "Add %@ to this goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %@ to this goal"
           }
         }
       }
@@ -2847,6 +3063,16 @@
         }
       }
     },
+    "Added to this goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to this goal"
+          }
+        }
+      }
+    },
     "Adds a cash payment, or one on a card DayLedger isn't linked to, to today's spending.": {
       "localizations": {
         "en-GB": {
@@ -2893,6 +3119,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "After pending payments"
+          }
+        }
+      }
+    },
+    "After the regular payments due before payday tomorrow, about %@ is left.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the regular payments due before payday tomorrow, about %@ is left."
+          }
+        }
+      }
+    },
+    "After the regular payments due before payday tomorrow, you'd be about %@ short.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the regular payments due before payday tomorrow, you'd be about %@ short."
+          }
+        }
+      }
+    },
+    "After the regular payments due in the %lld days before payday, about %@ is left.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the regular payments due in the %lld days before payday, about %@ is left."
+          }
+        }
+      }
+    },
+    "After the regular payments due in the %lld days before payday, you'd be about %@ short.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the regular payments due in the %lld days before payday, you'd be about %@ short."
           }
         }
       }
@@ -3023,6 +3289,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alerts worth knowing about"
+          }
+        }
+      }
+    },
+    "All": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
           }
         }
       }
@@ -3187,6 +3463,16 @@
         }
       }
     },
+    "Also for future payments from these merchants": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also for future payments from these merchants"
+          }
+        }
+      }
+    },
     "Also use for new %@ transactions": {
       "localizations": {
         "en-GB": {
@@ -3237,6 +3523,16 @@
         }
       }
     },
+    "Amount (all of it if empty)": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount (all of it if empty)"
+          }
+        }
+      }
+    },
     "Amount in pounds": {
       "localizations": {
         "en-GB": {
@@ -3277,6 +3573,26 @@
         }
       }
     },
+    "Amounts hidden": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amounts hidden"
+          }
+        }
+      }
+    },
+    "Amounts shown": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amounts shown"
+          }
+        }
+      }
+    },
     "An average of %@ each.": {
       "localizations": {
         "en-GB": {
@@ -3293,6 +3609,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "And %lld days with no spending at all."
+          }
+        }
+      }
+    },
+    "and %lld more": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "and %lld more"
           }
         }
       }
@@ -3467,6 +3793,86 @@
         }
       }
     },
+    "Average money out": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average money out"
+          }
+        }
+      }
+    },
+    "Average month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average month"
+          }
+        }
+      }
+    },
+    "Average out": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average out"
+          }
+        }
+      }
+    },
+    "Below": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below"
+          }
+        }
+      }
+    },
+    "Bill": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bill"
+          }
+        }
+      }
+    },
+    "Carry what's left of a budget into next month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carry what's left of a budget into next month."
+          }
+        }
+      }
+    },
+    "Cash flow": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cash flow"
+          }
+        }
+      }
+    },
+    "Choose System, Light or Dark in Settings.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose System, Light or Dark in Settings."
+          }
+        }
+      }
+    },
     "Compare months": {
       "localizations": {
         "en-GB": {
@@ -3487,12 +3893,84 @@
         }
       }
     },
+    "DayLedger has seen %@ take %@ more than once. Tap to see it, or hide it if it isn't regular.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger has seen %@ take %@ more than once. Tap to see it, or hide it if it isn't regular."
+          }
+        }
+      }
+    },
+    "DayLedger marks it received when a refund from %@ comes in, up to 60 days after the payment. If it hasn't by then, you'll get one reminder 14 days after you turn this on.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger marks it received when a refund from %@ comes in, up to 60 days after the payment. If it hasn't by then, you'll get one reminder 14 days after you turn this on."
+          }
+        }
+      }
+    },
     "DayLedger support": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "DayLedger support"
+          }
+        }
+      }
+    },
+    "Due this week: %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due this week: %@"
+          }
+        }
+      }
+    },
+    "During quiet hours, budget alerts, the spending pace alert, the low balance warning, price rise and new regular payment alerts, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, the low balance warning, price rise and new regular payment alerts, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "During quiet hours, budget alerts, the spending pace alert, the low balance warning, price rise and new regular payment alerts, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, the low balance warning, price rise and new regular payment alerts, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose."
+          }
+        }
+      }
+    },
+    "Each day is shaded against a typical spending day this month, so a light day cost much less than usual and a dark one more than twice as much. A tick marks a day with nothing spent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each day is shaded against a typical spending day this month, so a light day cost much less than usual and a dark one more than twice as much. A tick marks a day with nothing spent."
+          }
+        }
+      }
+    },
+    "Each payment last month rounded up to the next pound, %lld payments in all. DayLedger can't move money: move it to your savings in your bank's app, then add it here.": {
+      "localizations": {
+        "en-GB": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Each payment last month rounded up to the next pound, %lld payment in all. DayLedger can't move money: move it to your savings in your bank's app, then add it here."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Each payment last month rounded up to the next pound, %lld payments in all. DayLedger can't move money: move it to your savings in your bank's app, then add it here."
+                }
+              }
+            }
           }
         }
       }
@@ -3507,12 +3985,212 @@
         }
       }
     },
+    "Extra app icons": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra app icons"
+          }
+        }
+      }
+    },
+    "Fills in each category's average over the last %lld full months, for you to check and save.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fills in each category's average over the last %lld full months, for you to check and save."
+          }
+        }
+      }
+    },
+    "Forget this refund": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forget this refund"
+          }
+        }
+      }
+    },
+    "Free": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free"
+          }
+        }
+      }
+    },
+    "Free and Pro": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free and Pro"
+          }
+        }
+      }
+    },
+    "From mid-December, a story of your year: what you spent, where and your best streak.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From mid-December, a story of your year: what you spent, where and your best streak."
+          }
+        }
+      }
+    },
+    "Give a merchant a name you'll recognise, on your payments and in search.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give a merchant a name you'll recognise, on your payments and in search."
+          }
+        }
+      }
+    },
     "Help & feedback": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Help & feedback"
+          }
+        }
+      }
+    },
+    "In %@ · Out %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@ · Out %@"
+          }
+        }
+      }
+    },
+    "Kind": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kind"
+          }
+        }
+      }
+    },
+    "Left": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        }
+      }
+    },
+    "Left a month, on average": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left a month, on average"
+          }
+        }
+      }
+    },
+    "Left each month over the last 12 months": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left each month over the last 12 months"
+          }
+        }
+      }
+    },
+    "Less": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less"
+          }
+        }
+      }
+    },
+    "Light or Dark": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light or Dark"
+          }
+        }
+      }
+    },
+    "Lighter days cost less than usual, darker days more. A tick marks a day with no spending.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lighter days cost less than usual, darker days more. A tick marks a day with no spending."
+          }
+        }
+      }
+    },
+    "Loading…": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading…"
+          }
+        }
+      }
+    },
+    "Low balance warning": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low balance warning"
+          }
+        }
+      }
+    },
+    "Money in is income such as pay and benefits. Money out is spending, with refunds taken off. Transfers between your own accounts and payments left out of spending aren't counted.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money in is income such as pay and benefits. Money out is spending, with refunds taken off. Transfers between your own accounts and payments left out of spending aren't counted."
+          }
+        }
+      }
+    },
+    "more than a typical day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "more than a typical day"
+          }
+        }
+      }
+    },
+    "New regular payment: %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New regular payment: %@"
           }
         }
       }
@@ -3527,12 +4205,102 @@
         }
       }
     },
+    "No payments matched to a visit in the last %lld days yet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No payments matched to a visit in the last %lld days yet."
+          }
+        }
+      }
+    },
+    "No spending": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No spending"
+          }
+        }
+      }
+    },
     "No spending in either month.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "No spending in either month."
+          }
+        }
+      }
+    },
+    "Nothing spent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing spent."
+          }
+        }
+      }
+    },
+    "On average %@ came in and %@ went out a month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On average %@ came in and %@ went out a month."
+          }
+        }
+      }
+    },
+    "Over %lld finished months": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over %lld finished months"
+          }
+        }
+      }
+    },
+    "Over 1 finished month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over 1 finished month"
+          }
+        }
+      }
+    },
+    "over twice a typical day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "over twice a typical day"
+          }
+        }
+      }
+    },
+    "Paid %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid %@"
+          }
+        }
+      }
+    },
+    "Payments matched to a visit in the last %lld days, at the place of the visit. Bigger circles mean more spent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payments matched to a visit in the last %lld days, at the place of the visit. Bigger circles mean more spent."
           }
         }
       }
@@ -3547,12 +4315,182 @@
         }
       }
     },
+    "Pro": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro"
+          }
+        }
+      }
+    },
     "Rate DayLedger": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Rate DayLedger"
+          }
+        }
+      }
+    },
+    "Refund": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refund"
+          }
+        }
+      }
+    },
+    "Refund received %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refund received %@"
+          }
+        }
+      }
+    },
+    "Rename a merchant": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename a merchant"
+          }
+        }
+      }
+    },
+    "Rollover budgets": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rollover budgets"
+          }
+        }
+      }
+    },
+    "Round-ups last month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round-ups last month"
+          }
+        }
+      }
+    },
+    "Search payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search payments"
+          }
+        }
+      }
+    },
+    "See all: Cash flow": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all: Cash flow"
+          }
+        }
+      }
+    },
+    "Set budgets from my average": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set budgets from my average"
+          }
+        }
+      }
+    },
+    "Short": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short"
+          }
+        }
+      }
+    },
+    "Short a month, on average": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short a month, on average"
+          }
+        }
+      }
+    },
+    "Spending": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending"
+          }
+        }
+      }
+    },
+    "Spending calendar": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending calendar"
+          }
+        }
+      }
+    },
+    "Spending, budgets and insights": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending, budgets and insights"
+          }
+        }
+      }
+    },
+    "Still owed back": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still owed back"
+          }
+        }
+      }
+    },
+    "Still waiting for a refund?": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still waiting for a refund?"
+          }
+        }
+      }
+    },
+    "Subscription": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription"
           }
         }
       }
@@ -4383,6 +5321,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Category rules"
+          }
+        }
+      }
+    },
+    "Category…": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category…"
           }
         }
       }
@@ -5997,6 +6945,16 @@
         }
       }
     },
+    "Deselect all": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deselect all"
+          }
+        }
+      }
+    },
     "Developer (unlimited)": {
       "localizations": {
         "en-GB": {
@@ -6133,6 +7091,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "DLTrueLayerEnvironment"
+          }
+        }
+      }
+    },
+    "Don't count in spending": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't count in spending"
           }
         }
       }
@@ -7277,6 +8245,26 @@
         }
       }
     },
+    "Hidden amount": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden amount"
+          }
+        }
+      }
+    },
+    "hidden amount": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hidden amount"
+          }
+        }
+      }
+    },
     "Hidden by Apple": {
       "localizations": {
         "en-GB": {
@@ -7293,6 +8281,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hide"
+          }
+        }
+      }
+    },
+    "Hide amounts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide amounts"
           }
         }
       }
@@ -8987,12 +9985,44 @@
         }
       }
     },
+    "Move %lld payments": {
+      "localizations": {
+        "en-GB": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move %lld payment"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move %lld payments"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Move back to goals": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Move back to goals"
+          }
+        }
+      }
+    },
+    "Move to": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to"
           }
         }
       }
@@ -10433,6 +11463,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Other money coming in before payday, transfers between your own accounts and one-off bills DayLedger can't see coming aren't counted. Figures are rounded to the nearest %@."
+          }
+        }
+      }
+    },
+    "Other payments already there from these merchants keep their category. Rules for new payments are in Settings → Categories.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other payments already there from these merchants keep their category. Rules for new payments are in Settings → Categories."
           }
         }
       }
@@ -11917,6 +12957,26 @@
         }
       }
     },
+    "Select": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select"
+          }
+        }
+      }
+    },
+    "Select all shown": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select all shown"
+          }
+        }
+      }
+    },
     "Sends an anonymised summary (place names, usual days and times, weekly spend per category rounded to £5, busy/free times) through DayLedger's server to Anthropic's Claude. Neither is stored by DayLedger.": {
       "localizations": {
         "en-GB": {
@@ -12153,6 +13213,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show"
+          }
+        }
+      }
+    },
+    "Show amounts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show amounts"
           }
         }
       }
@@ -13177,12 +14247,32 @@
         }
       }
     },
+    "Tags from your notes": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags from your notes"
+          }
+        }
+      }
+    },
     "Tap a category to change it. Your choice is kept when your bank updates the transaction, and syncs to your other devices if you use cloud sync. Rules for new transactions, and your own categories, are in Settings → Categories.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Tap a category to change it. Your choice is kept when your bank updates the transaction, and syncs to your other devices if you use cloud sync. Rules for new transactions, and your own categories, are in Settings → Categories."
+          }
+        }
+      }
+    },
+    "Tap a day to see its payments.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a day to see its payments."
           }
         }
       }
@@ -13717,6 +14807,16 @@
         }
       }
     },
+    "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. The low balance warning comes at most once before each payday, if your balances minus the regular payments due before payday fall below the amount you choose. Price rises and new regular payments tells you when a regular payment's latest charge is more than the one before, and when DayLedger finds a new one. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. The low balance warning comes at most once before each payday, if your balances minus the regular payments due before payday fall below the amount you choose. Price rises and new regular payments tells you when a regular payment's latest charge is more than the one before, and when DayLedger finds a new one. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription."
+          }
+        }
+      }
+    },
     "The DayLedger calendar will be recreated on the next sync.": {
       "localizations": {
         "en-GB": {
@@ -14157,6 +15257,16 @@
         }
       }
     },
+    "This day hasn't happened yet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day hasn't happened yet."
+          }
+        }
+      }
+    },
     "This goal was deleted": {
       "localizations": {
         "en-GB": {
@@ -14203,6 +15313,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This month isn't over yet, so it has fewer days of spending."
+          }
+        }
+      }
+    },
+    "This month so far": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month so far"
           }
         }
       }
@@ -14737,6 +15857,16 @@
         }
       }
     },
+    "Turn on location logging in Settings to see where you spend.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on location logging in Settings to see where you spend."
+          }
+        }
+      }
+    },
     "Turn on summaries": {
       "localizations": {
         "en-GB": {
@@ -14983,6 +16113,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Up to yesterday."
+          }
+        }
+      }
+    },
+    "Update from the bank": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update from the bank"
           }
         }
       }
@@ -15259,6 +16399,16 @@
         }
       }
     },
+    "Visits": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visits"
+          }
+        }
+      }
+    },
     "Visits (places and times) are synced too, encrypted, on all your devices.": {
       "localizations": {
         "en-GB": {
@@ -15295,6 +16445,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visits stay on your devices unless you turn on visit sync."
+          }
+        }
+      }
+    },
+    "Waiting for a refund": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for a refund"
           }
         }
       }
@@ -15449,6 +16609,16 @@
         }
       }
     },
+    "well under a typical day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "well under a typical day"
+          }
+        }
+      }
+    },
     "What changed this month?": {
       "localizations": {
         "en-GB": {
@@ -15475,6 +16645,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What you've spent today"
+          }
+        }
+      }
+    },
+    "What's new in DayLedger": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's new in DayLedger"
           }
         }
       }
@@ -15569,6 +16749,16 @@
         }
       }
     },
+    "Where you spent": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where you spent"
+          }
+        }
+      }
+    },
     "Where you were": {
       "localizations": {
         "en-GB": {
@@ -15625,6 +16815,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Widgets"
+          }
+        }
+      }
+    },
+    "Widgets, Apple Watch and places": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets, Apple Watch and places"
           }
         }
       }
@@ -15705,6 +16905,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Worked out on this iPhone from payments to the same merchant, of about the same amount, at a regular interval."
+          }
+        }
+      }
+    },
+    "Write #holiday in a payment's note to tag it, then filter and total by tag.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write #holiday in a payment's note to tag it, then filter and total by tag."
           }
         }
       }
@@ -16249,6 +17459,26 @@
         }
       }
     },
+    "Your balance is running low before payday": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your balance is running low before payday"
+          }
+        }
+      }
+    },
+    "Your balance may not cover the bills before payday": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your balance may not cover the bills before payday"
+          }
+        }
+      }
+    },
     "Your bank connection needs renewing in DayLedger.": {
       "localizations": {
         "en-GB": {
@@ -16549,6 +17779,16 @@
         }
       }
     },
+    "Your year in review": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your year in review"
+          }
+        }
+      }
+    },
     "£10 to £50": {
       "localizations": {
         "en-GB": {
@@ -16599,16 +17839,6 @@
         }
       }
     },
-    "During quiet hours, budget alerts, the spending pace alert, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "During quiet hours, budget alerts, the spending pace alert, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose."
-          }
-        }
-      }
-    },
     "Spending is ahead of your budgets": {
       "localizations": {
         "en-GB": {
@@ -16625,16 +17855,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spending pace alert"
-          }
-        }
-      }
-    },
-    "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription.": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription."
           }
         }
       }

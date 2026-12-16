@@ -2,10 +2,16 @@ import CalendarKit
 import SharedModels
 import SwiftUI
 
-/// Recent visits with the spending matched to each, i.e. what gets written to the calendar.
+/// Recent visits with the spending matched to each, i.e. what gets written to the calendar, or
+/// (Spending) the last 30 days of matched payments on a map.
 struct PlacesView: View {
     let environment: AppEnvironment
     @State private var days: [DayGroup] = []
+    @State private var mode = Mode.visits
+
+    enum Mode: Hashable {
+        case visits, spending
+    }
 
     struct DayGroup: Identifiable {
         let day: Date
@@ -22,41 +28,61 @@ struct PlacesView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                if environment.cloudSync.hasLegacyVisitsInCloud && !environment.settings.visitSyncEnabled {
-                    Section {
-                        LegacyVisitsPrompt(environment: environment)
-                    }
+            Group {
+                switch mode {
+                case .visits: visitsList
+                case .spending: SpendingMapView(environment: environment)
                 }
-                if !environment.settings.locationLoggingEnabled {
-                    Section {
-                        ContentUnavailableView {
-                            Label("Location logging is off", systemImage: "location.slash")
-                        } description: {
-                            Text("Turn it on in Settings to log the places you visit and match them with your spending.")
-                        }
-                    }
-                } else if days.isEmpty {
-                    Section {
-                        Text("No visits yet. iOS reports a visit after you've stayed somewhere for a few minutes, sometimes with a delay.")
-                            .foregroundStyle(.secondary)
-                    }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Picker("Show", selection: $mode) {
+                    Text("Visits").tag(Mode.visits)
+                    Text("Spending").tag(Mode.spending)
                 }
-                ForEach(days) { group in
-                    Section(group.day.formatted(.dateTime.weekday(.wide).day().month())) {
-                        ForEach(group.rows) { row in
-                            VisitRow(row: row)
-                        }
-                    }
-                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, Design.Spacing.lg)
+                .padding(.bottom, Design.Spacing.sm)
+                .background(.bar)
+                .accessibilityIdentifier("placesMode")
             }
             .navigationTitle("Places")
-            .refreshable {
-                await environment.coordinator.request([.places, .calendar])
-                reload()
-            }
-            .onAppear(perform: reload)
         }
+    }
+
+    private var visitsList: some View {
+        List {
+            if environment.cloudSync.hasLegacyVisitsInCloud && !environment.settings.visitSyncEnabled {
+                Section {
+                    LegacyVisitsPrompt(environment: environment)
+                }
+            }
+            if !environment.settings.locationLoggingEnabled {
+                Section {
+                    ContentUnavailableView {
+                        Label("Location logging is off", systemImage: "location.slash")
+                    } description: {
+                        Text("Turn it on in Settings to log the places you visit and match them with your spending.")
+                    }
+                }
+            } else if days.isEmpty {
+                Section {
+                    Text("No visits yet. iOS reports a visit after you've stayed somewhere for a few minutes, sometimes with a delay.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            ForEach(days) { group in
+                Section(group.day.formatted(.dateTime.weekday(.wide).day().month())) {
+                    ForEach(group.rows) { row in
+                        VisitRow(row: row)
+                    }
+                }
+            }
+        }
+        .refreshable {
+            await environment.coordinator.request([.places, .calendar])
+            reload()
+        }
+        .onAppear(perform: reload)
     }
 
     private func reload() {
