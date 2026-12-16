@@ -40,6 +40,16 @@ final class GoalRepository {
         try context.save()
     }
 
+    /// Adds the goals from a backup that this device doesn't have (by id). Returns how many.
+    @discardableResult
+    func restore(_ goals: [SavingsGoal], now: Date = Date()) throws -> Int {
+        let existing = Set(stored(ids: goals.map(\.id)).map(\.id))
+        let new = goals.filter { !existing.contains($0.id) }
+        for goal in new { context.insert(StoredGoal(goal, updatedAt: now)) }
+        try context.save()
+        return new.count
+    }
+
     /// Deletes the goal here and tells cloud sync, which removes it from the account and from the
     /// user's other devices.
     func delete(id: String) throws {
