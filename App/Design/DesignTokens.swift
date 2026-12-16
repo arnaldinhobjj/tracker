@@ -38,6 +38,20 @@ enum Design {
         static let lg: CGFloat = 16
         /// 24 pt. Hero artwork and sheets.
         static let xl: CGFloat = 24
+        /// 26 pt. Cards on iOS 26, whose glass surfaces have rounder corners to match the system's.
+        static let glassCard: CGFloat = 26
+    }
+
+    /// Liquid Glass (iOS 26 and later). Older iOS keeps the solid card surfaces.
+    enum Glass {
+        /// Whether this iPhone draws the glass surfaces: iOS 26 or later, and the app was built
+        /// with the iOS 26 SDK.
+        static var isAvailable: Bool {
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, *) { return true }
+            #endif
+            return false
+        }
     }
 
     /// Sizes that are not spacing or radii.

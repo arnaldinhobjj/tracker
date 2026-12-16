@@ -168,6 +168,7 @@ struct TodayView: View {
                         } label: {
                             Label("Add payment", systemImage: "plus")
                         }
+                        .designProminentGlassButton()
                         .accessibilityIdentifier("addPayment")
                     }
                 }
@@ -376,6 +377,7 @@ struct TodayHeroCard: View {
             }
         }
         .padding(.vertical, Design.Spacing.sm)
+        .modifier(HeroGlass())
     }
 
     /// Today's total. Keeps the identifier, label and value it had before the card.
@@ -445,6 +447,23 @@ struct TodayHeroCard: View {
         case .onTrack: .accent
         case .nearLimit: .warning
         case .over: .negative
+        }
+    }
+}
+
+/// On iOS 26 the hero figures sit on a panel of accent-tinted Liquid Glass; before, the card is
+/// unchanged.
+private struct HeroGlass: ViewModifier {
+    func body(content: Content) -> some View {
+        if Design.Glass.isAvailable {
+            content
+                .padding(.horizontal, Design.Spacing.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .designGlassSurface(in: RoundedRectangle(cornerRadius: Design.Radius.glassCard, style: .continuous),
+                                    tint: Design.Palette.accent.opacity(0.12))
+                .padding(.vertical, Design.Spacing.xs)
+        } else {
+            content
         }
     }
 }
