@@ -217,6 +217,7 @@ final class AppEnvironment {
         locationLogging.resumeIfEnabled()
         UsageCounts.start(in: self)
         BankExpiryReminderService.start(in: self)
+        PaceAlertService.start(in: self)
         ComeBackNudgeService.start(in: self)
         AccountBalanceService.start(in: self)
         PaydayForecastService.start(in: self)

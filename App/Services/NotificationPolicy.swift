@@ -41,7 +41,7 @@ struct NotificationPolicy: Equatable, Sendable {
         /// to expire, a free trial about to end. Waits for quiet hours to end, but doesn't count
         /// towards the cap.
         case reminder
-        /// Budget and large-payment alerts, which DayLedger sends on its own. They wait for quiet
+        /// Budget, spending pace and large-payment alerts, which DayLedger sends on its own. They wait for quiet
         /// hours to end and count towards the cap.
         case alert
     }
@@ -60,6 +60,7 @@ struct NotificationPolicy: Equatable, Sendable {
         if id.hasPrefix(BankExpiryReminderService.notificationPrefix) { return .reminder }
         // Scheduled days ahead: as an alert it would hold a cap slot until it fires.
         if id == TrialReminderService.notificationID { return .reminder }
+        if id.hasPrefix(PaceAlertService.notificationPrefix) { return .alert }
         return .alert
     }
 
@@ -258,9 +259,10 @@ final class PolicyNotificationScheduler: NotificationScheduling {
 
     /// Removes the alerts that are waiting for quiet hours to end and whose ID starts with
     /// `prefix`: the user has turned that kind of alert off, so it must not appear later.
-    func cancelHeldAlerts(withPrefix prefix: String) {
+    /// IDs starting with `excludedPrefix` are kept: they belong to another switch.
+    func cancelHeldAlerts(withPrefix prefix: String, excluding excludedPrefix: String? = nil) {
         tidyHeldAlerts()
-        for id in heldAlertIDs where id.hasPrefix(prefix) { cancel(id: id) }
+        for id in heldAlertIDs where id.hasPrefix(prefix) && !(excludedPrefix.map(id.hasPrefix) ?? false) { cancel(id: id) }
     }
 
     /// Quiet hours changed: move what is still waiting (reminders, and alerts held since this
