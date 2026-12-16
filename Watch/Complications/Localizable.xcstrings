@@ -11,6 +11,26 @@
         }
       }
     },
+    "%@ of %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@"
+          }
+        }
+      }
+    },
+    "%@ over today": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ over today"
+          }
+        }
+      }
+    },
     "%@ spent today": {
       "localizations": {
         "en-GB": {

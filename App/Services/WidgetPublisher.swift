@@ -138,7 +138,7 @@ final class WidgetPublisher {
         let snapshot = snapshot(now: now)
         // Every time, not only when the widgets change: the sender skips what the watch already has,
         // and this way a newly installed watch app gets today's figures on the next refresh.
-        sendToWatch(WatchGlance(snapshot: snapshot, now: now))
+        sendToWatch(WatchSender.glance(snapshot: snapshot, now: now, repository: repository))
         let previous = store.load()
         if let previous, previous.hasSameContent(as: snapshot) {
             return false
