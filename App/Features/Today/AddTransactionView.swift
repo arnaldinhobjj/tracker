@@ -32,6 +32,24 @@ struct AddTransactionView: View {
         NavigationStack {
             Form {
                 Section {
+                    Picker("Money out or in", selection: moneyIn) {
+                        Text("Money out").tag(false)
+                        Text("Money in").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                    .accessibilityIdentifier("manualPaymentDirection")
+                }
+
+                Section {
+                    if draft.kind.isMoneyIn {
+                        Picker("Type", selection: $draft.kind) {
+                            Text("Income").tag(ManualPaymentDraft.Kind.income)
+                            Text("Refund").tag(ManualPaymentDraft.Kind.refund)
+                        }
+                        .accessibilityIdentifier("manualPaymentMoneyInKind")
+                    }
                     LabeledContent {
                         TextField("0.00", text: $draft.amountText)
                             .keyboardType(.decimalPad)
@@ -49,7 +67,7 @@ struct AddTransactionView: View {
                             }
                         }
                     }
-                    TextField("Where you paid", text: $draft.merchant)
+                    TextField(merchantPrompt, text: $draft.merchant)
                         .textInputAutocapitalization(.words)
                         .submitLabel(.done)
                         .accessibilityLabel(Text("Merchant"))
@@ -57,14 +75,26 @@ struct AddTransactionView: View {
                 }
 
                 Section {
-                    Picker("Category", selection: $draft.category) {
-                        ForEach(ManualPaymentDraft.categories, id: \.self) { category in
-                            Label(category.displayName, systemImage: category.symbolName).tag(category)
+                    if draft.kind != .income {
+                        Picker("Category", selection: Binding(get: { draft.category }, set: { draft.choose($0) })) {
+                            ForEach(ManualPaymentDraft.categories, id: \.self) { category in
+                                Label(category.displayName, systemImage: category.symbolName).tag(category)
+                            }
                         }
+                        .accessibilityIdentifier("manualPaymentCategory")
                     }
-                    .accessibilityIdentifier("manualPaymentCategory")
                     DatePicker("Date", selection: $draft.date, in: ...max(Date(), draft.date))
                         .accessibilityIdentifier("manualPaymentDate")
+                    if draft.kind == .moneyOut {
+                        Toggle("Paid with cash I already took out", isOn: $draft.paidWithWithdrawnCash)
+                            .accessibilityIdentifier("manualPaymentWithdrawnCash")
+                    }
+                } footer: {
+                    if draft.kind == .moneyOut, draft.paidWithWithdrawnCash {
+                        Text("The cash machine withdrawal already counted, so this stays in your history without counting twice.")
+                    } else if draft.kind == .refund {
+                        Text("A refund is taken off your spending in its category.")
+                    }
                 }
 
                 Section {
@@ -113,6 +143,19 @@ struct AddTransactionView: View {
             .onAppear {
                 if editing == nil { isAmountFocused = true }
             }
+        }
+    }
+
+    /// The Money out / Money in switch: money in starts as income.
+    private var moneyIn: Binding<Bool> {
+        Binding(get: { draft.kind.isMoneyIn }, set: { draft.kind = $0 ? (draft.kind.isMoneyIn ? draft.kind : .income) : .moneyOut })
+    }
+
+    private var merchantPrompt: LocalizedStringKey {
+        switch draft.kind {
+        case .moneyOut: "Where you paid"
+        case .income: "Who paid you"
+        case .refund: "Who refunded you"
         }
     }
 
