@@ -59,7 +59,7 @@ final class WatchGlanceTests: XCTestCase {
                                 now: now, calendar: calendar)
         XCTAssertTrue(watch.isOverToday)
         XCTAssertEqual(watch.streak?.isTodaySafe, false)
-        XCTAssertEqual(watch.leftText, "Over today's allowance")
+        XCTAssertEqual(watch.leftText, "£39.83 over today", "Shows how much today is over")
         XCTAssertEqual(watch.streakText, "Streak ended today")
     }
 
