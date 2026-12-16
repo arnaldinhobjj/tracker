@@ -7,7 +7,7 @@ import SwiftUI
 struct NotificationSettingsSection: View {
     /// The notifications this section can turn on, each behind the same system permission.
     private enum Kind: String, Identifiable {
-        case dailySummary, weeklySummary, budgetAlerts, paceAlert, largePaymentAlerts, comeBackNudges, trialReminder
+        case dailySummary, weeklySummary, budgetAlerts, paceAlert, lowBalance, largePaymentAlerts, comeBackNudges, trialReminder
 
         var id: String { rawValue }
     }
@@ -25,6 +25,13 @@ struct NotificationSettingsSection: View {
     @State private var revision = 0
 
     private var preferences: NotificationPreferences { NotificationPreferences(defaults: environment.defaults) }
+    private var lowBalance: LowBalanceAlertSettings { LowBalanceAlertSettings(defaults: environment.defaults) }
+
+    /// The amounts offered, with the one chosen even if it's no longer on the list.
+    private static func lowBalanceThresholds(including chosen: Int) -> [Int] {
+        LowBalanceAlertService.thresholds.contains(chosen) ? LowBalanceAlertService.thresholds
+                                                           : (LowBalanceAlertService.thresholds + [chosen]).sorted()
+    }
 
     var body: some View {
         // `preferences` isn't observable: reading the revision redraws both sections after a change.
@@ -55,6 +62,20 @@ struct NotificationSettingsSection: View {
             }
             toggle("Budget alerts", .budgetAlerts, isOn: settings.budgetAlertsEnabled)
             toggle("Spending pace alert", .paceAlert, isOn: PaceAlertSettings(defaults: environment.defaults).isEnabled)
+            toggle("Low balance warning", .lowBalance, isOn: lowBalance.isEnabled)
+            if lowBalance.isEnabled {
+                Picker("Below", selection: Binding(get: { lowBalance.thresholdMinor }, set: { minor in
+                    Task {
+                        await LowBalanceAlertService.current?.setThreshold(minor)
+                        revision += 1
+                    }
+                })) {
+                    ForEach(Self.lowBalanceThresholds(including: lowBalance.thresholdMinor), id: \.self) { minor in
+                        Text(MoneyFormatting.string(minorUnits: minor)).tag(minor)
+                    }
+                }
+                .accessibilityIdentifier("lowBalanceThreshold")
+            }
             toggle("Large payments", .largePaymentAlerts, isOn: settings.largePaymentAlertsEnabled)
             if settings.largePaymentAlertsEnabled {
                 Picker("Over", selection: Binding(get: { settings.largePaymentThresholdMinor },
@@ -73,7 +94,7 @@ struct NotificationSettingsSection: View {
             if wasRefused {
                 Text("Notifications are off for DayLedger. Turn them on in the Settings app → DayLedger → Notifications.")
             } else {
-                Text("The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription.")
+                Text("The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. The low balance warning comes at most once before each payday, if your balances minus the regular payments due before payday fall below the amount you choose. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription.")
             }
         }
         .sheet(item: $primer, onDismiss: primerClosed) { kind in
@@ -120,7 +141,7 @@ struct NotificationSettingsSection: View {
             Text("Quiet hours and limits")
         } footer: {
             VStack(alignment: .leading, spacing: Design.Spacing.sm) {
-                Text("During quiet hours, budget alerts, the spending pace alert, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.")
+                Text("During quiet hours, budget alerts, the spending pace alert, the low balance warning, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, the low balance warning, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.")
                 if summaryIsInQuietHours {
                     Label("A summary is set for a time inside your quiet hours. It will still come at that time.",
                           systemImage: "exclamationmark.circle")
@@ -171,6 +192,7 @@ struct NotificationSettingsSection: View {
         case .weeklySummary: isOn = await environment.weeklySummary.setEnabled(enabled)
         case .budgetAlerts: isOn = await environment.budgetAlerts.setEnabled(enabled)
         case .paceAlert: isOn = await PaceAlertService.current?.setEnabled(enabled) ?? false
+        case .lowBalance: isOn = await LowBalanceAlertService.current?.setEnabled(enabled) ?? false
         case .largePaymentAlerts: isOn = await environment.largePaymentAlerts.setEnabled(enabled)
         case .comeBackNudges: isOn = await ComeBackNudgeService.current?.setEnabled(enabled) ?? false
         case .trialReminder: isOn = await environment.subscriptions.trialReminder?.setEnabled(enabled) ?? false
@@ -184,6 +206,7 @@ struct NotificationSettingsSection: View {
                 // The pace alert shares the prefix but has its own switch.
                 scheduler.cancelHeldAlerts(withPrefix: NotificationRoute.budgetPrefix, excluding: PaceAlertService.notificationPrefix)
             case .paceAlert: scheduler.cancelHeldAlerts(withPrefix: PaceAlertService.notificationPrefix)
+            case .lowBalance: scheduler.cancelHeldAlerts(withPrefix: LowBalanceAlertService.notificationPrefix)
             case .largePaymentAlerts: scheduler.cancelHeldAlerts(withPrefix: NotificationRoute.largePaymentPrefix)
             case .dailySummary, .weeklySummary, .comeBackNudges, .trialReminder: break
             }
