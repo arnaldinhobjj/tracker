@@ -65,4 +65,11 @@ final class TransactionSplitSyncTests: XCTestCase {
         let decoded = try JSONDecoder().decode(TransactionSyncContent.self, from: Data(earlier.utf8))
         XCTAssertNil(decoded.split)
     }
+
+    func testAPartLeftOutOfSpendingKeepsItsFlagEncrypted() throws {
+        let receipt = TransactionSplitSyncContent(parts: [.init(amountMinor: 1_000, category: "eatingOut"),
+                                                          .init(amountMinor: 2_000, category: "eatingOut", excludedFromSpending: true)])
+        let pulled = try roundTrip(content(split: receipt))
+        XCTAssertEqual(pulled?.split?.parts.map(\.excludedFromSpending), [nil, true])
+    }
 }

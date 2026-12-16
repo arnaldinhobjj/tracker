@@ -14,16 +14,23 @@ public struct TransactionSplit: Codable, Hashable, Sendable {
         /// `SpendCategory` raw value. Kept as text so a category of the user's that was deleted
         /// (or that this device doesn't know yet) reads as Other instead of failing to decode.
         public var categoryRaw: String
+        /// True for a part that stays in history but not in spending: other people's share of a
+        /// bill the user paid (split from a receipt). Nil (older splits) counts.
+        public var excludedFromSpending: Bool?
 
-        public init(amountMinor: Int, category: SpendCategory) {
+        public init(amountMinor: Int, category: SpendCategory, excludedFromSpending: Bool = false) {
             self.amountMinor = amountMinor
             categoryRaw = category.rawValue
+            self.excludedFromSpending = excludedFromSpending ? true : nil
         }
 
-        public init(amountMinor: Int, categoryRaw: String) {
+        public init(amountMinor: Int, categoryRaw: String, excludedFromSpending: Bool = false) {
             self.amountMinor = amountMinor
             self.categoryRaw = categoryRaw
+            self.excludedFromSpending = excludedFromSpending ? true : nil
         }
+
+        public var countsInSpending: Bool { excludedFromSpending != true }
 
         public var category: SpendCategory { SpendCategory(rawValue: categoryRaw) ?? .other }
     }
@@ -139,6 +146,7 @@ public struct TransactionSplit: Codable, Hashable, Sendable {
             payment.amountMinor = part.amountMinor
             payment.category = part.category
             payment.userCategory = part.category
+            payment.isExcludedFromSpending = transaction.isExcludedFromSpending || !part.countsInSpending
             return payment
         }
     }

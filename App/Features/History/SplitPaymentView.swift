@@ -240,7 +240,12 @@ struct SplitPaymentSection: View {
                         Text(MoneyFormatting.string(minorUnits: part.amountMinor))
                             .monospacedDigit()
                     } label: {
-                        Label(part.category.displayName, systemImage: part.category.symbolName)
+                        if part.countsInSpending {
+                            Label(part.category.displayName, systemImage: part.category.symbolName)
+                        } else {
+                            // Others' share of a bill split from a receipt.
+                            Label("Others' share · Not counted", systemImage: "person.2")
+                        }
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("splitPart")

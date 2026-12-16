@@ -119,12 +119,16 @@ final class StoredTransaction {
 
 extension TransactionSplit {
     init(syncContent content: TransactionSplitSyncContent) {
-        self.init(parts: content.parts.map { Part(amountMinor: $0.amountMinor, categoryRaw: $0.category) })
+        self.init(parts: content.parts.map {
+            Part(amountMinor: $0.amountMinor, categoryRaw: $0.category, excludedFromSpending: $0.excludedFromSpending == true)
+        })
         removedFromAmountMinor = content.removedFromAmountMinor
     }
 
     var syncContent: TransactionSplitSyncContent {
-        TransactionSplitSyncContent(parts: parts.map { .init(amountMinor: $0.amountMinor, category: $0.categoryRaw) },
+        TransactionSplitSyncContent(parts: parts.map {
+            .init(amountMinor: $0.amountMinor, category: $0.categoryRaw, excludedFromSpending: $0.excludedFromSpending)
+        },
                                     removedFromAmountMinor: removedFromAmountMinor)
     }
 }

@@ -9,6 +9,11 @@ import VisionKit
 struct ReceiptSection: View {
     let transactionID: String
     let store: ReceiptStore
+    /// For "Split the bill": the payment and where to save its split. Nil hides it.
+    var payment: BankTransaction?
+    var repository: TransactionRepository?
+    /// After the bill was split (the payment's page reloads its split).
+    var onSplit: () -> Void = {}
 
     @State private var libraryItem: PhotosPickerItem?
     @State private var isPickingFromLibrary = false
@@ -17,6 +22,7 @@ struct ReceiptSection: View {
     @State private var isViewing = false
     @State private var isConfirmingDelete = false
     @State private var failed = false
+    @State private var isSplittingBill = false
 
     var body: some View {
         Section {
@@ -42,6 +48,15 @@ struct ReceiptSection: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("viewReceipt")
+
+                if let payment, repository != nil, TransactionSplit.canSplit(payment) {
+                    Button {
+                        isSplittingBill = true
+                    } label: {
+                        Label("Split the bill", systemImage: "person.2")
+                    }
+                    .accessibilityIdentifier("splitBillFromReceipt")
+                }
 
                 addMenu(label: "Replace receipt")
 
@@ -84,6 +99,11 @@ struct ReceiptSection: View {
         .fullScreenCover(isPresented: $isViewing) {
             if let image = store.image(for: transactionID) {
                 ReceiptViewer(image: image) { isViewing = false }
+            }
+        }
+        .sheet(isPresented: $isSplittingBill) {
+            if let payment, let repository, let image = store.image(for: transactionID) {
+                ReceiptSplitView(payment: payment, image: image, repository: repository, onSplit: onSplit)
             }
         }
         .confirmationDialog("Delete this receipt?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
