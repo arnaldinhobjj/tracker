@@ -401,6 +401,16 @@
         }
       }
     },
+    "%@ left to split": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left to split"
+          }
+        }
+      }
+    },
     "%@ less": {
       "localizations": {
         "en-GB": {
@@ -637,6 +647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ more than the month before"
+          }
+        }
+      }
+    },
+    "%@ more than the payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ more than the payment"
           }
         }
       }
@@ -2913,6 +2933,16 @@
         }
       }
     },
+    "Add a part": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a part"
+          }
+        }
+      }
+    },
     "Add a payment": {
       "localizations": {
         "en-GB": {
@@ -3099,6 +3129,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adds a cash payment, or one on a card DayLedger isn't linked to, to today's spending."
+          }
+        }
+      }
+    },
+    "Adds up to %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds up to %@"
           }
         }
       }
@@ -3983,6 +4023,16 @@
         }
       }
     },
+    "Change split": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change split"
+          }
+        }
+      }
+    },
     "Choose System, Light or Dark in Settings.": {
       "localizations": {
         "en-GB": {
@@ -4133,6 +4183,26 @@
         }
       }
     },
+    "Divide it into parts with their own categories, like groceries and home from one shop.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Divide it into parts with their own categories, like groceries and home from one shop."
+          }
+        }
+      }
+    },
+    "Don't split this payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't split this payment"
+          }
+        }
+      }
+    },
     "download": {
       "localizations": {
         "en-GB": {
@@ -4169,6 +4239,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Each day is shaded against a typical spending day this month, so a light day cost much less than usual and a dark one more than twice as much. A tick marks a day with nothing spent."
+          }
+        }
+      }
+    },
+    "Each part counts as a payment of its own in your spending, budgets and charts.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each part counts as a payment of its own in your spending, budgets and charts."
+          }
+        }
+      }
+    },
+    "Each part counts in its own category. The category below is used only if the split is removed.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each part counts in its own category. The category below is used only if the split is removed."
           }
         }
       }
@@ -4605,6 +4695,26 @@
         }
       }
     },
+    "Part %lld": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part %lld"
+          }
+        }
+      }
+    },
+    "Part %lld amount, in pounds": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part %lld amount, in pounds"
+          }
+        }
+      }
+    },
     "passcode": {
       "localizations": {
         "en-GB": {
@@ -4741,6 +4851,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "reminders"
+          }
+        }
+      }
+    },
+    "Remove part": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove part"
           }
         }
       }
@@ -4921,6 +5041,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "spending pace"
+          }
+        }
+      }
+    },
+    "Split again": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split again"
+          }
+        }
+      }
+    },
+    "Split evenly": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split evenly"
+          }
+        }
+      }
+    },
+    "Split into %lld parts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split into %lld parts"
+          }
+        }
+      }
+    },
+    "Split payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split payment"
           }
         }
       }
@@ -16577,6 +16737,16 @@
         }
       }
     },
+    "Up to %lld parts. If your bank changes this payment's amount, the split is removed and its page says so.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %lld parts. If your bank changes this payment's amount, the split is removed and its page says so."
+          }
+        }
+      }
+    },
     "Up to date": {
       "localizations": {
         "en-GB": {
@@ -17995,6 +18165,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your balance may not cover the bills before payday"
+          }
+        }
+      }
+    },
+    "Your bank changed this payment from %@ to %@, so its split was removed.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your bank changed this payment from %@ to %@, so its split was removed."
           }
         }
       }

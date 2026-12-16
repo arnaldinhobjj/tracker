@@ -38,10 +38,13 @@ public struct TransactionSyncContent: Codable, Equatable, Sendable {
     public var note: String?
     /// True when the user left the transaction out of spending. Absent (false) in earlier rows.
     public var excludedFromSpending: Bool?
+    /// How the user split the payment into parts. Absent in rows written by earlier versions,
+    /// which ignore it (an unknown key in the sealed JSON).
+    public var split: TransactionSplitSyncContent?
 
     public init(accountID: String, merchant: String, rawDescription: String, amountMinor: Int, currency: String, direction: String,
                 bankCategory: String, category: String, occurredAt: Date, hasTime: Bool, isPending: Bool, userCategory: String? = nil,
-                note: String? = nil, excludedFromSpending: Bool? = nil) {
+                note: String? = nil, excludedFromSpending: Bool? = nil, split: TransactionSplitSyncContent? = nil) {
         self.accountID = accountID
         self.merchant = merchant
         self.rawDescription = rawDescription
@@ -56,6 +59,30 @@ public struct TransactionSyncContent: Codable, Equatable, Sendable {
         self.userCategory = userCategory
         self.note = note
         self.excludedFromSpending = excludedFromSpending
+        self.split = split
+    }
+}
+
+/// A split payment's parts inside a transaction row (sealed with the rest of the content).
+public struct TransactionSplitSyncContent: Codable, Equatable, Sendable {
+    public struct Part: Codable, Equatable, Sendable {
+        public var amountMinor: Int
+        /// `SpendCategory` raw value.
+        public var category: String
+
+        public init(amountMinor: Int, category: String) {
+            self.amountMinor = amountMinor
+            self.category = category
+        }
+    }
+
+    public var parts: [Part]
+    /// Set when a bank update changed the amount and the split was removed: the amount before.
+    public var removedFromAmountMinor: Int?
+
+    public init(parts: [Part], removedFromAmountMinor: Int? = nil) {
+        self.parts = parts
+        self.removedFromAmountMinor = removedFromAmountMinor
     }
 }
 

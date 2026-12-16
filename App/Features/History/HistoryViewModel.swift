@@ -289,10 +289,10 @@ final class TransactionDetailModel {
 
     let repository: TransactionRepository
     /// Called after a change is saved (to refresh other screens and sync).
-    private let onChange: @MainActor () -> Void
+    let onChange: @MainActor () -> Void
 
     init(transaction: BankTransaction, repository: TransactionRepository, onChange: @escaping @MainActor () -> Void) {
-        self.transaction = transaction
+        self.transaction = repository.parentTransaction(of: transaction) // A split payment's part opens the payment.
         self.repository = repository
         self.onChange = onChange
         countSameMerchant()
@@ -301,7 +301,7 @@ final class TransactionDetailModel {
 
     private func findPossibleDuplicates() {
         let window = DuplicateChargeDetector.window
-        let nearby = repository.transactions(from: transaction.timestamp.addingTimeInterval(-window),
+        let nearby = repository.wholePayments(from: transaction.timestamp.addingTimeInterval(-window),
                                              to: transaction.timestamp.addingTimeInterval(window))
         possibleDuplicates = DuplicateChargeDetector.possibleDuplicates(of: transaction, among: nearby)
     }
