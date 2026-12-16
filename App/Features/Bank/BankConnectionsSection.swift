@@ -112,12 +112,10 @@ final class AccountScopeStore {
     }
 
     /// Creates the running app's instance and has the transaction repository apply it.
-    static func start(in environment: AppEnvironment) {
-        let defaults = environment.defaults
-        let publisher = environment.widgetPublisher
+    static func start(defaults: UserDefaults, publisher: WidgetPublisher, repository: TransactionRepository) {
         current = AccountScopeStore(defaults: defaults) { _ = publisher.publish() }
         // Read from the defaults each time, so "Delete all my data" puts every account back.
-        environment.transactionRepository.accountScope = { AccountScope.read(from: defaults) }
+        repository.accountScope = { AccountScope.read(from: defaults) }
     }
 
     func counts(accountID: String) -> Bool {

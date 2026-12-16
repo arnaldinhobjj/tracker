@@ -96,7 +96,7 @@ final class AppEnvironment {
         )
         transactionRepository.rules = MerchantCategoryRules(settings: settings)
         transactionRepository.rules?.repository = transactionRepository // Deleting a category moves its payments.
-        AccountScopeStore.start(in: self) // Accounts left out of spending.
+        AccountScopeStore.start(defaults: defaults, publisher: widgetPublisher, repository: transactionRepository) // Accounts left out of spending.
         // Once, after updating to the version with Subscriptions, Car and Home.
         if !defaults.bool(forKey: Self.newerCategoriesKey) {
             do {
