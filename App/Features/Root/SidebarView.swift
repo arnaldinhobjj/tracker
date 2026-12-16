@@ -83,3 +83,31 @@ extension RootView.Tab: CaseIterable {
         }
     }
 }
+
+/// Keyboard shortcuts for a hardware keyboard (iPad, and the iPad app on a Mac): ⌘1 to ⌘5 open the
+/// sections, ⌘F searches payments, ⌘N adds a payment and ⌘R updates from the bank. Hold ⌘ on an
+/// iPad to see them listed. Invisible buttons behind the screens, in both layouts.
+struct AppKeyboardShortcuts: View {
+    @Binding var selection: RootView.Tab
+    let refresh: () -> Void
+
+    var body: some View {
+        ZStack {
+            ForEach(Array(RootView.Tab.allCases.enumerated()), id: \.element) { index, tab in
+                Button(tab.title) { selection = tab }
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+            }
+            Button("Search payments") { QuickActionCenter.shared.pending = .search }
+                .keyboardShortcut("f", modifiers: .command)
+            Button("Add a payment") { AddPaymentRoute.open() }
+                .keyboardShortcut("n", modifiers: .command)
+            Button("Update from the bank") { refresh() }
+                .keyboardShortcut("r", modifiers: .command)
+        }
+        // Not drawn and not read by VoiceOver; the shortcuts still work.
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}
