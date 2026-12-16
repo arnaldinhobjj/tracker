@@ -35,14 +35,14 @@ struct SectionHeader<Accessory: View>: View {
         @ViewBuilder accessory: () -> Accessory
     ) {
         self.init(
-            title: Text(verbatim: String(title)), subtitle: subtitle.map { Text(verbatim: $0) }, accessory: accessory())
-        spokenSubtitle = subtitle.flatMap { $0.contains(DiscreetAmounts.mask) ? DiscreetAmounts.spoken($0) : nil }
+            title: Text(verbatim: String(title)), subtitle: subtitle.map { Text(verbatim: $0) }, accessory: accessory(),
+            spokenSubtitle: subtitle.flatMap { $0.contains(DiscreetAmounts.mask) ? DiscreetAmounts.spoken($0) : nil })
     }
 
-    private init(title: Text, subtitle: Text?, accessory: Accessory) {
+    private init(title: Text, subtitle: Text?, accessory: Accessory, spokenSubtitle: String? = nil) {
         self.title = title
         self.subtitle = subtitle
-        self.spokenSubtitle = nil
+        self.spokenSubtitle = spokenSubtitle
         self.accessory = accessory
     }
 
