@@ -79,11 +79,17 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
             public var category: String
             public var limitMinor: Int
             public var spentMinor: Int
+            /// The amount the user set, before rollover. Nil in snapshots from earlier versions.
+            public var setMinor: Int?
+            /// Whether the budget rolls over into next month. Nil in snapshots from earlier versions.
+            public var rollsOver: Bool?
 
-            public init(category: String, limitMinor: Int, spentMinor: Int) {
+            public init(category: String, limitMinor: Int, spentMinor: Int, setMinor: Int? = nil, rollsOver: Bool? = nil) {
                 self.category = category
                 self.limitMinor = limitMinor
                 self.spentMinor = spentMinor
+                self.setMinor = setMinor
+                self.rollsOver = rollsOver
             }
         }
 
@@ -99,7 +105,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         public init?(month: Date, statuses: [BudgetStatus]) {
             guard !statuses.isEmpty else { return nil }
             self.init(month: month, entries: statuses.map {
-                Entry(category: $0.category.rawValue, limitMinor: $0.limitMinor, spentMinor: $0.spentMinor)
+                Entry(category: $0.category.rawValue, limitMinor: $0.limitMinor, spentMinor: $0.spentMinor,
+                      setMinor: $0.setMinor, rollsOver: BudgetRollover.isEnabled(for: $0.category))
             })
         }
 

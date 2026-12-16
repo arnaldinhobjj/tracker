@@ -1,3 +1,4 @@
+import AccountKit
 import Foundation
 import SharedModels
 import SwiftData
@@ -35,6 +36,10 @@ final class StoredTransaction {
     /// Added by the user (`ManualPayment`), not fetched from a bank: bank refreshes never replace
     /// or remove it. Follows the account id, so a copy pulled from the cloud gets it too (SchemaV6).
     var isManual: Bool = false
+    /// The parts the user split this payment into (encoded `TransactionSplit`), or a note that a
+    /// bank update removed them. Nil: not split. Bank refreshes keep it while the amount stays the
+    /// same (SchemaV7).
+    var splitData: Data?
 
     init(_ transaction: BankTransaction, updatedAt: Date = Date()) {
         id = transaction.id
@@ -92,5 +97,48 @@ final class StoredTransaction {
             note: note,
             isExcludedFromSpending: isExcludedFromSpending
         )
+    }
+
+    // MARK: Split payments
+
+    /// How the user split this payment; nil when they haven't.
+    var split: TransactionSplit? {
+        get { TransactionSplit.decoded(from: splitData) }
+        set { splitData = newValue?.encoded() }
+    }
+
+    /// What spending sees: the parts of a split payment, otherwise the payment itself.
+    var payments: [BankTransaction] {
+        let transaction = domain
+        guard splitData != nil else { return [transaction] }
+        return TransactionSplit.payments(for: transaction, split: split)
+    }
+}
+
+// MARK: - Sync
+
+extension TransactionSplit {
+    init(syncContent content: TransactionSplitSyncContent) {
+        self.init(parts: content.parts.map { Part(amountMinor: $0.amountMinor, categoryRaw: $0.category) })
+        removedFromAmountMinor = content.removedFromAmountMinor
+    }
+
+    var syncContent: TransactionSplitSyncContent {
+        TransactionSplitSyncContent(parts: parts.map { .init(amountMinor: $0.amountMinor, category: $0.categoryRaw) },
+                                    removedFromAmountMinor: removedFromAmountMinor)
+    }
+}
+
+extension TransactionSyncRow {
+    /// A copy that carries `stored`'s split inside its (to be sealed) content.
+    func withSplit(of stored: StoredTransaction) -> TransactionSyncRow {
+        var copy = self
+        copy.content?.split = stored.split?.syncContent
+        return copy
+    }
+
+    /// The split the row carries; nil when it has none (or was written by an earlier version).
+    var split: TransactionSplit? {
+        content?.split.map(TransactionSplit.init(syncContent:))
     }
 }

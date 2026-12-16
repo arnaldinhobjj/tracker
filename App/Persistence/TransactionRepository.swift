@@ -23,12 +23,31 @@ final class TransactionRepository {
         context = container.mainContext
     }
 
+    /// Payments in `[start, end)`, newest first. A split payment is read as its parts, here and in
+    /// every other read for spending (`history`, `transaction(id:)`, `transactions(merchant:since:)`,
+    /// `allPayments`), so totals, budgets, charts, widgets and exports count each part on its own.
     func transactions(from start: Date, to end: Date) -> [BankTransaction] {
         let descriptor = FetchDescriptor<StoredTransaction>(
             predicate: #Predicate { $0.timestamp >= start && $0.timestamp < end },
             sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
         )
+        return ((try? context.fetch(descriptor)) ?? []).flatMap(\.payments)
+    }
+
+    /// Payments in `[start, end)` as the bank charged them, split or not (duplicate charges are
+    /// about charges, not how the user shared one out).
+    func wholePayments(from start: Date, to end: Date) -> [BankTransaction] {
+        let descriptor = FetchDescriptor<StoredTransaction>(
+            predicate: #Predicate { $0.timestamp >= start && $0.timestamp < end },
+            sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
+        )
         return ((try? context.fetch(descriptor)) ?? []).map(\.domain)
+    }
+
+    /// Every payment, with split payments read as their parts (for exports). Cloud sync and
+    /// imports use `allStored()`, which has each payment once, as the bank sent it.
+    func allPayments() -> [BankTransaction] {
+        allStored().flatMap(\.payments)
     }
 
     func transactions(on day: Date, calendar: Calendar = .current) -> [BankTransaction] {
@@ -83,9 +102,14 @@ final class TransactionRepository {
                 if stored.isManual { continue }
                 // The bank doesn't know about the user's category, note or exclusion: keep them.
                 UserEdits(stored).apply(to: &transaction)
+                // A split stays while the amount does; a new amount no longer adds up.
+                if let split = stored.split {
+                    stored.split = split.afterBankUpdate(oldAmountMinor: stored.amountMinor, newAmountMinor: transaction.amountMinor)
+                }
                 stored.update(from: transaction, at: now)
             } else {
-                if let edits = editsForPending[PendingKey(transaction)] {
+                let carried = editsForPending[PendingKey(transaction)]
+                if let edits = carried {
                     edits.apply(to: &transaction)
                 } else if let category = rules?.category(for: transaction.merchant), Self.canTakeRule(transaction) {
                     // As if the user had chosen it: kept on refresh and synced like any choice.
@@ -93,6 +117,8 @@ final class TransactionRepository {
                     transaction.category = category
                 }
                 let stored = StoredTransaction(transaction, updatedAt: now)
+                // The settled payment has the pending one's amount (that's how it was found), so its split still adds up.
+                stored.splitData = carried?.splitData
                 context.insert(stored)
                 byID[transaction.id] = stored
             }
@@ -110,14 +136,17 @@ final class TransactionRepository {
         var category: SpendCategory?
         var note: String?
         var isExcludedFromSpending: Bool
+        /// The split, kept on the row itself (`StoredTransaction.splitData`), not on the payment.
+        var splitData: Data?
 
         init(_ stored: StoredTransaction) {
             category = stored.userCategoryRaw.flatMap(SpendCategory.init(rawValue:))
             note = stored.note
             isExcludedFromSpending = stored.isExcludedFromSpending
+            splitData = stored.splitData
         }
 
-        var isEmpty: Bool { category == nil && note == nil && !isExcludedFromSpending }
+        var isEmpty: Bool { category == nil && note == nil && !isExcludedFromSpending && splitData == nil }
 
         func apply(to transaction: inout BankTransaction) {
             if let category {
@@ -155,18 +184,22 @@ final class TransactionRepository {
 
     /// Transactions newest first, optionally only those matching `search` (merchant, bank
     /// description or category name, ignoring case and accents) and `category`. At most `limit`.
+    /// A split payment is listed as its parts, each found by its own category.
     func history(matching search: String = "", category: SpendCategory? = nil, limit: Int = 500) -> [BankTransaction] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         var descriptor = FetchDescriptor<StoredTransaction>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
         if let raw = category?.rawValue {
-            descriptor.predicate = #Predicate { $0.categoryRaw == raw }
+            // A split payment's parts have categories of their own: checked once read.
+            descriptor.predicate = #Predicate { $0.categoryRaw == raw || $0.splitData != nil }
         }
-        if query.isEmpty {
+        if query.isEmpty, category == nil {
             descriptor.fetchLimit = limit
-            return ((try? context.fetch(descriptor)) ?? []).map(\.domain)
+            return Array(((try? context.fetch(descriptor)) ?? []).flatMap(\.payments).prefix(limit))
         }
         // Filtered in memory: #Predicate can't fold accents, and a few thousand rows are quick.
-        let matches = ((try? context.fetch(descriptor)) ?? []).map(\.domain).filter { Self.matches($0, query) }
+        let matches = ((try? context.fetch(descriptor)) ?? []).lazy.flatMap(\.payments)
+            .filter { category == nil || $0.category == category }
+            .filter { query.isEmpty || Self.matches($0, query) }
         return Array(matches.prefix(limit))
     }
 
@@ -184,8 +217,19 @@ final class TransactionRepository {
             || transaction.note?.range(of: query, options: options) != nil
     }
 
+    /// The payment with this id, or the part of a split payment with a part's id (nil once the
+    /// payment isn't split that way any more).
     func transaction(id: String) -> BankTransaction? {
-        stored(id: id)?.domain
+        if let parentID = TransactionSplit.parentID(ofPartID: id) {
+            return stored(id: parentID)?.payments.first { $0.id == id }
+        }
+        return stored(id: id)?.domain
+    }
+
+    /// The payment a part came from, or the payment itself (what a part's row opens).
+    func parentTransaction(of transaction: BankTransaction) -> BankTransaction {
+        guard let parentID = TransactionSplit.parentID(ofPartID: transaction.id) else { return transaction }
+        return stored(id: parentID)?.domain ?? transaction
     }
 
     private func stored(id: String) -> StoredTransaction? {
@@ -208,13 +252,19 @@ final class TransactionRepository {
             predicate: #Predicate { $0.merchant == merchant && $0.timestamp >= start },
             sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
         )
-        return ((try? context.fetch(descriptor)) ?? []).map(\.domain)
+        return ((try? context.fetch(descriptor)) ?? []).flatMap(\.payments)
     }
 
     /// Sets the category the user chose for these transactions, or with nil goes back to the
     /// automatic category. The change syncs to the account like any other edit.
+    /// A part's id changes that part of its split payment (nil leaves a part as it is: a part has no
+    /// automatic category).
     func setUserCategory(_ category: SpendCategory?, forTransactionIDs ids: [String], now: Date = Date()) throws {
         guard !ids.isEmpty else { return }
+        let partIDs = ids.filter(TransactionSplit.isPartID)
+        if let category, !partIDs.isEmpty {
+            setPartCategories(partIDs.map { ($0, category) }, now: now)
+        }
         for item in try context.fetch(FetchDescriptor<StoredTransaction>(predicate: #Predicate { ids.contains($0.id) })) {
             if let category {
                 item.userCategoryRaw = category.rawValue
@@ -241,6 +291,11 @@ final class TransactionRepository {
     /// automatic" would sort the payment again and could land somewhere else. The change syncs
     /// like any other edit.
     func restoreCategories(from transactions: [BankTransaction], now: Date = Date()) throws {
+        let parts = transactions.filter { TransactionSplit.isPartID($0.id) }
+        if !parts.isEmpty {
+            setPartCategories(parts.map { ($0.id, $0.category) }, now: now)
+            try context.save()
+        }
         let before = Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let ids = Array(before.keys)
         guard !ids.isEmpty else { return }
@@ -287,15 +342,55 @@ final class TransactionRepository {
         try context.save()
     }
 
+    // MARK: Split payments
+
+    /// How a payment is split (or the note that a bank update removed its split); nil when it isn't.
+    func split(forTransactionID id: String) -> TransactionSplit? {
+        stored(id: id)?.split
+    }
+
+    /// Splits a payment into these parts, or with nil puts it back together (and dismisses the note
+    /// of a split a bank update removed). Parts that don't add up to the payment are refused. The
+    /// change syncs like any other edit. Returns whether anything changed.
+    @discardableResult
+    func setSplit(_ split: TransactionSplit?, forTransactionID id: String, now: Date = Date()) throws -> Bool {
+        guard let item = stored(id: id) else { return false }
+        if let split {
+            guard TransactionSplit.canSplit(item.domain), split.isValid(totalMinor: item.amountMinor) else { return false }
+        }
+        guard item.split != split else { return false }
+        item.split = split
+        item.updatedAt = now
+        item.needsCloudPush = true
+        try context.save()
+        return true
+    }
+
+    /// Changes the categories of parts (by part id) of split payments. Saved by the caller.
+    private func setPartCategories(_ changes: [(String, SpendCategory)], now: Date) {
+        for (id, category) in changes {
+            guard let parentID = TransactionSplit.parentID(ofPartID: id), let number = TransactionSplit.partNumber(ofPartID: id),
+                  let item = stored(id: parentID), let split = item.split else { continue }
+            let changed = split.settingCategory(category, ofPart: number)
+            guard changed != split else { continue }
+            item.split = changed
+            item.updatedAt = now
+            item.needsCloudPush = true
+        }
+    }
+
     // MARK: Manual payments
 
     /// Adds a payment the user typed in, or saves their changes to one they added earlier. It
     /// counts in spending and syncs like a bank transaction; bank refreshes leave it alone.
     func saveManualPayment(_ transaction: BankTransaction, now: Date = Date()) throws {
-        // Bank transactions come only from a refresh (`apply`).
-        guard transaction.isManual else { return }
+        // Bank transactions come only from a refresh (`apply`); a part is saved through its payment.
+        guard transaction.isManual, !TransactionSplit.isPartID(transaction.id) else { return }
         if let item = stored(id: transaction.id) {
             guard item.isManual else { return }
+            if let split = item.split {
+                item.split = split.afterBankUpdate(oldAmountMinor: item.amountMinor, newAmountMinor: transaction.amountMinor)
+            }
             item.update(from: transaction, at: now)
         } else {
             context.insert(StoredTransaction(transaction, updatedAt: now))
@@ -402,10 +497,13 @@ final class TransactionRepository {
             let syncedAt: Date? = row.isLegacyPlaintext ? nil : now
             if let local {
                 local.update(from: transaction, at: now)
+                // The newer copy wins whole: no split there (or one from an older version) is no split.
+                local.split = row.split
                 local.cloudSyncedAt = syncedAt
                 local.needsCloudPush = syncedAt == nil
             } else {
                 let stored = StoredTransaction(transaction, updatedAt: now)
+                stored.split = row.split
                 stored.cloudSyncedAt = syncedAt
                 stored.needsCloudPush = syncedAt == nil
                 context.insert(stored)

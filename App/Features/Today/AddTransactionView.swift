@@ -157,7 +157,7 @@ struct TransactionDestinationView: View {
     init(transaction: BankTransaction, repository: TransactionRepository, onChange: @escaping @MainActor () -> Void) {
         self.repository = repository
         self.onChange = onChange
-        _transaction = State(initialValue: transaction)
+        _transaction = State(initialValue: repository.parentTransaction(of: transaction)) // A part edits its whole payment.
     }
 
     var body: some View {

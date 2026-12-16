@@ -10,13 +10,18 @@ public struct BankConnection: Codable, Hashable, Identifiable, Sendable {
     public var connectedAt: Date
     /// Set when the consent expired or was revoked; the user must reconnect.
     public var needsReconnect: Bool
+    /// When the bank's consent really runs out, as TrueLayer reports it. Nil until it has said
+    /// (connections made before DayLedger read it), when the 90-day estimate is used instead.
+    public var consentExpiresAt: Date?
 
-    public init(id: String, providerName: String, providerID: String? = nil, connectedAt: Date, needsReconnect: Bool = false) {
+    public init(id: String, providerName: String, providerID: String? = nil, connectedAt: Date, needsReconnect: Bool = false,
+                consentExpiresAt: Date? = nil) {
         self.id = id
         self.providerName = providerName
         self.providerID = providerID
         self.connectedAt = connectedAt
         self.needsReconnect = needsReconnect
+        self.consentExpiresAt = consentExpiresAt
     }
 }
 

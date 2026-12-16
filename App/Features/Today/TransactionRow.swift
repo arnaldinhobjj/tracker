@@ -47,6 +47,7 @@ struct TransactionRow: View {
             }
 
             Text(MoneyFormatting.signedString(for: transaction))
+                .discreetAmount()
                 .font(.body.monospacedDigit())
                 .foregroundStyle(transaction.direction == .credit ? Color.green : Color.primary)
         }
