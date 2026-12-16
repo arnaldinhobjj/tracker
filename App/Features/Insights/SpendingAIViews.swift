@@ -39,6 +39,9 @@ struct SpendingAISection: View {
                     Label("Ask about your spending", systemImage: "bubble.left.and.text.bubble.right")
                 }
                 .accessibilityIdentifier("askAboutSpending")
+                if !assistant.suggestedQuestions.isEmpty {
+                    questionChips
+                }
                 if !assistant.unsortedMerchants.isEmpty {
                     NavigationLink {
                         CategorySuggestionsView(assistant: assistant)
@@ -47,12 +50,18 @@ struct SpendingAISection: View {
                     }
                     .accessibilityIdentifier("sortUnsortedMerchants")
                 }
-            } else if environment.proAccess != .available {
-                // A free user sees what an answer looks like, with a button to the paywall.
-                LockedAIAnswerPreview(environment: environment)
             } else {
-                Text("Turn on DayLedger AI in Settings to ask about your spending and get a monthly review.")
-                    .foregroundStyle(.secondary)
+                onDeviceReview
+                if showsChipsForUITest, !assistant.suggestedQuestions.isEmpty {
+                    questionChips
+                }
+                if environment.proAccess != .available {
+                    // A free user sees what an answer looks like, with a button to the paywall.
+                    LockedAIAnswerPreview(environment: environment)
+                } else {
+                    Text("Turn on DayLedger AI in Settings to ask about your spending and get a monthly review.")
+                        .foregroundStyle(.secondary)
+                }
             }
         } header: {
             Text("DayLedger AI")
@@ -61,7 +70,66 @@ struct SpendingAISection: View {
                 Text("Only totals per category per month and your budgets are sent, never transactions or accounts.")
             }
         }
-        .onAppear { assistant.reloadUnsortedMerchants() }
+        .onAppear {
+            assistant.reloadUnsortedMerchants()
+            if assistant.isAvailable || showsChipsForUITest { assistant.reloadSuggestedQuestions() }
+        }
+    }
+
+    /// The launch argument a UI test passes to see the question chips while AI is off.
+    static let chipsUITestArgument = "-UITestAIChips"
+
+    private var showsChipsForUITest: Bool {
+        environment.isUITesting && ProcessInfo.processInfo.arguments.contains(Self.chipsUITestArgument)
+    }
+
+    /// Questions to tap, each opening the question page and asking it.
+    private var questionChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(assistant.suggestedQuestions, id: \.self) { question in
+                    NavigationLink {
+                        SpendingQuestionView(assistant: assistant, asking: question)
+                    } label: {
+                        SuggestedQuestionChip(question: question)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityHint(Text("Asks this question"))
+                    .accessibilityIdentifier("insightsSuggestedQuestion")
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+    }
+
+    /// Without the cloud AI, an iPhone with Apple Intelligence writes last month's review itself.
+    @ViewBuilder
+    private var onDeviceReview: some View {
+        if let review = assistant.review {
+            MonthlyReviewView(review: review, monthName: assistant.reviewMonthName)
+        } else if assistant.canWriteReviewOnDevice || assistant.isWritingReview {
+            Button {
+                Task { await assistant.writeReviewOnDevice() }
+            } label: {
+                HStack {
+                    Label("Review \(assistant.reviewMonthName) on this iPhone", systemImage: "text.badge.checkmark")
+                    if assistant.isWritingReview {
+                        Spacer()
+                        ProgressView()
+                    }
+                }
+            }
+            .disabled(assistant.isWritingReview)
+            .accessibilityHint(Text("Written by Apple Intelligence on this iPhone. Nothing is sent."))
+            .accessibilityIdentifier("writeMonthlyReviewOnDevice")
+            if let error = assistant.reviewError {
+                Text(error.message)
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+            }
+        }
     }
 }
 
@@ -85,6 +153,11 @@ struct MonthlyReviewView: View {
                 }
                 .font(.subheadline)
             }
+            if review.writtenOnDevice == true {
+                Text("Written on this iPhone")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
@@ -95,7 +168,10 @@ struct MonthlyReviewView: View {
 /// A question about your spending, answered from the anonymised summary.
 struct SpendingQuestionView: View {
     @Bindable var assistant: SpendingAssistant
+    /// A chip tapped on Insights: asked once when the page opens.
+    var asking: String?
     @State private var preview: String?
+    @State private var hasAsked = false
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -164,6 +240,11 @@ struct SpendingQuestionView: View {
         .navigationTitle("Ask about your spending")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { assistant.reloadSuggestedQuestions() }
+        .task {
+            guard let asking, !hasAsked else { return }
+            hasAsked = true
+            await assistant.ask(suggested: asking)
+        }
         .sheet(isPresented: Binding(get: { preview != nil }, set: { if !$0 { preview = nil } })) {
             JSONPreviewSheet(title: String(localized: "Data sent to AI"), json: preview ?? "") { preview = nil }
         }
@@ -186,13 +267,7 @@ struct SuggestedQuestionChips: View {
                     Button {
                         onTap(question)
                     } label: {
-                        Text(question)
-                            .font(.subheadline)
-                            .lineLimit(1)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(Color.accentColor.opacity(0.12)))
-                            .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.35)))
+                        SuggestedQuestionChip(question: question)
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Color.accentColor)
@@ -203,6 +278,21 @@ struct SuggestedQuestionChips: View {
             .padding(.horizontal, 16)
         }
         .disabled(isDisabled)
+    }
+}
+
+/// One question chip's look.
+struct SuggestedQuestionChip: View {
+    let question: String
+
+    var body: some View {
+        Text(question)
+            .font(.subheadline)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(Color.accentColor.opacity(0.12)))
+            .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.35)))
     }
 }
 

@@ -46,10 +46,13 @@ final class SpendingAssistant {
     private let builder: SpendingSummaryBuilder
     private let calendar: Calendar
     private let now: () -> Date
+    private let onDevice: OnDeviceReviewWriter
 
     init(repository: TransactionRepository, settings: AppSettings, provider: SpendingAIProvider?,
          canUseAI: @escaping @MainActor () -> Bool,
-         calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+         calendar: Calendar = .current, now: @escaping () -> Date = Date.init,
+         onDevice: OnDeviceReviewWriter = .apple) {
+        self.onDevice = onDevice
         self.repository = repository
         self.settings = settings
         self.provider = provider
@@ -185,6 +188,27 @@ final class SpendingAssistant {
         }
     }
 
+    /// Without the cloud AI (no Pro, or DayLedger AI turned off), an iPhone with Apple
+    /// Intelligence writes last month's review itself: free, and nothing is sent. Pro with AI on
+    /// keeps the cloud review.
+    var canWriteReviewOnDevice: Bool {
+        !isAvailable && onDevice.isAvailable() && canWriteReview
+    }
+
+    func writeReviewOnDevice() async {
+        guard canWriteReviewOnDevice else { return }
+        isWritingReview = true
+        defer { isWritingReview = false }
+        reviewError = nil
+        if let review = await onDevice.write(reviewMonthKey, summary()) {
+            settings.aiMonthlyReview = review
+        } else {
+            reviewError = UserFacingError(title: String(localized: "Couldn't write the review"),
+                                          message: String(localized: "This iPhone couldn't write it just now. Try again later."),
+                                          action: .none)
+        }
+    }
+
     // MARK: Budgets
 
     /// Budget suggestions need at least one finished month.
@@ -273,4 +297,16 @@ final class SpendingAssistant {
         if changed > 0 { onTransactionsChanged() }
         return changed
     }
+}
+
+/// Apple's on-device model, as the assistant uses it (replaced in tests).
+struct OnDeviceReviewWriter {
+    var isAvailable: @MainActor () -> Bool
+    var write: @MainActor (_ month: String, _ summary: SpendingSummary) async -> MonthlyReview?
+
+    static var apple: OnDeviceReviewWriter { OnDeviceReviewWriter(
+        isAvailable: { OnDeviceSummary.isAvailable },
+        write: { month, summary in await OnDeviceSummary.review(month: month, summary: summary) }) }
+
+    static var unavailable: OnDeviceReviewWriter { OnDeviceReviewWriter(isAvailable: { false }, write: { _, _ in nil }) }
 }

@@ -4463,6 +4463,16 @@
         }
       }
     },
+    "Couldn't write the review": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't write the review"
+          }
+        }
+      }
+    },
     "custom": {
       "localizations": {
         "en-GB": {
@@ -5611,6 +5621,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "retention"
+          }
+        }
+      }
+    },
+    "Review %@ on this iPhone": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review %@ on this iPhone"
           }
         }
       }
@@ -16927,6 +16947,16 @@
         }
       }
     },
+    "This iPhone couldn't write it just now. Try again later.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone couldn't write it just now. Try again later."
+          }
+        }
+      }
+    },
     "This month": {
       "localizations": {
         "en-GB": {
@@ -18735,6 +18765,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Write visits to calendar"
+          }
+        }
+      }
+    },
+    "Written by Apple Intelligence on this iPhone. Nothing is sent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Written by Apple Intelligence on this iPhone. Nothing is sent."
+          }
+        }
+      }
+    },
+    "Written on this iPhone": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Written on this iPhone"
           }
         }
       }
