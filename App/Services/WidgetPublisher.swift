@@ -12,6 +12,8 @@ final class WidgetPublisher {
     private let store: WidgetSnapshotStore?
     /// Nil whenever `store` is: sample data and the developer account never reach the goal widgets.
     private let goalStore: GoalWidgetStore?
+    /// Money added with the goal widget's button that the app hasn't added yet. Nil with `goalStore`.
+    let goalDeposits: GoalWidgetDepositStore?
     /// Nil until `attachGoals`: until then the goal widgets' file is left alone.
     private var goals: (() -> [SavingsGoal])?
     private var completedGoals: () -> CompletedGoals = { CompletedGoals() }
@@ -36,6 +38,7 @@ final class WidgetPublisher {
          reloadGoals: @escaping () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: GoalWidgetStore.widgetKind) }) {
         self.store = store
         goalStore = store.map { GoalWidgetStore(next: $0) }
+        goalDeposits = goalStore.map { GoalWidgetDepositStore(next: $0) }
         self.reloadGoals = reloadGoals
         self.repository = repository
         self.bank = bank
@@ -153,7 +156,9 @@ final class WidgetPublisher {
     @discardableResult
     func publishGoals(now: Date = Date()) -> Bool {
         guard let goalStore, let goals else { return false }
+        // With the widget's taps the app hasn't added yet, so the widget never goes backwards.
         let snapshot = GoalWidgetSnapshot(goals(), completed: completedGoals(), generatedAt: now)
+            .applying(goalDeposits?.load() ?? [])
         guard goalStore.saveIfChanged(snapshot) else { return false }
         reloadGoals()
         return true
@@ -189,6 +194,7 @@ final class WidgetPublisher {
         reload()
         if let goalStore {
             goalStore.delete()
+            goalDeposits?.remove(ids: Set(goalDeposits?.load().map(\.id) ?? []))
             reloadGoals()
         }
         if store != nil { sendToWatch(nil) }

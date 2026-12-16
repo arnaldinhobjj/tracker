@@ -215,6 +215,7 @@
 		914FBE53B12936F8644C93E0 /* SpendingAIViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4ACE98EF79EFA94CDC8019 /* SpendingAIViews.swift */; };
 		91A6F7E1B37D4A1199E35D0B /* AIKit in Frameworks */ = {isa = PBXBuildFile; productRef = 80AE5711FC0A9849811819CA /* AIKit */; };
 		91C19EA383317D43F9C78116 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CDD0B0E5DAE5879DBE17AA75 /* PrivacyInfo.xcprivacy */; };
+		920A69B3CDAC4905100A0962 /* GoalWidgetDepositReceiverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A293A9DFBF50CEBB860EE10E /* GoalWidgetDepositReceiverTests.swift */; };
 		9289737B6D7769E4635BD254 /* DayLedgerWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A11FC6529128FF2449A9D3B /* DayLedgerWatchApp.swift */; };
 		93B06A01756AD8C290AB0A32 /* GoalDoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA86440AB995618E3FAE4947 /* GoalDoneTests.swift */; };
 		942A780EFDBAA30B8267490A /* NotificationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CA92EA39A73F757F305215A /* NotificationPolicy.swift */; };
@@ -284,6 +285,7 @@
 		BF36D6DCF6396C0BD0E785C3 /* RecurringPaymentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23BAA82B1C4B4969BD936E1 /* RecurringPaymentsView.swift */; };
 		BF928DD94B7B3978EC6B93AE /* TransactionDetailTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A45492F4AE26A17250F0F187 /* TransactionDetailTests.swift */; };
 		BF976135EF56E4DA0CB20287 /* SpotlightIndexerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B878BF375D5310BA15D30235 /* SpotlightIndexerTests.swift */; };
+		C00FA92482E9D8AAA8D0D387 /* GoalWidgetDepositReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41F259EBA268C45B4D75DB07 /* GoalWidgetDepositReceiver.swift */; };
 		C0AA6A328635AC345EFE17E3 /* BudgetEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 104D3474E840DB7D7786632B /* BudgetEditorView.swift */; };
 		C16B255C14F78C98A7F2B9EA /* SpendingHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 183CC0F5269E6416C86B1281 /* SpendingHistoryView.swift */; };
 		C1B3F462612EA1CC2194A7A7 /* ReviewQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51661B0DD300737535B8674D /* ReviewQueueTests.swift */; };
@@ -520,6 +522,7 @@
 		40E7F9ABB698633BFADB6ED8 /* ComeBackNudgeServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComeBackNudgeServiceTests.swift; sourceTree = "<group>"; };
 		41A6BAEB2DF44AF186E9598C /* DayLedgerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DayLedgerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		41D60F31E35256B670412C69 /* WatchPaymentReceiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchPaymentReceiver.swift; sourceTree = "<group>"; };
+		41F259EBA268C45B4D75DB07 /* GoalWidgetDepositReceiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalWidgetDepositReceiver.swift; sourceTree = "<group>"; };
 		4273C028EBC8B97C0C920FAA /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		427C9103F99C87C27AB71A9D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4283F8C1DD1B834ED10A3F64 /* GoalsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalsModel.swift; sourceTree = "<group>"; };
@@ -660,6 +663,7 @@
 		A205058F86E168017840A565 /* ThisMonthDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThisMonthDetailView.swift; sourceTree = "<group>"; };
 		A23BAA82B1C4B4969BD936E1 /* RecurringPaymentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringPaymentsView.swift; sourceTree = "<group>"; };
 		A244EA3A25E54DF14B30D425 /* HistoryAndCategoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryAndCategoryTests.swift; sourceTree = "<group>"; };
+		A293A9DFBF50CEBB860EE10E /* GoalWidgetDepositReceiverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalWidgetDepositReceiverTests.swift; sourceTree = "<group>"; };
 		A2AD9B032BB6EB5A9EF6E6FF /* CalendarSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSyncService.swift; sourceTree = "<group>"; };
 		A35E923E3B6F5448C643EB0E /* YearRecapModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearRecapModel.swift; sourceTree = "<group>"; };
 		A3713035AF88AA5B1652B848 /* AddTransactionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddTransactionView.swift; sourceTree = "<group>"; };
@@ -946,6 +950,7 @@
 				6F1C05B89A9779B519901EC4 /* GoalBudgetIntentsTests.swift */,
 				AA86440AB995618E3FAE4947 /* GoalDoneTests.swift */,
 				61D71197C776953B1180EFF9 /* GoalsModelTests.swift */,
+				A293A9DFBF50CEBB860EE10E /* GoalWidgetDepositReceiverTests.swift */,
 				C4F643F72A4343DEA99DAD68 /* GoalWidgetPublishingTests.swift */,
 				A244EA3A25E54DF14B30D425 /* HistoryAndCategoryTests.swift */,
 				43B0B72E70871689E1A56F7D /* HistoryFiltersTests.swift */,
@@ -1190,6 +1195,7 @@
 				1F22129276A77C3274E9E74E /* DailySummaryService.swift */,
 				5DA2AD2553E42AB85C404D52 /* DataRetention.swift */,
 				C829A0BBDC36D90C816340EA /* Experiments.swift */,
+				41F259EBA268C45B4D75DB07 /* GoalWidgetDepositReceiver.swift */,
 				11CF0B836E17D19022D9DA98 /* InsightsCache.swift */,
 				94D214DCBBD8A4BCA2F544E2 /* LargePaymentAlertService.swift */,
 				BA204CCFA01BA039DD1254CA /* LocationLoggingService.swift */,
@@ -1808,6 +1814,7 @@
 				9C282891B46D80410C334816 /* GoalLinkHost.swift in Sources */,
 				87941ACCE621A20CD428FEFC /* GoalRepository.swift in Sources */,
 				A33E07724A0640552CF95219 /* GoalRow.swift in Sources */,
+				C00FA92482E9D8AAA8D0D387 /* GoalWidgetDepositReceiver.swift in Sources */,
 				5867A058C446D829F68C732C /* GoalsCard.swift in Sources */,
 				686E690964143A89CE7FD794 /* GoalsListView.swift in Sources */,
 				0FBB7989F3F4AB598376BBF9 /* GoalsModel.swift in Sources */,
@@ -1960,6 +1967,7 @@
 				03D3784C1EED7A1427EB81F2 /* FeatureTipsTests.swift in Sources */,
 				DC4EB5E87321DAFBBA44F794 /* GoalBudgetIntentsTests.swift in Sources */,
 				93B06A01756AD8C290AB0A32 /* GoalDoneTests.swift in Sources */,
+				920A69B3CDAC4905100A0962 /* GoalWidgetDepositReceiverTests.swift in Sources */,
 				A6FA72D205D0F5B7B272F806 /* GoalWidgetPublishingTests.swift in Sources */,
 				9EDD254CF9752C03A91A853D /* GoalsModelTests.swift in Sources */,
 				10FCE2A07D9C8A4AC18D6D71 /* HistoryAndCategoryTests.swift in Sources */,

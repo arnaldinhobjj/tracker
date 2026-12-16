@@ -296,12 +296,32 @@
         }
       }
     },
+    "Add %@ to %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %@ to %@"
+          }
+        }
+      }
+    },
     "Add a cash payment": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Add a cash payment"
+          }
+        }
+      }
+    },
+    "Add money to this goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add money to this goal"
           }
         }
       }
@@ -322,6 +342,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "after bills due"
+          }
+        }
+      }
+    },
+    "Amount in pence": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount in pence"
+          }
+        }
+      }
+    },
+    "Amount to add (£)": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount to add (£)"
           }
         }
       }
@@ -586,6 +626,16 @@
         }
       }
     },
+    "Goal ID": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal ID"
+          }
+        }
+      }
+    },
     "Groceries": {
       "localizations": {
         "en-GB": {
@@ -756,6 +806,16 @@
         }
       }
     },
+    "One savings goal: how much is saved and what's left, with a button to add money.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One savings goal: how much is saved and what's left, with a button to add money."
+          }
+        }
+      }
+    },
     "Open DayLedger to connect your bank": {
       "localizations": {
         "en-GB": {
@@ -882,6 +942,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Progress towards your best streak"
+          }
+        }
+      }
+    },
+    "Puts the widget's amount aside for its savings goal.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puts the widget's amount aside for its savings goal."
           }
         }
       }
