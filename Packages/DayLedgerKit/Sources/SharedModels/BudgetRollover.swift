@@ -31,6 +31,9 @@ public enum BudgetRollover {
 
     private static var defaults: UserDefaults? { store.lock.withLock { store.defaults } }
 
+    /// The defaults registered at launch, which `BudgetHistory` keeps its months in too.
+    static var registeredDefaults: UserDefaults? { defaults }
+
     /// The categories whose budget rolls over (none until `register(defaults:)` has run).
     public static var enabledCategories: Set<SpendCategory> {
         decode(defaults?.stringArray(forKey: storageKey) ?? [])
@@ -87,13 +90,30 @@ public enum BudgetRollover {
     }
 
     /// The carry into `month` for the budgets the user rolls over, reading the month before it
-    /// through `transactions`.
+    /// through `transactions`. Last month's leftover is worked out from the amounts set last month
+    /// (`BudgetHistory`), or from `budgets` for a month before those were kept.
+    ///
+    /// For the current month this also records `budgets` as this month's amounts, so next month
+    /// knows them.
     public static func carries(budgets: [SpendCategory: Int], into month: DateInterval, calendar: Calendar = .current,
+                               now: Date = Date(),
                                transactions: (_ start: Date, _ end: Date) -> [BankTransaction]) -> [SpendCategory: Int] {
+        if month.contains(now) { BudgetHistory.record(budgets, for: month.start, calendar: calendar) }
         let enabled = enabledCategories.intersection(budgets.keys)
         guard !enabled.isEmpty else { return [:] }
         let previous = SpendingInsights.previousMonth(before: month, calendar: calendar)
-        return carries(budgets: budgets, enabled: enabled, lastMonth: transactions(previous.start, previous.end))
+        let lastMonthSet = lastMonthAmounts(budgets, before: month, calendar: calendar)
+        return carries(budgets: lastMonthSet, enabled: enabled, lastMonth: transactions(previous.start, previous.end))
+    }
+
+    /// The amounts set in the month before `month` for the categories budgeted now: from
+    /// `BudgetHistory` when it was kept (a category with no budget then carries nothing), otherwise
+    /// `budgets` as they are now.
+    public static func lastMonthAmounts(_ budgets: [SpendCategory: Int], before month: DateInterval,
+                                        calendar: Calendar = .current) -> [SpendCategory: Int] {
+        let previous = SpendingInsights.previousMonth(before: month, calendar: calendar)
+        guard let recorded = BudgetHistory.setAmounts(for: previous.start, calendar: calendar) else { return budgets }
+        return recorded.filter { budgets[$0.key] != nil }
     }
 
     /// A month's limit: the set amount plus the carry, never below 0.

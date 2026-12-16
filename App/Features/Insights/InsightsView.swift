@@ -51,11 +51,15 @@ struct InsightsView: View {
                     }
                 }
 
+                ExpectedRefundsSection()
+
                 if let forecast = PaydayForecastCard.forecast(model: model, environment: environment) {
                     Section {
                         PaydayForecastCard(forecast: forecast) { openForecast = forecast }
                     }
                 }
+
+                Section { CashFlowCard(repository: environment.transactionRepository) }
 
                 if !model.recurring.isEmpty {
                     Section {
@@ -69,7 +73,7 @@ struct InsightsView: View {
             .navigationDestination(item: $openCard) { card in
                 switch card {
                 case .thisMonth:
-                    ThisMonthDetailView(model: model)
+                    ThisMonthDetailView(model: model, repository: environment.transactionRepository)
                 case .categories:
                     CategoriesDetailView(model: model, environment: environment)
                 case .habits:

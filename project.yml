@@ -116,6 +116,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(DL_BUNDLE_ID)
+        # The iPad app runs on Apple silicon Macs ("Designed for iPad"). Visits, widgets on the Home
+        # Screen and background refresh may be missing there; the app copes without them.
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Alternate Home Screen icons (Settings → App icon). actool adds them to Info.plist.
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-Midnight AppIcon-Mint AppIcon-Sunrise
@@ -160,7 +163,8 @@ targets:
 
   # Apple Watch app: today's total, left to spend today and the streak, as the iPhone sends them
   # (App/Services/WatchSender.swift). No bank access, network or sign-in on the watch. It compiles
-  # WatchGlance.swift from SharedModels directly (Foundation only) instead of linking the package.
+  # WatchGlance.swift and WatchPayment.swift from SharedModels directly (Foundation only) instead
+  # of linking the package. Its + adds a cash payment, which the iPhone saves.
   DayLedgerWatch:
     type: application
     platform: watchOS
@@ -172,6 +176,8 @@ targets:
         buildPhase: resources
       - path: Watch/Shared
       - path: Packages/DayLedgerKit/Sources/SharedModels/WatchGlance.swift
+      # Cash payments added on the watch (sent to the iPhone).
+      - path: Packages/DayLedgerKit/Sources/SharedModels/WatchPayment.swift
     dependencies:
       - target: DayLedgerComplications
     info:

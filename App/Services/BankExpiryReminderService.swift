@@ -74,6 +74,8 @@ final class BankExpiryReminderService {
     /// the warnings of banks that have gone or been reconnected. Never brings up the system's
     /// permission prompt: that only happens when the switch is turned on by hand.
     func update() async {
+        // Read before anything is removed: a warning that was scheduled and has had its time was shown.
+        let previouslyScheduled = settings.scheduled
         let wanted = wantedPlans()
         var scheduled = settings.scheduled
         let unwanted = scheduled.filter { wanted[$0.key] == nil }
@@ -84,6 +86,7 @@ final class BankExpiryReminderService {
             scheduled[id] = nil
         }
         if !unwanted.isEmpty { settings.scheduled = scheduled }
+        await sendLateWarnings(previouslyScheduled: previouslyScheduled)
         guard wanted.contains(where: { scheduled[$0.key] != $0.value.fireDate }) else { return }
         guard !(await scheduler.permissionIsUndecided()), await scheduler.requestAuthorization() else { return }
         for (id, plan) in wanted where settings.scheduled[id] != plan.fireDate {
@@ -95,6 +98,25 @@ final class BankExpiryReminderService {
         for id in settings.scheduled.keys where stillWanted[id] == nil {
             scheduler.cancel(id: id)
             settings.scheduled[id] = nil
+        }
+    }
+
+    /// A bank found with less than a week left whose warning was never scheduled for that date (the
+    /// app updated late, or TrueLayer's real end date is sooner than the estimate) gets it straight
+    /// away, once for that date, instead of only the countdown in Settings.
+    private func sendLateWarnings(previouslyScheduled: [String: Date]) async {
+        guard settings.isEnabled else { return }
+        var late: [(id: String, plan: BankExpiryReminderPlan)] = []
+        for connection in bank.connections() {
+            let id = Self.notificationID(connectionID: connection.id)
+            guard let plan = BankExpiryReminderPlan.late(for: connection, now: now(), calendar: calendar),
+                  previouslyScheduled[id] != plan.fireDate, settings.lateSent[id] != plan.fireDate else { continue }
+            late.append((id, plan))
+        }
+        guard !late.isEmpty, !(await scheduler.permissionIsUndecided()), await scheduler.requestAuthorization() else { return }
+        for (id, plan) in late {
+            await scheduler.deliver(id: id, title: plan.title, body: plan.body)
+            settings.lateSent[id] = plan.fireDate
         }
     }
 
@@ -124,6 +146,7 @@ final class BankExpiryReminderService {
 final class BankExpiryReminderSettings {
     nonisolated static let enabledKey = "bankExpiryReminder.enabled"
     nonisolated static let scheduledKey = "bankExpiryReminder.scheduled"
+    nonisolated static let lateSentKey = "bankExpiryReminder.lateSent"
 
     private let defaults: UserDefaults
 
@@ -144,6 +167,16 @@ final class BankExpiryReminderSettings {
         }
         set { defaults.set(newValue.mapValues(\.timeIntervalSince1970), forKey: Self.scheduledKey) }
     }
+
+    /// Notification ID to the warning date of a warning sent straight away (see `late(for:)`), so
+    /// it's sent once for that date.
+    var lateSent: [String: Date] {
+        get {
+            let stored = defaults.dictionary(forKey: Self.lateSentKey) as? [String: Double] ?? [:]
+            return stored.mapValues { Date(timeIntervalSince1970: $0) }
+        }
+        set { defaults.set(newValue.mapValues(\.timeIntervalSince1970), forKey: Self.lateSentKey) }
+    }
 }
 
 struct BankExpiryReminderPlan: Equatable {
@@ -159,12 +192,32 @@ struct BankExpiryReminderPlan: Equatable {
         guard let weekBefore = calendar.date(byAdding: .day, value: -BankExpiryReminderService.daysBefore, to: calendar.startOfDay(for: expires)),
               let fire = calendar.date(bySettingHour: BankExpiryReminderService.hour, minute: 0, second: 0, of: weekBefore),
               fire > now else { return nil }
-        let day = expires.formatted(Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).weekday(.wide).day().month(.wide))
         return BankExpiryReminderPlan(
             fireDate: fire,
             title: String(localized: "\(connection.providerName) access ends in a week"),
-            body: String(localized: "DayLedger's access to \(connection.providerName) runs out on \(day). Reconnect it in Settings to keep your payments coming in.")
+            body: body(connection, expires: expires, calendar: calendar)
         )
+    }
+
+    /// The warning to send now when its time (10:00 a week before) has already passed but access
+    /// hasn't run out yet. `fireDate` is the time it should have come, which identifies it.
+    static func late(for connection: BankConnection, now: Date, calendar: Calendar = .current) -> BankExpiryReminderPlan? {
+        guard !connection.needsReconnect else { return nil }
+        let expires = connection.accessExpiresAt(calendar: calendar)
+        guard let weekBefore = calendar.date(byAdding: .day, value: -BankExpiryReminderService.daysBefore, to: calendar.startOfDay(for: expires)),
+              let fire = calendar.date(bySettingHour: BankExpiryReminderService.hour, minute: 0, second: 0, of: weekBefore),
+              fire <= now, connection.daysUntilAccessExpires(now: now, calendar: calendar) >= 0 else { return nil }
+        let daysLeft = connection.daysUntilAccessExpires(now: now, calendar: calendar)
+        return BankExpiryReminderPlan(
+            fireDate: fire,
+            title: String(localized: "\(connection.providerName): \(BankAccessCountdown.text(daysLeft: daysLeft))"),
+            body: body(connection, expires: expires, calendar: calendar)
+        )
+    }
+
+    private static func body(_ connection: BankConnection, expires: Date, calendar: Calendar) -> String {
+        let day = expires.formatted(Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).weekday(.wide).day().month(.wide))
+        return String(localized: "DayLedger's access to \(connection.providerName) runs out on \(day). Reconnect it in Settings to keep your payments coming in.")
     }
 }
 
@@ -174,7 +227,7 @@ enum BankAccessCountdown {
     static let soonDays = BankExpiryReminderService.daysBefore
 
     /// Days left for `connection`, or nil when there is nothing to count down: it already needs
-    /// reconnecting, or the 90 days have passed (the bank says when access has really gone).
+    /// reconnecting, or the end date has passed (the bank says when access has really gone).
     static func daysLeft(for connection: BankConnection, now: Date, calendar: Calendar = .current) -> Int? {
         guard !connection.needsReconnect else { return nil }
         let days = connection.daysUntilAccessExpires(now: now, calendar: calendar)
