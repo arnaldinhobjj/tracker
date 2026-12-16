@@ -10,6 +10,8 @@ struct BalancesCard: View {
 
     /// Accounts listed on the card; the rest are counted in a line under them.
     static let shownAccounts = 4
+    /// Today's eye button: amounts show as "••••".
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     var body: some View {
         let summary = service.summary
@@ -28,7 +30,7 @@ struct BalancesCard: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text("Total balance"))
-            .accessibilityValue(Text("\(money(summary.totalMinor, summary.currency)). \(changeLine(summary))"))
+            .accessibilityValue(Text(verbatim: DiscreetAmounts.spoken(String(localized: "\(money(summary.totalMinor, summary.currency)). \(changeLine(summary))"))))
             .accessibilityIdentifier("balancesTotal")
 
             if summary.trend.count >= 2 {
@@ -66,7 +68,7 @@ struct BalancesCard: View {
                 .interpolationMethod(.monotone)
                 .foregroundStyle(Design.Palette.accent)
                 .accessibilityLabel(Text(point.day.formatted(.dateTime.day().month(.abbreviated))))
-                .accessibilityValue(Text(money(point.totalMinor, summary.currency)))
+                .accessibilityValue(Text(verbatim: DiscreetAmounts.spokenAmount(money(point.totalMinor, summary.currency), hidden: hidesAmounts)))
         }
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 3)) { _ in
@@ -77,7 +79,8 @@ struct BalancesCard: View {
             AxisMarks(values: .automatic(desiredCount: 3)) { value in
                 AxisGridLine()
                 AxisValueLabel {
-                    if let pounds = value.as(Double.self) {
+                    // No scale while amounts are hidden: it would give the balance away.
+                    if !hidesAmounts, let pounds = value.as(Double.self) {
                         Text(money(Int(pounds * 100), summary.currency))
                     }
                 }
@@ -131,7 +134,8 @@ struct BalancesCard: View {
         }
     }
 
+    /// An amount, or "••••" while amounts are hidden.
     private func money(_ minor: Int, _ currency: String) -> String {
-        MoneyFormatting.string(minorUnits: minor, currencyCode: currency)
+        DiscreetAmounts.money(minorUnits: minor, currencyCode: currency, hidden: hidesAmounts)
     }
 }

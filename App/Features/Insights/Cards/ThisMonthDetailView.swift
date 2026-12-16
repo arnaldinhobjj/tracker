@@ -4,9 +4,11 @@ import SwiftUI
 
 /// "See all" for the This month card: every figure about the month as a whole. The total and how
 /// it compares, payday, spending by day, the last six months, the biggest purchases, money in and
-/// out, and payments.
+/// out, and payments. Links the year so far and the spending calendar.
 struct ThisMonthDetailView: View {
     let model: InsightsViewModel
+    /// For the spending calendar, which reads any month's payments itself.
+    let repository: TransactionRepository
 
     private var text: InsightsText { InsightsText(model: model) }
     private var charts: InsightsCharts { InsightsCharts(model: model) }
@@ -21,6 +23,12 @@ struct ThisMonthDetailView: View {
                     Label("Year so far", systemImage: "calendar")
                 }
                 .accessibilityIdentifier("yearSoFar")
+                NavigationLink {
+                    SpendingCalendarView(repository: repository, month: model.month.start)
+                } label: {
+                    Label("Spending calendar", systemImage: "calendar.day.timeline.left")
+                }
+                .accessibilityIdentifier("spendingCalendar")
             }
 
             if model.isCurrentMonth, let payday = model.sincePayday {

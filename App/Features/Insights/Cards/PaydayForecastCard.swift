@@ -7,6 +7,8 @@ import SwiftUI
 struct PaydayForecastCard: View {
     let forecast: PaydayForecast
     let showDetails: () -> Void
+    /// Today's eye button: amounts show as "••••".
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     /// The forecast for the Insights tab, or nil when there's nothing to go on (no balances, no
     /// payday DayLedger can expect, or too little history). Today and the widget show the same one.
@@ -21,6 +23,7 @@ struct PaydayForecastCard: View {
 
             VStack(alignment: .leading, spacing: Design.Spacing.xxs) {
                 Text(verbatim: PaydayForecastText.money(forecast.knownMinor, forecast.currency))
+                    .discreetAmount()
                     .font(.title.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(forecast.knownMinor < 0 ? Design.Palette.negative : Design.Palette.textPrimary)
@@ -30,7 +33,8 @@ struct PaydayForecastCard: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text("Left after bills"))
-            .accessibilityValue(Text(verbatim: PaydayForecastText.money(forecast.knownMinor, forecast.currency)))
+            .accessibilityValue(Text(verbatim: DiscreetAmounts.spokenAmount(
+                PaydayForecastText.money(forecast.knownMinor, forecast.currency), hidden: hidesAmounts)))
             .accessibilityIdentifier("paydayForecastRange")
 
             CardFigureRow(title: String(localized: "Balances now"),
@@ -47,7 +51,7 @@ struct PaydayForecastCard: View {
                               detail: PaydayForecastText.paymentsCount(forecast.payments.count))
             }
 
-            Text(verbatim: PaydayForecastText.paceLine(forecast))
+            DiscreetText(PaydayForecastText.paceLine(forecast))
                 .font(.subheadline)
                 .foregroundStyle(PaydayForecastText.outlookColor(forecast))
                 .accessibilityIdentifier("paydayForecastPace")
@@ -71,6 +75,8 @@ struct PaydayForecastCard: View {
 /// page that explains it.
 struct PaydayForecastTodayRow: View {
     let forecast: PaydayForecast
+    /// Today's eye button: amounts show as "••••".
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     var body: some View {
         NavigationLink {
@@ -82,11 +88,13 @@ struct PaydayForecastTodayRow: View {
                         .foregroundStyle(Design.Palette.textPrimary)
                     Spacer(minLength: Design.Spacing.sm)
                     Text(verbatim: PaydayForecastText.money(forecast.knownMinor, forecast.currency))
+                        .discreetAmount()
                         .monospacedDigit()
                         .fontWeight(.semibold)
                         .foregroundStyle(forecast.knownMinor < 0 ? Design.Palette.negative : Design.Palette.textPrimary)
                 }
-                Text(verbatim: String(localized: "After bills due. About \(PaydayForecastText.money(forecast.perDayMinor, forecast.currency)) a day leaves about \(PaydayForecastText.roughMoney(forecast.likelyMinor, forecast.currency))."))
+                // The amounts go in already masked while hidden, so no currency format can slip by.
+                DiscreetText(String(localized: "After bills due. About \(DiscreetAmounts.amount(PaydayForecastText.money(forecast.perDayMinor, forecast.currency), hidden: hidesAmounts)) a day leaves about \(DiscreetAmounts.amount(PaydayForecastText.roughMoney(forecast.likelyMinor, forecast.currency), hidden: hidesAmounts))."))
                     .font(.footnote)
                     .foregroundStyle(PaydayForecastText.outlookColor(forecast))
                 Text(verbatim: PaydayForecastText.paydayLine(forecast))
@@ -96,7 +104,7 @@ struct PaydayForecastTodayRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("Until payday"))
-        .accessibilityValue(Text(verbatim: "\(PaydayForecastText.money(forecast.knownMinor, forecast.currency)) after bills due. \(PaydayForecastText.paceLine(forecast)) \(PaydayForecastText.paydayLine(forecast))"))
+        .accessibilityValue(Text(verbatim: DiscreetAmounts.spokenLine("\(PaydayForecastText.money(forecast.knownMinor, forecast.currency)) after bills due. \(PaydayForecastText.paceLine(forecast)) \(PaydayForecastText.paydayLine(forecast))", hidden: hidesAmounts)))
         .accessibilityIdentifier("todayPaydayForecast")
     }
 }
