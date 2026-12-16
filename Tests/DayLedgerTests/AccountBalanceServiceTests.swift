@@ -48,6 +48,38 @@ final class AccountBalanceServiceTests: XCTestCase {
         XCTAssertEqual(relaunched.summary, service.summary)
     }
 
+    func testTheBalancesWidgetGetsBalancesOnlyWhileItIsOn() async {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let store = BalancesWidgetStore(fileURL: folder.appendingPathComponent(BalancesWidgetStore.fileName))
+        let bank = StubBank([connection("c1")])
+        bank.balances = [balance("current", 100_000)]
+        let defaults = makeDefaults()
+        let service = AccountBalanceService(bank: bank, defaults: defaults, calendar: calendar, now: date(1))
+        var reloads = 0
+        service.widgetStore = store
+        service.reloadWidget = { reloads += 1 }
+
+        await service.refresh(now: date(1))
+        XCTAssertFalse(service.isWidgetEnabled, "Off by default")
+        XCTAssertNil(store.load(), "Nothing written while it's off")
+
+        service.setWidgetEnabled(true)
+        XCTAssertEqual(store.load()?.accounts.map(\.id), ["current"])
+        XCTAssertEqual(store.load()?.totalMinor, 100_000)
+        XCTAssertEqual(reloads, 1)
+        XCTAssertTrue(defaults.bool(forKey: BalancesWidgetStore.enabledKey), "Kept for next launch")
+
+        bank.balances = [balance("current", 90_000)]
+        await service.refresh(now: date(2))
+        XCTAssertEqual(store.load()?.totalMinor, 90_000, "Updated after each fetch")
+        XCTAssertEqual(reloads, 2)
+
+        service.setWidgetEnabled(false)
+        XCTAssertNil(store.load(), "Turning it off removes the balances")
+        XCTAssertEqual(reloads, 3)
+    }
+
     func testASyncSoonAfterTheLastFetchReusesItUnlessABankWasAdded() async {
         let bank = StubBank([connection("c1")])
         bank.balances = [balance("current", 100_000)]

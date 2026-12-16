@@ -2,10 +2,12 @@ import BankKit
 import Foundation
 import Observation
 import SharedModels
+import WidgetKit
 
 /// The balances of the connected accounts and cards, and their daily history, for the Balances
 /// card in Insights. Fetched after every bank sync (at most every `minimumInterval`) and kept in
-/// this environment's defaults only: never synced, exported, shown in widgets or sent to the AI.
+/// this environment's defaults only: never synced, exported or sent to the AI. The balances widget
+/// shows them only once the user turns it on in Settings (`isWidgetEnabled`).
 /// "Delete all my data" and switching accounts wipe the defaults, and with them the history.
 @MainActor
 @Observable
@@ -29,10 +31,20 @@ final class AccountBalanceService {
     private let calendar: Calendar
     @ObservationIgnored private var history: BalanceHistory
 
+    /// The balances widget is on (Settings). Off unless the user turns it on.
+    private(set) var isWidgetEnabled: Bool
+    /// Where the balances widget reads from. Nil in sample data, UI tests and the developer
+    /// account, like the other widgets' files (set by `start(in:)`).
+    @ObservationIgnored var widgetStore: BalancesWidgetStore?
+    @ObservationIgnored var reloadWidget: () -> Void = {
+        WidgetCenter.shared.reloadTimelines(ofKind: BalancesWidgetStore.widgetKind)
+    }
+
     init(bank: BankService, defaults: UserDefaults, calendar: Calendar = .current, now: Date = Date()) {
         self.bank = bank
         self.defaults = defaults
         self.calendar = calendar
+        isWidgetEnabled = defaults.bool(forKey: BalancesWidgetStore.enabledKey)
         history = defaults.data(forKey: Self.storageKey).flatMap { try? JSONDecoder().decode(BalanceHistory.self, from: $0) }
             ?? BalanceHistory()
         reload(now: now)
@@ -41,6 +53,8 @@ final class AccountBalanceService {
     /// Creates the running app's instance and has every bank sync fetch the balances too.
     static func start(in environment: AppEnvironment) {
         let service = AccountBalanceService(bank: environment.bankService, defaults: environment.defaults)
+        service.widgetStore = environment.widgetPublisher.balancesStore
+        service.publishWidget()
         current = service
         environment.transactionSync.fetchBalances = { [service] now in await service.refresh(now: now) }
     }
@@ -82,6 +96,25 @@ final class AccountBalanceService {
     func reload(now: Date = Date()) {
         let latest = history.summary(connectedIDs: Set(bank.connections().map(\.id)), now: now, calendar: calendar)
         if latest != summary { summary = latest }
+        publishWidget()
+    }
+
+    /// Turns the balances widget on or off. Off removes its file, so it shows nothing.
+    func setWidgetEnabled(_ enabled: Bool) {
+        guard enabled != isWidgetEnabled else { return }
+        isWidgetEnabled = enabled
+        defaults.set(enabled, forKey: BalancesWidgetStore.enabledKey)
+        publishWidget()
+    }
+
+    /// Writes the balances for the widget while it's on (and reloads it when they changed);
+    /// removes them while it's off.
+    func publishWidget() {
+        guard let widgetStore else { return }
+        let changed = isWidgetEnabled && !summary.isEmpty
+            ? widgetStore.saveIfChanged(BalancesWidgetSnapshot(summary))
+            : widgetStore.delete()
+        if changed { reloadWidget() }
     }
 
     private func save() {

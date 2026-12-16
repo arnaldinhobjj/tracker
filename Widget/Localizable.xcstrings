@@ -376,6 +376,16 @@
         }
       }
     },
+    "Balances": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balances"
+          }
+        }
+      }
+    },
     "Bank needs reconnecting": {
       "localizations": {
         "en-GB": {
@@ -1206,6 +1216,16 @@
         }
       }
     },
+    "Turn on the Balances widget in DayLedger’s Settings, with a bank connected": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on the Balances widget in DayLedger’s Settings, with a bank connected"
+          }
+        }
+      }
+    },
     "Under £10": {
       "localizations": {
         "en-GB": {
@@ -1302,6 +1322,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "year"
+          }
+        }
+      }
+    },
+    "Your accounts' balances. Turn it on in DayLedger's Settings first. Edit the widget to hide amounts.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your accounts' balances. Turn it on in DayLedger's Settings first. Edit the widget to hide amounts."
           }
         }
       }
