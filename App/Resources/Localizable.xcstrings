@@ -791,6 +791,16 @@
         }
       }
     },
+    "%@ so far": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ so far"
+          }
+        }
+      }
+    },
     "%@ so far this month.": {
       "localizations": {
         "en-GB": {
@@ -1051,6 +1061,16 @@
         }
       }
     },
+    "%@, %lld of them short": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %lld of them short"
+          }
+        }
+      }
+    },
     "%@, %lld tagged payments": {
       "localizations": {
         "en-GB": {
@@ -1089,6 +1109,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, %lld times"
+          }
+        }
+      }
+    },
+    "%@, 1 of them short": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, 1 of them short"
           }
         }
       }
@@ -3477,12 +3507,52 @@
         }
       }
     },
+    "Average money out": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average money out"
+          }
+        }
+      }
+    },
+    "Average month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average month"
+          }
+        }
+      }
+    },
+    "Average out": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average out"
+          }
+        }
+      }
+    },
     "Below": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Below"
+          }
+        }
+      }
+    },
+    "Cash flow": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cash flow"
           }
         }
       }
@@ -3537,6 +3607,56 @@
         }
       }
     },
+    "In %@ · Out %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@ · Out %@"
+          }
+        }
+      }
+    },
+    "Kind": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kind"
+          }
+        }
+      }
+    },
+    "Left": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        }
+      }
+    },
+    "Left a month, on average": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left a month, on average"
+          }
+        }
+      }
+    },
+    "Left each month over the last 12 months": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left each month over the last 12 months"
+          }
+        }
+      }
+    },
     "Low balance warning": {
       "localizations": {
         "en-GB": {
@@ -3547,12 +3667,52 @@
         }
       }
     },
+    "Money in is income such as pay and benefits. Money out is spending, with refunds taken off. Transfers between your own accounts and payments left out of spending aren't counted.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money in is income such as pay and benefits. Money out is spending, with refunds taken off. Transfers between your own accounts and payments left out of spending aren't counted."
+          }
+        }
+      }
+    },
     "New regular payment: %@": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "New regular payment: %@"
+          }
+        }
+      }
+    },
+    "On average %@ came in and %@ went out a month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On average %@ came in and %@ went out a month."
+          }
+        }
+      }
+    },
+    "Over %lld finished months": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over %lld finished months"
+          }
+        }
+      }
+    },
+    "Over 1 finished month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over 1 finished month"
           }
         }
       }
@@ -3583,6 +3743,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search payments"
+          }
+        }
+      }
+    },
+    "See all: Cash flow": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all: Cash flow"
+          }
+        }
+      }
+    },
+    "Short": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short"
+          }
+        }
+      }
+    },
+    "Short a month, on average": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short a month, on average"
           }
         }
       }
@@ -14233,6 +14423,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This month is %@ below it"
+          }
+        }
+      }
+    },
+    "This month so far": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month so far"
           }
         }
       }
