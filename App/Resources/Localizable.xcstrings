@@ -3833,6 +3833,16 @@
         }
       }
     },
+    "Fills in each category's average over the last %lld full months, for you to check and save.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fills in each category's average over the last %lld full months, for you to check and save."
+          }
+        }
+      }
+    },
     "Forget this refund": {
       "localizations": {
         "en-GB": {
@@ -4089,6 +4099,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "See all: Cash flow"
+          }
+        }
+      }
+    },
+    "Set budgets from my average": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set budgets from my average"
           }
         }
       }
