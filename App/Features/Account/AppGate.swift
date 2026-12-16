@@ -23,6 +23,15 @@ enum AccountSheet: String, Identifiable {
     case paywall
 
     var id: String { rawValue }
+
+    /// UI tests only: `-UITestAccountSheet signIn` or `paywall` opens that sheet at launch, so the
+    /// page screenshots can show them (UI tests have no accounts, so nothing else opens them).
+    static let uiTestArgument = "-UITestAccountSheet"
+
+    static func forUITest(isUITesting: Bool, arguments: [String] = ProcessInfo.processInfo.arguments) -> AccountSheet? {
+        guard isUITesting, let index = arguments.firstIndex(of: uiTestArgument), arguments.indices.contains(index + 1) else { return nil }
+        return AccountSheet(rawValue: arguments[index + 1])
+    }
 }
 
 /// The gating rules, kept pure so they can be unit tested.
@@ -124,6 +133,9 @@ struct AppGateView: View {
                         }
                     }
                 }
+        }
+        .task {
+            if let sheet = AccountSheet.forUITest(isUITesting: environment.isUITesting) { environment.accountSheet = sheet }
         }
         .onChange(of: account.isSignedIn) { _, signedIn in
             guard environment.accountSheet != nil else { return }

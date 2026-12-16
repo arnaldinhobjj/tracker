@@ -93,6 +93,7 @@
 		41292E7B5BC8DBF19CCAE581 /* TagsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C1720EEB8526C8A2F64510E /* TagsView.swift */; };
 		434E5DF0AD93EE45C531B6B1 /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7399DCD528FEEC3A2C5505DC /* AppEnvironment.swift */; };
 		456F4E4F496E2572E5DE76A8 /* CategoriesEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C69C050EBD36C2DFB4DE1E /* CategoriesEditorView.swift */; };
+		457B25D79BB344D86E05D620 /* AccountSheetUITestFlagTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB99B7F611B25F49DB4B257C /* AccountSheetUITestFlagTests.swift */; };
 		45E5785EFD11FE3F3DD81E54 /* ProgressRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E2089FB3CEA5221FF4CFB3A /* ProgressRing.swift */; };
 		460D01F6B4B0241D3B38CE61 /* PaydayForecastUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 500F50DE01E6E0D9F9B7BF2F /* PaydayForecastUITests.swift */; };
 		47B167B3F78651AC3CD22D34 /* SupportUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AE7225076735A337934808E /* SupportUITests.swift */; };
@@ -655,6 +656,7 @@
 		FB11E0015B1EAFB2B519BCEB /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		FB34ED4F674C0A3A9FF7F12A /* PaydayForecastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaydayForecastView.swift; sourceTree = "<group>"; };
 		FB577448E6E7272FFC9C0620 /* PaydayForecastCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaydayForecastCard.swift; sourceTree = "<group>"; };
+		FB99B7F611B25F49DB4B257C /* AccountSheetUITestFlagTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSheetUITestFlagTests.swift; sourceTree = "<group>"; };
 		FBDBD8B4B06114E6553AA726 /* SpendControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendControl.swift; sourceTree = "<group>"; };
 		FC1AEB40A627177CBC93AAC4 /* Tips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tips.swift; sourceTree = "<group>"; };
 		FC58D98335B842248E064B3C /* SupportSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportSection.swift; sourceTree = "<group>"; };
@@ -795,6 +797,7 @@
 			isa = PBXGroup;
 			children = (
 				A10712366C916BC4319DD073 /* AccountBalanceServiceTests.swift */,
+				FB99B7F611B25F49DB4B257C /* AccountSheetUITestFlagTests.swift */,
 				2AAF147BD459AD2BB79811B0 /* AccountSwitchTests.swift */,
 				E3D695265B289E6674FE02EF /* AccountTests.swift */,
 				1941364EB0C0F11713F98C05 /* AddPaymentIntentTests.swift */,
@@ -1717,6 +1720,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AF0E2BE8733B94AA6561E046 /* AccountBalanceServiceTests.swift in Sources */,
+				457B25D79BB344D86E05D620 /* AccountSheetUITestFlagTests.swift in Sources */,
 				06A00B53E17D0271EDF4D008 /* AccountSwitchTests.swift in Sources */,
 				A108D191ECF2A03B14BCE7D3 /* AccountTests.swift in Sources */,
 				11412AB8C8610059A3430460 /* AddPaymentIntentTests.swift in Sources */,
