@@ -138,6 +138,7 @@ struct TodayView: View {
                     .accessibilityIdentifier("allTransactions")
                 }
             }
+            .undoBar()
             .navigationTitle("Today")
             .navigationDestination(for: TodayDestination.self) { destination in
                 switch destination {
