@@ -791,6 +791,16 @@
         }
       }
     },
+    "%@ refunded": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ refunded"
+          }
+        }
+      }
+    },
     "%@ so far": {
       "localizations": {
         "en-GB": {
@@ -2383,6 +2393,26 @@
         }
       }
     },
+    "A typical spending day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A typical spending day"
+          }
+        }
+      }
+    },
+    "A typical spending day: %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A typical spending day: %@."
+          }
+        }
+      }
+    },
     "A weekend day": {
       "localizations": {
         "en-GB": {
@@ -2509,6 +2539,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "About %@ is expected to go to %@ tomorrow."
+          }
+        }
+      }
+    },
+    "about a typical day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "about a typical day"
           }
         }
       }
@@ -3153,6 +3193,16 @@
         }
       }
     },
+    "All": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        }
+      }
+    },
     "All %lld under their limit": {
       "localizations": {
         "en-GB": {
@@ -3663,6 +3713,16 @@
         }
       }
     },
+    "Bill": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bill"
+          }
+        }
+      }
+    },
     "Cash flow": {
       "localizations": {
         "en-GB": {
@@ -3693,12 +3753,32 @@
         }
       }
     },
+    "Due this week: %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due this week: %@"
+          }
+        }
+      }
+    },
     "During quiet hours, budget alerts, the spending pace alert, the low balance warning, price rise and new regular payment alerts, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, the low balance warning, price rise and new regular payment alerts, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "During quiet hours, budget alerts, the spending pace alert, the low balance warning, price rise and new regular payment alerts, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, the low balance warning, price rise and new regular payment alerts, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose."
+          }
+        }
+      }
+    },
+    "Each day is shaded against a typical spending day this month, so a light day cost much less than usual and a dark one more than twice as much. A tick marks a day with nothing spent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each day is shaded against a typical spending day this month, so a light day cost much less than usual and a dark one more than twice as much. A tick marks a day with nothing spent."
           }
         }
       }
@@ -3773,6 +3853,26 @@
         }
       }
     },
+    "Less": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less"
+          }
+        }
+      }
+    },
+    "Lighter days cost less than usual, darker days more. A tick marks a day with no spending.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lighter days cost less than usual, darker days more. A tick marks a day with no spending."
+          }
+        }
+      }
+    },
     "Low balance warning": {
       "localizations": {
         "en-GB": {
@@ -3793,12 +3893,42 @@
         }
       }
     },
+    "more than a typical day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "more than a typical day"
+          }
+        }
+      }
+    },
     "New regular payment: %@": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "New regular payment: %@"
+          }
+        }
+      }
+    },
+    "No spending": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No spending"
+          }
+        }
+      }
+    },
+    "Nothing spent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing spent."
           }
         }
       }
@@ -3829,6 +3959,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Over 1 finished month"
+          }
+        }
+      }
+    },
+    "over twice a typical day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "over twice a typical day"
           }
         }
       }
@@ -3889,6 +4029,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Short a month, on average"
+          }
+        }
+      }
+    },
+    "Spending calendar": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending calendar"
+          }
+        }
+      }
+    },
+    "Subscription": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription"
           }
         }
       }
@@ -13655,6 +13815,16 @@
         }
       }
     },
+    "Tap a day to see its payments.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a day to see its payments."
+          }
+        }
+      }
+    },
     "Tap Edit, then Add Widget (or the + button).": {
       "localizations": {
         "en-GB": {
@@ -14631,6 +14801,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This day has gone."
+          }
+        }
+      }
+    },
+    "This day hasn't happened yet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day hasn't happened yet."
           }
         }
       }
@@ -15933,6 +16113,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Welcome to DayLedger"
+          }
+        }
+      }
+    },
+    "well under a typical day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "well under a typical day"
           }
         }
       }
