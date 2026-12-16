@@ -41,6 +41,26 @@
         }
       }
     },
+    "%@ %@ · %@ %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@ · %@ %@"
+          }
+        }
+      }
+    },
+    "%@ %@, %@ %@, %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@, %@ %@, %@"
+          }
+        }
+      }
+    },
     "%@ (%@) is due tomorrow.": {
       "localizations": {
         "en-GB": {
@@ -371,6 +391,16 @@
         }
       }
     },
+    "%@ less": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ less"
+          }
+        }
+      }
+    },
     "%@ less after last month's overspend.": {
       "localizations": {
         "en-GB": {
@@ -497,6 +527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ monthly budget, in pounds"
+          }
+        }
+      }
+    },
+    "%@ more": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ more"
           }
         }
       }
@@ -1833,6 +1873,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld-year"
+          }
+        }
+      }
+    },
+    "+%@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%@"
           }
         }
       }
@@ -3417,6 +3467,26 @@
         }
       }
     },
+    "Compare months": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare months"
+          }
+        }
+      }
+    },
+    "Compare two months": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare two months"
+          }
+        }
+      }
+    },
     "DayLedger support": {
       "localizations": {
         "en-GB": {
@@ -3443,6 +3513,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Help & feedback"
+          }
+        }
+      }
+    },
+    "No change": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No change"
+          }
+        }
+      }
+    },
+    "No spending in either month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No spending in either month."
           }
         }
       }
@@ -14103,6 +14193,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This month is %@ below it"
+          }
+        }
+      }
+    },
+    "This month isn't over yet, so it has fewer days of spending.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month isn't over yet, so it has fewer days of spending."
           }
         }
       }
