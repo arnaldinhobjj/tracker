@@ -37,3 +37,41 @@ enum WidgetLink {
         return components.url ?? today
     }
 }
+
+/// The goal widget's add button: puts the widget's set amount (Edit Widget, £10 by default)
+/// aside for its goal. The widget can't reach the app's database, so the tap is noted in the App
+/// Group (`GoalWidgetDepositStore`) and shown on the widget straight away; DayLedger adds it to
+/// the goal and syncs it the next time it opens.
+struct AddMoneyToGoalWidgetIntent: AppIntent {
+    static var title: LocalizedStringResource { "Add money to this goal" }
+    static var description: IntentDescription {
+        IntentDescription("Puts the widget's amount aside for its savings goal.")
+    }
+    /// Only meaningful as the widget's button, so it stays out of Shortcuts and Siri.
+    static var isDiscoverable: Bool { false }
+
+    @Parameter(title: "Goal ID")
+    var goalID: String
+
+    @Parameter(title: "Amount in pence")
+    var amountMinor: Int
+
+    init() {}
+
+    init(goalID: String, amountMinor: Int) {
+        self.goalID = goalID
+        self.amountMinor = amountMinor
+    }
+
+    func perform() async throws -> some IntentResult {
+        guard amountMinor > 0, let goals = GoalWidgetData.store(),
+              let goal = goals.load()?.goals.first(where: { $0.id == goalID }), !goal.isDone else { return .result() }
+        try GoalWidgetDepositStore(next: goals).append(GoalWidgetDeposit(goalID: goalID, amountMinor: amountMinor, date: Date()))
+        // Shown at once: the stored snapshot with the new money on top.
+        if let snapshot = goals.load() {
+            try? goals.save(snapshot.applying([GoalWidgetDeposit(goalID: goalID, amountMinor: amountMinor, date: Date())]))
+        }
+        WidgetCenter.shared.reloadTimelines(ofKind: GoalWidgetStore.widgetKind)
+        return .result()
+    }
+}

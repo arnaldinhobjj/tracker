@@ -238,6 +238,7 @@ final class AppEnvironment {
         ReceiptStore.start(in: self)
         NoSpendChallengeModel.start(in: self)
         UndoCenter.start(in: self)
+        GoalWidgetDepositReceiver.start(in: self) // After GoalBudgetIntents, which it saves through.
     }
 
     /// Connects the account, the subscription and cloud sync.

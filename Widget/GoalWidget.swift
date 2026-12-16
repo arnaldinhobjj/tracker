@@ -57,19 +57,26 @@ struct WidgetGoalQuery: EntityStringQuery {
 }
 
 enum GoalWidgetData {
-    static func load() -> GoalWidgetSnapshot? {
+    static func store() -> GoalWidgetStore? {
         let groupID = (Bundle.main.object(forInfoDictionaryKey: "DLAppGroupID") as? String) ?? ""
-        return GoalWidgetStore(appGroupID: groupID)?.load()
+        return GoalWidgetStore(appGroupID: groupID)
+    }
+
+    static func load() -> GoalWidgetSnapshot? {
+        store()?.load()
     }
 }
 
-/// The widget's one setting: which goal it shows.
+/// The widget's settings: which goal it shows, and how much its add button puts aside.
 struct GoalWidgetIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource { "Savings goal" }
     static var description: IntentDescription { IntentDescription("Choose the goal this widget shows.") }
 
     @Parameter(title: "Goal")
     var goal: WidgetGoalOption?
+
+    @Parameter(title: "Amount to add (£)", default: 10, inclusiveRange: (1, 1_000))
+    var addAmount: Int
 
     init() {}
 
@@ -81,6 +88,8 @@ struct GoalWidgetIntent: WidgetConfigurationIntent {
 struct GoalEntry: TimelineEntry {
     let date: Date
     let state: GoalWidgetState
+    /// What the add button puts aside, in pence.
+    var addAmountMinor: Int = GoalWidgetAddAmount.minorUnits(pounds: GoalWidgetAddAmount.defaultPounds)
 }
 
 /// What the goal widget has to show.
@@ -115,12 +124,14 @@ struct GoalProvider: AppIntentTimelineProvider {
         let stored = GoalWidgetData.load()
         // The widget gallery shows a sample goal until there is a real one.
         let snapshot = context.isPreview && (stored?.choosable.isEmpty ?? true) ? .placeholder : stored
-        return GoalEntry(date: Date(), state: GoalWidgetState(snapshot: snapshot, chosenID: configuration.goal?.id))
+        return GoalEntry(date: Date(), state: GoalWidgetState(snapshot: snapshot, chosenID: configuration.goal?.id),
+                         addAmountMinor: GoalWidgetAddAmount.minorUnits(pounds: configuration.addAmount))
     }
 
     func timeline(for configuration: GoalWidgetIntent, in context: Context) async -> Timeline<GoalEntry> {
         let entry = GoalEntry(date: Date(),
-                              state: GoalWidgetState(snapshot: GoalWidgetData.load(), chosenID: configuration.goal?.id))
+                              state: GoalWidgetState(snapshot: GoalWidgetData.load(), chosenID: configuration.goal?.id),
+                              addAmountMinor: GoalWidgetAddAmount.minorUnits(pounds: configuration.addAmount))
         return Timeline(entries: [entry], policy: .never)
     }
 }
@@ -131,7 +142,7 @@ struct GoalWidget: Widget {
             GoalWidgetView(entry: entry)
         }
         .configurationDisplayName("Savings goal")
-        .description("One savings goal: how much is saved and what's left.")
+        .description("One savings goal: how much is saved and what's left, with a button to add money.")
         .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
     }
 }
@@ -185,7 +196,7 @@ struct GoalWidgetView: View {
                 switch family {
                 case .accessoryCircular: GoalCircularView(goal: goal, wording: wording)
                 case .accessoryRectangular: GoalRectangularView(goal: goal, wording: wording)
-                default: GoalSmallView(goal: goal, wording: wording)
+                default: GoalSmallView(goal: goal, wording: wording, addAmountMinor: entry.addAmountMinor)
                 }
             case .noGoals:
                 GoalMessageView(family: family, message: String(localized: "Add a savings goal in DayLedger"),
@@ -209,6 +220,7 @@ struct GoalWidgetView: View {
 private struct GoalSmallView: View {
     let goal: GoalWidgetSnapshot.Goal
     let wording: GoalWording
+    let addAmountMinor: Int
     @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
@@ -217,16 +229,23 @@ private struct GoalSmallView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Design.Palette.textSecondary)
                 .lineLimit(1)
-            ProgressRing(verbatim: goal.name, progress: goal.fraction, tone: wording.tone, diameter: 56, lineWidth: 7) {
-                if goal.isReached {
-                    Image(systemName: "checkmark")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Design.Palette.positive)
-                } else {
-                    Text(verbatim: wording.percent)
-                        .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
-                        .minimumScaleFactor(0.6)
-                        .lineLimit(1)
+            HStack(alignment: .center, spacing: Design.Spacing.xs) {
+                ProgressRing(verbatim: goal.name, progress: goal.fraction, tone: wording.tone, diameter: 56, lineWidth: 7) {
+                    if goal.isReached {
+                        Image(systemName: "checkmark")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Design.Palette.positive)
+                    } else {
+                        Text(verbatim: wording.percent)
+                            .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
+                            .minimumScaleFactor(0.6)
+                            .lineLimit(1)
+                    }
+                }
+                .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                if !goal.isDone {
+                    AddToGoalButton(goal: goal, amountMinor: addAmountMinor)
                 }
             }
             Spacer(minLength: 0)
@@ -244,8 +263,34 @@ private struct GoalSmallView: View {
                 .privacySensitive()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .accessibilityElement(children: .ignore)
+        // The figures read as one label; the add button stays its own element.
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: wording.accessibility(redactionReasons)))
+    }
+}
+
+/// "+£10": puts the widget's amount aside for the goal without opening the app.
+private struct AddToGoalButton: View {
+    let goal: GoalWidgetSnapshot.Goal
+    let amountMinor: Int
+
+    /// Whole pounds ("£10"): the amount is always a whole number of pounds.
+    private var amount: String {
+        (amountMinor / 100).formatted(.currency(code: "GBP").precision(.fractionLength(0)).locale(Locale(identifier: "en_GB")))
+    }
+
+    var body: some View {
+        Button(intent: AddMoneyToGoalWidgetIntent(goalID: goal.id, amountMinor: amountMinor)) {
+            Text(verbatim: "+\(amount)")
+                .font(.caption.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .tint(Design.Palette.accent)
+        .accessibilityLabel(Text("Add \(amount) to \(goal.name)"))
     }
 }
 
