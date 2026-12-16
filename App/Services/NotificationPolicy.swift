@@ -62,6 +62,7 @@ struct NotificationPolicy: Equatable, Sendable {
         if id == TrialReminderService.notificationID { return .reminder }
         if id.hasPrefix(PaceAlertService.notificationPrefix) { return .alert }
         if id.hasPrefix(LowBalanceAlertService.notificationPrefix) { return .alert }
+        if id.hasPrefix(SubscriptionChangeAlertService.notificationPrefix) { return .alert }
         return .alert
     }
 
