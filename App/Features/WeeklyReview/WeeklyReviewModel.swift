@@ -34,7 +34,7 @@ final class WeeklyReviewModel: Identifiable {
 
     /// - Parameters:
     ///   - budgets: The monthly budgets as they are now.
-    ///   - goals: The savings goals as they are now.
+    ///   - goals: The savings goals being saved for now (done goals left out).
     ///   - onChange: Runs once, when the review closes, if a payment's category was changed.
     init(repository: TransactionRepository, budgets: @escaping @MainActor () -> [SpendCategory: Int],
          goals: @escaping @MainActor () -> [SavingsGoal], now: Date = Date(), calendar: Calendar = .current,
@@ -57,13 +57,21 @@ final class WeeklyReviewModel: Identifiable {
     convenience init(environment: AppEnvironment) {
         self.init(repository: environment.transactionRepository,
                   budgets: { [settings = environment.settings] in settings.categoryBudgets },
-                  goals: { [goals = environment.cloudSync.goals] in goals.goals() },
+                  // Goals marked as done aren't being saved for, so the review leaves them out.
+                  goals: { [goals = environment.cloudSync.goals, defaults = environment.defaults] in
+                      WeeklyReviewModel.goalsBeingSavedFor(goals.goals(), completed: CompletedGoals(defaults: defaults))
+                  },
                   onChange: { [coordinator = environment.coordinator] in
                       // Categories affect the widget, which visits a payment is matched to, and the account.
                       coordinator.schedule([.widget, .calendar, .cloud])
                       // And the screens under the sheet show the categories as they are now.
                       WeeklyReviewLauncher.shared.noteSavedChanges()
                   })
+    }
+
+    /// The goals the review shows: every goal but those marked as done.
+    nonisolated static func goalsBeingSavedFor(_ goals: [SavingsGoal], completed: CompletedGoals) -> [SavingsGoal] {
+        goals.filter { !completed.isDone($0) }
     }
 
     /// The categories a payment in "Other" can be moved to.
