@@ -3447,6 +3447,36 @@
         }
       }
     },
+    "Loading…": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading…"
+          }
+        }
+      }
+    },
+    "No payments matched to a visit in the last %lld days yet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No payments matched to a visit in the last %lld days yet."
+          }
+        }
+      }
+    },
+    "Payments matched to a visit in the last %lld days, at the place of the visit. Bigger circles mean more spent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payments matched to a visit in the last %lld days, at the place of the visit. Bigger circles mean more spent."
+          }
+        }
+      }
+    },
     "Privacy policy": {
       "localizations": {
         "en-GB": {
@@ -3463,6 +3493,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rate DayLedger"
+          }
+        }
+      }
+    },
+    "Spending": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending"
           }
         }
       }
@@ -14637,6 +14677,16 @@
         }
       }
     },
+    "Turn on location logging in Settings to see where you spend.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on location logging in Settings to see where you spend."
+          }
+        }
+      }
+    },
     "Turn on summaries": {
       "localizations": {
         "en-GB": {
@@ -15159,6 +15209,16 @@
         }
       }
     },
+    "Visits": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visits"
+          }
+        }
+      }
+    },
     "Visits (places and times) are synced too, encrypted, on all your devices.": {
       "localizations": {
         "en-GB": {
@@ -15465,6 +15525,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Where you paid."
+          }
+        }
+      }
+    },
+    "Where you spent": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where you spent"
           }
         }
       }
