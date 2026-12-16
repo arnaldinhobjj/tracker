@@ -811,6 +811,16 @@
         }
       }
     },
+    "%@ refunded": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ refunded"
+          }
+        }
+      }
+    },
     "%@ so far": {
       "localizations": {
         "en-GB": {
@@ -2403,6 +2413,26 @@
         }
       }
     },
+    "A typical spending day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A typical spending day"
+          }
+        }
+      }
+    },
+    "A typical spending day: %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A typical spending day: %@."
+          }
+        }
+      }
+    },
     "A weekend day": {
       "localizations": {
         "en-GB": {
@@ -2529,6 +2559,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "About %@ is expected to go to %@ tomorrow."
+          }
+        }
+      }
+    },
+    "about a typical day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "about a typical day"
           }
         }
       }
@@ -3193,6 +3233,16 @@
         }
       }
     },
+    "All": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        }
+      }
+    },
     "All %lld under their limit": {
       "localizations": {
         "en-GB": {
@@ -3703,6 +3753,16 @@
         }
       }
     },
+    "Bill": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bill"
+          }
+        }
+      }
+    },
     "Cash flow": {
       "localizations": {
         "en-GB": {
@@ -3759,6 +3819,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Don't split this payment"
+          }
+        }
+      }
+    },
+    "Due this week: %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due this week: %@"
+          }
+        }
+      }
+    },
+    "During quiet hours, budget alerts, the spending pace alert, the low balance warning, price rise and new regular payment alerts, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, the low balance warning, price rise and new regular payment alerts, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "During quiet hours, budget alerts, the spending pace alert, the low balance warning, price rise and new regular payment alerts, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, the low balance warning, price rise and new regular payment alerts, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose."
+          }
+        }
+      }
+    },
+    "Each day is shaded against a typical spending day this month, so a light day cost much less than usual and a dark one more than twice as much. A tick marks a day with nothing spent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each day is shaded against a typical spending day this month, so a light day cost much less than usual and a dark one more than twice as much. A tick marks a day with nothing spent."
           }
         }
       }
@@ -3853,6 +3943,26 @@
         }
       }
     },
+    "Less": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less"
+          }
+        }
+      }
+    },
+    "Lighter days cost less than usual, darker days more. A tick marks a day with no spending.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lighter days cost less than usual, darker days more. A tick marks a day with no spending."
+          }
+        }
+      }
+    },
     "Low balance warning": {
       "localizations": {
         "en-GB": {
@@ -3873,12 +3983,42 @@
         }
       }
     },
+    "more than a typical day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "more than a typical day"
+          }
+        }
+      }
+    },
     "New regular payment: %@": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "New regular payment: %@"
+          }
+        }
+      }
+    },
+    "No spending": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No spending"
+          }
+        }
+      }
+    },
+    "Nothing spent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing spent."
           }
         }
       }
@@ -3909,6 +4049,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Over 1 finished month"
+          }
+        }
+      }
+    },
+    "over twice a typical day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "over twice a typical day"
           }
         }
       }
@@ -4003,6 +4153,16 @@
         }
       }
     },
+    "Spending calendar": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending calendar"
+          }
+        }
+      }
+    },
     "Split again": {
       "localizations": {
         "en-GB": {
@@ -4039,6 +4199,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Split payment"
+          }
+        }
+      }
+    },
+    "Subscription": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription"
           }
         }
       }
@@ -13805,6 +13975,16 @@
         }
       }
     },
+    "Tap a day to see its payments.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a day to see its payments."
+          }
+        }
+      }
+    },
     "Tap Edit, then Add Widget (or the + button).": {
       "localizations": {
         "en-GB": {
@@ -14335,6 +14515,16 @@
         }
       }
     },
+    "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. The low balance warning comes at most once before each payday, if your balances minus the regular payments due before payday fall below the amount you choose. Price rises and new regular payments tells you when a regular payment's latest charge is more than the one before, and when DayLedger finds a new one. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. The low balance warning comes at most once before each payday, if your balances minus the regular payments due before payday fall below the amount you choose. Price rises and new regular payments tells you when a regular payment's latest charge is more than the one before, and when DayLedger finds a new one. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription."
+          }
+        }
+      }
+    },
     "The DayLedger calendar will be recreated on the next sync.": {
       "localizations": {
         "en-GB": {
@@ -14771,6 +14961,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This day has gone."
+          }
+        }
+      }
+    },
+    "This day hasn't happened yet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day hasn't happened yet."
           }
         }
       }
@@ -16083,6 +16283,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Welcome to DayLedger"
+          }
+        }
+      }
+    },
+    "well under a typical day": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "well under a typical day"
           }
         }
       }
