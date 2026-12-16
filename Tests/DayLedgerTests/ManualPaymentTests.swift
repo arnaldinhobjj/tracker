@@ -169,3 +169,59 @@ final class ManualPaymentTests: XCTestCase {
         XCTAssertEqual(stored.domain, payment)
     }
 }
+
+/// Money in by hand (income and refunds) and purchases paid with cash already taken out.
+@MainActor
+final class ManualMoneyInTests: XCTestCase {
+    private let day = Date(timeIntervalSince1970: 1_765_000_000)
+
+    private func draft(_ kind: ManualPaymentDraft.Kind, category: SpendCategory = .shopping) -> ManualPaymentDraft {
+        var draft = ManualPaymentDraft(date: day, category: category)
+        draft.kind = kind
+        draft.amountText = "20"
+        draft.merchant = "Someone"
+        return draft
+    }
+
+    func testIncomeIsMoneyInCountedAsIncomeNotSpending() throws {
+        let income = try XCTUnwrap(draft(.income).transaction(newID: { "manual:i" }))
+        XCTAssertEqual(income.direction, .credit)
+        XCTAssertEqual(income.category, .income)
+        XCTAssertFalse(SpendingCalculator.isSpend(income))
+        XCTAssertFalse(SpendingCalculator.isRefund(income), "Income isn't taken off spending")
+        XCTAssertEqual(SpendingCalculator.netSpendMinor([income]), 0)
+    }
+
+    func testARefundIsTakenOffSpendingInItsCategory() throws {
+        let refund = try XCTUnwrap(draft(.refund).transaction(newID: { "manual:r" }))
+        XCTAssertEqual(refund.direction, .credit)
+        XCTAssertEqual(refund.category, .shopping)
+        XCTAssertTrue(refund.isManual)
+        XCTAssertTrue(SpendingCalculator.isRefund(refund))
+        let purchase = try XCTUnwrap(draft(.moneyOut).transaction(newID: { "manual:p" }))
+        XCTAssertEqual(SpendingCalculator.netSpendMinor([purchase, refund]), 0)
+    }
+
+    func testPickingCashTurnsOnTheWithdrawnCashSwitchWhichLeavesItOutOfSpending() throws {
+        var cash = draft(.moneyOut, category: .other)
+        XCTAssertFalse(cash.paidWithWithdrawnCash)
+        cash.choose(.cash)
+        XCTAssertTrue(cash.paidWithWithdrawnCash, "On by default for Cash")
+        let payment = try XCTUnwrap(cash.transaction(newID: { "manual:c" }))
+        XCTAssertTrue(payment.isExcludedFromSpending, "The withdrawal already counted")
+        XCTAssertFalse(SpendingCalculator.isSpend(payment))
+
+        var chosen = draft(.moneyOut, category: .groceries)
+        chosen.paidWithWithdrawnCash = true
+        XCTAssertTrue(try XCTUnwrap(chosen.transaction()).isExcludedFromSpending, "Or when the user turns it on")
+    }
+
+    func testEditingMoneyInKeepsItsKind() throws {
+        let refund = try XCTUnwrap(draft(.refund).transaction(newID: { "manual:r" }))
+        XCTAssertEqual(ManualPaymentDraft(editing: refund).kind, .refund)
+        let income = try XCTUnwrap(draft(.income).transaction(newID: { "manual:i" }))
+        let edit = ManualPaymentDraft(editing: income)
+        XCTAssertEqual(edit.kind, .income)
+        XCTAssertEqual(try XCTUnwrap(edit.transaction(replacing: income)).category, .income)
+    }
+}

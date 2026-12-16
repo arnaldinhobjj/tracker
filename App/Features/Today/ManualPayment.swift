@@ -9,6 +9,9 @@ enum ManualPayment {
     static let accountID = "manual"
     /// Stands where the bank's own category would be.
     static let bankCategory = "MANUAL"
+    /// A refund added by hand is marked the way banks mark a card refund, so it is taken off
+    /// spending like theirs (`SpendingCalculator.isRefund`).
+    static let refundBankCategory = "PURCHASE"
 
     static func isManual(_ transaction: BankTransaction) -> Bool {
         transaction.accountID == accountID
@@ -27,12 +30,26 @@ extension BankTransaction {
 
 /// What the add / edit payment form holds, and the payment it makes.
 struct ManualPaymentDraft: Equatable {
+    /// Money out (a purchase), or money in: income, or a refund that's taken off spending.
+    enum Kind: String, CaseIterable, Hashable {
+        case moneyOut
+        case income
+        case refund
+
+        var isMoneyIn: Bool { self != .moneyOut }
+    }
+
+    var kind: Kind = .moneyOut
     /// The amount as typed ("12.50", "£3", "4,99").
     var amountText = ""
     var merchant = ""
+    /// The purchase's (or refund's) category. Income is always Income.
     var category: SpendCategory = .other
     var date: Date
     var note = ""
+    /// Bought with cash already counted when it was taken out: kept in history but not counted
+    /// again ("Count in spending" off). Only for money out.
+    var paidWithWithdrawnCash = false
 
     /// The categories offered: everything a payment out can be (not Income or Transfer).
     static var categories: [SpendCategory] {
@@ -49,12 +66,25 @@ struct ManualPaymentDraft: Equatable {
 
     /// The form filled in from a payment the user added earlier.
     init(editing transaction: BankTransaction) {
+        if transaction.direction == .credit {
+            kind = transaction.category == .income ? .income : .refund
+        }
         amountText = GoalAmount.typedText(forMinorUnits: transaction.amountMinor)
         merchant = transaction.merchant
-        category = transaction.category
+        category = transaction.category == .income ? .other : transaction.category
         date = transaction.timestamp
         note = transaction.note ?? ""
+        paidWithWithdrawnCash = transaction.direction == .debit && transaction.isExcludedFromSpending
     }
+
+    /// Changes the category; picking Cash turns on "Paid with cash I already took out".
+    mutating func choose(_ category: SpendCategory) {
+        self.category = category
+        if category == .cash, kind == .moneyOut { paidWithWithdrawnCash = true }
+    }
+
+    /// The category the payment is saved with.
+    var savedCategory: SpendCategory { kind == .income ? .income : category }
 
     /// Nil when the amount isn't a positive amount of pounds (and at most the app's largest).
     var amountMinor: Int? { GoalAmount.minorUnits(fromTyped: amountText) }
@@ -74,6 +104,7 @@ struct ManualPaymentDraft: Equatable {
     func transaction(replacing existing: BankTransaction? = nil, newID: () -> String = ManualPayment.makeID) -> BankTransaction? {
         guard let amountMinor, canSave else { return nil }
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let excluded = kind == .moneyOut ? paidWithWithdrawnCash : (existing?.isExcludedFromSpending ?? false)
         return BankTransaction(
             id: existing?.id ?? newID(),
             accountID: ManualPayment.accountID,
@@ -82,17 +113,17 @@ struct ManualPaymentDraft: Equatable {
             rawDescription: trimmedMerchant,
             amountMinor: amountMinor,
             currency: existing?.currency ?? "GBP",
-            direction: .debit,
-            bankCategory: ManualPayment.bankCategory,
-            category: category,
+            direction: kind.isMoneyIn ? .credit : .debit,
+            bankCategory: kind == .refund ? ManualPayment.refundBankCategory : ManualPayment.bankCategory,
+            category: savedCategory,
             timestamp: date,
             hasTime: true,
             isPending: false,
             // Chosen by the user, so it is never sorted again automatically.
-            userCategory: category,
+            userCategory: savedCategory,
             // An edit keeps the note: the payment's page edits it, and saves it as it closes.
             note: existing.map(\.note) ?? (trimmedNote.isEmpty ? nil : trimmedNote),
-            isExcludedFromSpending: existing?.isExcludedFromSpending ?? false
+            isExcludedFromSpending: excluded
         )
     }
 }

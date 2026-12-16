@@ -2593,6 +2593,16 @@
         }
       }
     },
+    "A refund is taken off your spending in its category.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A refund is taken off your spending in its category."
+          }
+        }
+      }
+    },
     "A short look back at last month's spending.": {
       "localizations": {
         "en-GB": {
@@ -4995,6 +5005,16 @@
         }
       }
     },
+    "Money out or in": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money out or in"
+          }
+        }
+      }
+    },
     "More than a list of what you spent: budgets, a forecast to payday, goals and recaps, from your bank's payments.": {
       "localizations": {
         "en-GB": {
@@ -5181,6 +5201,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paid %@"
+          }
+        }
+      }
+    },
+    "Paid with cash I already took out": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid with cash I already took out"
           }
         }
       }
@@ -16147,6 +16177,16 @@
         }
       }
     },
+    "The cash machine withdrawal already counted, so this stays in your history without counting twice.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cash machine withdrawal already counted, so this stays in your history without counting twice."
+          }
+        }
+      }
+    },
     "The connection dropped or took too long. Check your signal and try again.": {
       "localizations": {
         "en-GB": {
@@ -17337,6 +17377,16 @@
         }
       }
     },
+    "Type": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type"
+          }
+        }
+      }
+    },
     "Type the email address you registered with, then tap \"Forgot password?\" again.": {
       "localizations": {
         "en-GB": {
@@ -18345,6 +18395,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "While using the app"
+          }
+        }
+      }
+    },
+    "Who paid you": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who paid you"
+          }
+        }
+      }
+    },
+    "Who refunded you": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who refunded you"
           }
         }
       }
