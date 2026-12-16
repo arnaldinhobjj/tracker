@@ -3507,6 +3507,16 @@
         }
       }
     },
+    "Search payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search payments"
+          }
+        }
+      }
+    },
     "Sign in to DayLedger to add a pass to Apple Wallet.": {
       "localizations": {
         "en-GB": {
@@ -14983,6 +14993,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Up to yesterday."
+          }
+        }
+      }
+    },
+    "Update from the bank": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update from the bank"
           }
         }
       }
