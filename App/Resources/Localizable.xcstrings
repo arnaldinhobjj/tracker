@@ -3367,6 +3367,26 @@
         }
       }
     },
+    "Apple Wallet": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Wallet"
+          }
+        }
+      }
+    },
+    "Apple Wallet passes aren't available yet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Wallet passes aren't available yet."
+          }
+        }
+      }
+    },
     "Apply": {
       "localizations": {
         "en-GB": {
@@ -3417,6 +3437,16 @@
         }
       }
     },
+    "Budget used this month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget used this month"
+          }
+        }
+      }
+    },
     "DayLedger support": {
       "localizations": {
         "en-GB": {
@@ -3447,6 +3477,16 @@
         }
       }
     },
+    "On your pass now": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On your pass now"
+          }
+        }
+      }
+    },
     "Privacy policy": {
       "localizations": {
         "en-GB": {
@@ -3463,6 +3503,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rate DayLedger"
+          }
+        }
+      }
+    },
+    "Sign in to DayLedger to add a pass to Apple Wallet.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to DayLedger to add a pass to Apple Wallet."
+          }
+        }
+      }
+    },
+    "Stop updating the pass": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop updating the pass"
           }
         }
       }
@@ -13747,6 +13807,36 @@
         }
       }
     },
+    "The pass couldn't be made. Check your connection and try again.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pass couldn't be made. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "The pass shows": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pass shows"
+          }
+        }
+      }
+    },
+    "The pass shows a percentage only, never an amount or a goal's name, and updates after DayLedger refreshes your spending. Remove it in Wallet at any time.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pass shows a percentage only, never an amount or a goal's name, and updates after DayLedger refreshes your spending. Remove it in Wallet at any time."
+          }
+        }
+      }
+    },
     "The passwords don't match.": {
       "localizations": {
         "en-GB": {
@@ -13983,6 +14073,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "There's already a category with this name."
+          }
+        }
+      }
+    },
+    "There's nothing to show yet: set a budget in Insights, or pick a goal with a target.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's nothing to show yet: set a budget in Insights, or pick a goal with a target."
           }
         }
       }

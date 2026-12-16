@@ -210,6 +210,22 @@ Opt-in anonymous usage counts (off by default in the app).
 No user id, IP address or time of day, and no link to any other table. Service role only (RLS on,
 no policies, no client grants); written by the `usage` function.
 
+### `wallet_passes` — pk `user_id`; `wallet_pass_registrations` — pk `(device_library_id, serial_number)`
+One Apple Wallet pass per user (opt-in, added from Settings in the app). It shows a percentage
+only, never an amount.
+| column | type | notes |
+|---|---|---|
+| user_id | uuid | the owner; the pass goes when the account is deleted |
+| serial_number | uuid | the pass's PassKit serial, unique |
+| authentication_token | text | 64 hex characters; Wallet sends it as `Authorization: ApplePass <token>` |
+| kind | text | `budget` (budget used this month) or `goal` (one savings goal's progress, without its name) |
+| percent | integer | whole number, 0 to 100 (a budget can go to 999) |
+| updated_at | timestamptz | set by the server; the pass's "last modified" and update tag |
+
+`wallet_pass_registrations` holds each device that added the pass, with the `push_token` Wallet
+gave it (removed when Apple says the token is gone). Both tables are service role only (RLS on,
+no policies, no client grants); written by the `wallet-pass` function.
+
 ### `public.has_active_entitlement() returns boolean`
 `security definer`, stable, `search_path = ''`. True when the caller's `subscriptions` row
 has status in (`trial`,`active`,`grace_period`) and `expires_at > now()`. Used by the insert/
@@ -333,6 +349,29 @@ Opt-in anonymous usage counts. Called only when the user has switched them on.
   install (sent when the user switches the counts off or deletes all their data).
 - 400 `invalid_usage` for anything else, including any extra field.
 
+### `wallet-pass` (no gateway JWT check: Wallet uses the pass's own token)
+The app's routes need the user's access token (`Authorization: Bearer`), checked in the function:
+- `POST /functions/v1/wallet-pass/pass` `{"kind":"budget"|"goal","percent":64}` → 200 with the
+  signed pass (`application/vnd.apple.pkpass`). Creates the user's pass, or changes what it shows
+  and keeps its serial and token.
+- `POST /functions/v1/wallet-pass/update` with the same body → 200 `{"updated":bool,"devices":n}`.
+  When the percentage or kind changed, it stores it and sends an empty APNs push (topic: the pass
+  type ID, sent with the pass certificate) to every registered device. `updated` is false when
+  nothing changed or the user has no pass.
+- 400 `invalid_kind` or `invalid_percent`; 401 without a valid user.
+
+PassKit's web service (the pass's `webServiceURL` is `<SUPABASE_URL>/functions/v1/wallet-pass`):
+- `POST /v1/devices/<device>/registrations/<passType>/<serial>` `{"pushToken":"…"}` → 201 new,
+  200 already registered. `DELETE` on the same path → 200.
+- `GET /v1/devices/<device>/registrations/<passType>?passesUpdatedSince=<tag>` → 200
+  `{"serialNumbers":[…],"lastUpdated":"<tag>"}`, or 204 when nothing changed.
+- `GET /v1/passes/<passType>/<serial>` → 200 the latest pass, 304 when `If-Modified-Since` is
+  current.
+- `POST /v1/log` `{"logs":[…]}` → 200 (logged).
+- 401 when the `ApplePass` token doesn't match the pass, 404 for another pass type.
+
+Every route answers 503 `wallet_not_configured` until the `WALLET_*` secrets are set.
+
 ### Function secrets
 `APPLE_BUNDLE_ID`, `APPLE_ISSUER_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (App Store Connect
 API key, .p8 contents), `APPLE_APP_APPLE_ID` (numeric, production only).
@@ -344,7 +383,12 @@ development keys).
 `TRUELAYER_CLIENT_ID`, `TRUELAYER_CLIENT_SECRET`, `TRUELAYER_ENVIRONMENT` (`sandbox` or `live`,
 default `sandbox`), `TRUELAYER_REDIRECT_URI` (default `dayledger://truelayer-callback`). The
 client ID must match the app's `TRUELAYER_CLIENT_ID`. Supabase provides `SUPABASE_URL`,
-`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. None of these are in the repo.
+`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+`WALLET_PASS_TYPE_ID` (e.g. `pass.app.dayledger`), `WALLET_TEAM_ID`, `WALLET_PASS_CERTIFICATE`
+(the Pass Type ID certificate, PEM), `WALLET_PASS_PRIVATE_KEY` (its key, unencrypted PEM),
+`WALLET_WWDR_CERTIFICATE` (Apple WWDR G4 intermediate, PEM), `WALLET_WEB_SERVICE_URL` (optional,
+default `<SUPABASE_URL>/functions/v1/wallet-pass`). Without them `wallet-pass` answers 503 and the
+app's Wallet row says passes aren't available yet. None of these are in the repo.
 
 ## Auth (Supabase GoTrue REST, called directly from iOS with `URLSession`)
 
