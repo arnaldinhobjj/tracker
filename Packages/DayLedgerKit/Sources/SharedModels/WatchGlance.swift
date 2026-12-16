@@ -37,6 +37,9 @@ public struct WatchGlance: Codable, Equatable, Sendable {
     /// The latest payments, newest first, at most `maxPayments`. Nil from an iPhone that didn't
     /// send them.
     public var recent: [Payment]?
+    /// What the watch's Add payment screen offers: recent merchants and the categories. Nil from
+    /// an iPhone that didn't send them (or without a bank, when payments can't be added).
+    public var addChoices: AddChoices?
 
     /// Budgets on the second page.
     public static let maxBudgets = 4
@@ -85,6 +88,40 @@ public struct WatchGlance: Codable, Equatable, Sendable {
         }
     }
 
+    /// The Add payment screen's choices, worked out on the iPhone.
+    public struct AddChoices: Codable, Equatable, Sendable {
+        /// Recent merchants, newest first, as renamed on the iPhone. Empty while Require Face ID
+        /// is on there.
+        public var merchants: [String]
+        /// Cash first, then the categories used most lately, then Other.
+        public var categories: [Category]
+
+        public init(merchants: [String], categories: [Category]) {
+            self.merchants = merchants
+            self.categories = categories
+        }
+
+        /// The merchants offered.
+        public static let maxMerchants = 6
+        /// The categories offered.
+        public static let maxCategories = 8
+    }
+
+    /// A category, named on the iPhone (the watch doesn't know categories).
+    public struct Category: Codable, Equatable, Sendable, Identifiable, Hashable {
+        /// The category's raw value, sent back with the payment.
+        public var id: String
+        public var name: String
+        /// An SF Symbol.
+        public var symbolName: String
+
+        public init(id: String, name: String, symbolName: String) {
+            self.id = id
+            self.name = name
+            self.symbolName = symbolName
+        }
+    }
+
     public struct Streak: Codable, Equatable, Sendable {
         /// Finished days in a row within the allowance, ending yesterday.
         public var currentDays: Int
@@ -99,8 +136,10 @@ public struct WatchGlance: Codable, Equatable, Sendable {
 
     public init(day: Date, generatedAt: Date, currency: String = "GBP", spentTodayMinor: Int, transactionCount: Int,
                 leftTodayMinor: Int?, streak: Streak?, hasBankConnection: Bool, overTodayMinor: Int? = nil,
-                budgets: [Budget]? = nil, budgetsMonth: Date? = nil, recent: [Payment]? = nil) {
+                budgets: [Budget]? = nil, budgetsMonth: Date? = nil, recent: [Payment]? = nil,
+                addChoices: AddChoices? = nil) {
         self.overTodayMinor = overTodayMinor
+        self.addChoices = addChoices
         self.budgets = budgets
         self.budgetsMonth = budgetsMonth
         self.recent = recent

@@ -71,12 +71,62 @@
         }
       }
     },
+    "Add payment": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add payment"
+          }
+        }
+      }
+    },
+    "Added on your iPhone.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added on your iPhone."
+          }
+        }
+      }
+    },
     "Budgets": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Budgets"
+          }
+        }
+      }
+    },
+    "Cash": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cash"
+          }
+        }
+      }
+    },
+    "Category": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category"
+          }
+        }
+      }
+    },
+    "Connect a bank in DayLedger on your iPhone first.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect a bank in DayLedger on your iPhone first."
           }
         }
       }
@@ -141,12 +191,32 @@
         }
       }
     },
+    "Sent. Your iPhone adds it when it's nearby.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent. Your iPhone adds it when it's nearby."
+          }
+        }
+      }
+    },
     "Set budgets in DayLedger on your iPhone to see what's left today and your streak.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Set budgets in DayLedger on your iPhone to see what's left today and your streak."
+          }
+        }
+      }
+    },
+    "Somewhere else": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somewhere else"
           }
         }
       }
@@ -171,6 +241,16 @@
         }
       }
     },
+    "That amount can't be added.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That amount can't be added."
+          }
+        }
+      }
+    },
     "This month": {
       "localizations": {
         "en-GB": {
@@ -191,12 +271,42 @@
         }
       }
     },
+    "Turn the Digital Crown to set the amount.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the Digital Crown to set the amount."
+          }
+        }
+      }
+    },
     "Updated %@": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Updated %@"
+          }
+        }
+      }
+    },
+    "Where": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where"
+          }
+        }
+      }
+    },
+    "Your iPhone couldn't add it. Try again in DayLedger.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your iPhone couldn't add it. Try again in DayLedger."
           }
         }
       }

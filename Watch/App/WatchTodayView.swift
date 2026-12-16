@@ -1,24 +1,51 @@
 import SwiftUI
 
-/// The watch app: today on the first page; swipe up for budgets and the latest payments.
+/// The watch app: today on the first page; swipe up for budgets and the latest payments. The +
+/// adds a cash payment (when the iPhone has a bank connected).
 struct WatchTodayView: View {
     let model: WatchModel
 
+    @State private var isAdding = false
+
     var body: some View {
-        // Once a minute, so the day turns over at midnight without the iPhone.
-        TimelineView(.everyMinute) { context in
-            if let glance = model.glance?.displayed(at: context.date) {
-                if glance.hasDetails {
-                    TabView {
-                        WatchGlanceView(glance: glance)
-                        WatchDetailsView(glance: glance)
+        NavigationStack {
+            // Once a minute, so the day turns over at midnight without the iPhone.
+            TimelineView(.everyMinute) { context in
+                if let glance = model.glance?.displayed(at: context.date) {
+                    Group {
+                        if glance.hasDetails {
+                            TabView {
+                                WatchGlanceView(glance: glance)
+                                WatchDetailsView(glance: glance)
+                            }
+                            .tabViewStyle(.verticalPage)
+                        } else {
+                            WatchGlanceView(glance: glance)
+                        }
                     }
-                    .tabViewStyle(.verticalPage)
+                    .toolbar {
+                        if glance.addChoices != nil {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button {
+                                    isAdding = true
+                                } label: {
+                                    Image(systemName: "plus")
+                                }
+                                .accessibilityLabel(Text("Add payment"))
+                                .accessibilityIdentifier("watch.add")
+                            }
+                        }
+                    }
+                    .sheet(isPresented: $isAdding) {
+                        if let choices = glance.addChoices {
+                            NavigationStack {
+                                WatchAddPaymentView(choices: choices, currency: glance.currency)
+                            }
+                        }
+                    }
                 } else {
-                    WatchGlanceView(glance: glance)
+                    WatchEmptyView()
                 }
-            } else {
-                WatchEmptyView()
             }
         }
     }
