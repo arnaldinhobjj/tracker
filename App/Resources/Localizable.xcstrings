@@ -3297,6 +3297,26 @@
         }
       }
     },
+    "Amounts hidden": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amounts hidden"
+          }
+        }
+      }
+    },
+    "Amounts shown": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amounts shown"
+          }
+        }
+      }
+    },
     "An average of %@ each.": {
       "localizations": {
         "en-GB": {
@@ -7457,6 +7477,26 @@
         }
       }
     },
+    "Hidden amount": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden amount"
+          }
+        }
+      }
+    },
+    "hidden amount": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hidden amount"
+          }
+        }
+      }
+    },
     "Hidden by Apple": {
       "localizations": {
         "en-GB": {
@@ -7473,6 +7513,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hide"
+          }
+        }
+      }
+    },
+    "Hide amounts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide amounts"
           }
         }
       }
@@ -12333,6 +12383,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show"
+          }
+        }
+      }
+    },
+    "Show amounts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show amounts"
           }
         }
       }
