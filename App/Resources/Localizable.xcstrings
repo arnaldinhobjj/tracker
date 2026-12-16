@@ -91,6 +91,16 @@
         }
       }
     },
+    "%@ a month gets you there by %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a month gets you there by %@."
+          }
+        }
+      }
+    },
     "%@ a month to reach it by %@": {
       "localizations": {
         "en-GB": {
@@ -317,6 +327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ is busy"
+          }
+        }
+      }
+    },
+    "%@ is marked as done. Move it back in DayLedger to keep saving for it.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is marked as done. Move it back in DayLedger to keep saving for it."
           }
         }
       }
@@ -1169,6 +1189,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@/year, which is %@/month"
+          }
+        }
+      }
+    },
+    "%@: %@ of %@ saved (%lld%%). %@ to go.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@ of %@ saved (%lld%%). %@ to go."
           }
         }
       }
@@ -2527,6 +2557,16 @@
         }
       }
     },
+    "Across your %lld goals you've saved %@ of %@ (%lld%%). %@ to go.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Across your %lld goals you've saved %@ of %@ (%lld%%). %@ to go."
+          }
+        }
+      }
+    },
     "Add": {
       "localizations": {
         "en-GB": {
@@ -2627,6 +2667,16 @@
         }
       }
     },
+    "Add money to a goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add money to a goal"
+          }
+        }
+      }
+    },
     "Add payment": {
       "localizations": {
         "en-GB": {
@@ -2693,6 +2743,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Added %@ at %@ to %@."
+          }
+        }
+      }
+    },
+    "Added %@ to %@. %@ to go.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %@ to %@. %@ to go."
+          }
+        }
+      }
+    },
+    "Added %@ to %@. You've reached it: %@ saved.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %@ to %@. You've reached it: %@ saved."
           }
         }
       }
@@ -5357,12 +5427,32 @@
         }
       }
     },
+    "DayLedger couldn't find that goal. It may have been deleted.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger couldn't find that goal. It may have been deleted."
+          }
+        }
+      }
+    },
     "DayLedger couldn't save that payment. Try adding it in the app.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "DayLedger couldn't save that payment. Try adding it in the app."
+          }
+        }
+      }
+    },
+    "DayLedger couldn't save that. Try again in the app.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger couldn't save that. Try again in the app."
           }
         }
       }
@@ -6033,16 +6123,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Due this month"
-          }
-        }
-      }
-    },
-    "During quiet hours, budget alerts, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "During quiet hours, budget alerts, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose."
           }
         }
       }
@@ -6917,6 +6997,16 @@
         }
       }
     },
+    "Goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal"
+          }
+        }
+      }
+    },
     "Goal name": {
       "localizations": {
         "en-GB": {
@@ -7207,6 +7297,16 @@
         }
       }
     },
+    "How close am I to my goal?": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How close am I to my goal?"
+          }
+        }
+      }
+    },
     "How far along each goal is.": {
       "localizations": {
         "en-GB": {
@@ -7237,6 +7337,26 @@
         }
       }
     },
+    "How much a month?": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much a month?"
+          }
+        }
+      }
+    },
+    "How much are you putting aside?": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much are you putting aside?"
+          }
+        }
+      }
+    },
     "How much did I spend eating out last month?": {
       "localizations": {
         "en-GB": {
@@ -7253,6 +7373,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "How much did you pay?"
+          }
+        }
+      }
+    },
+    "How much to put aside, in pounds.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much to put aside, in pounds."
           }
         }
       }
@@ -7707,6 +7837,16 @@
         }
       }
     },
+    "Its date has passed.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its date has passed."
+          }
+        }
+      }
+    },
     "Its payments move to Other and its budget is removed.": {
       "localizations": {
         "en-GB": {
@@ -7973,6 +8113,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leave empty for all your budgets together."
+          }
+        }
+      }
+    },
+    "Leave empty for all your goals together.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave empty for all your goals together."
           }
         }
       }
@@ -10827,6 +10977,16 @@
         }
       }
     },
+    "Puts money aside for one of your DayLedger savings goals.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puts money aside for one of your DayLedger savings goals."
+          }
+        }
+      }
+    },
     "Quick amounts": {
       "localizations": {
         "en-GB": {
@@ -11187,6 +11347,16 @@
         }
       }
     },
+    "Removed your %@ budget.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed your %@ budget."
+          }
+        }
+      }
+    },
     "Removes every sample transaction. You can then connect your own bank.": {
       "localizations": {
         "en-GB": {
@@ -11527,6 +11697,16 @@
         }
       }
     },
+    "Savings goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Savings goal"
+          }
+        }
+      }
+    },
     "Savings goals": {
       "localizations": {
         "en-GB": {
@@ -11667,6 +11847,16 @@
         }
       }
     },
+    "Set a budget": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a budget"
+          }
+        }
+      }
+    },
     "Set a goal": {
       "localizations": {
         "en-GB": {
@@ -11743,6 +11933,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Set up a recovery key"
+          }
+        }
+      }
+    },
+    "Sets the monthly budget for a category in DayLedger. Set 0 to remove it.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the monthly budget for a category in DayLedger. Set 0 to remove it."
           }
         }
       }
@@ -12987,6 +13187,16 @@
         }
       }
     },
+    "Tells you how much you've saved for a goal and how much is left. Leave the goal empty for all of them.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tells you how much you've saved for a goal and how much is left. Leave the goal empty for all of them."
+          }
+        }
+      }
+    },
     "Tells you how much you've spent on one category so far this month, from DayLedger's latest bank update.": {
       "localizations": {
         "en-GB": {
@@ -13077,12 +13287,32 @@
         }
       }
     },
+    "That amount doesn't look right. Try an amount in pounds, like 25.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That amount doesn't look right. Try an amount in pounds, like 25."
+          }
+        }
+      }
+    },
     "That amount doesn't look right. Try an amount in pounds, like 4.50.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "That amount doesn't look right. Try an amount in pounds, like 4.50."
+          }
+        }
+      }
+    },
+    "That category can't have a budget.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That category can't have a budget."
           }
         }
       }
@@ -13397,16 +13627,6 @@
         }
       }
     },
-    "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription.": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription."
-          }
-        }
-      }
-    },
     "The DayLedger calendar will be recreated on the next sync.": {
       "localizations": {
         "en-GB": {
@@ -13493,6 +13713,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The lock is still off: Face ID wasn't confirmed."
+          }
+        }
+      }
+    },
+    "The monthly budget, in pounds. 0 removes it.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The monthly budget, in pounds. 0 removes it."
           }
         }
       }
@@ -15259,6 +15489,26 @@
         }
       }
     },
+    "Which category?": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which category?"
+          }
+        }
+      }
+    },
+    "Which goal?": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which goal?"
+          }
+        }
+      }
+    },
     "While using the app": {
       "localizations": {
         "en-GB": {
@@ -15539,6 +15789,16 @@
         }
       }
     },
+    "You have no goals you're saving for. Add one from Insights in DayLedger.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have no goals you're saving for. Add one from Insights in DayLedger."
+          }
+        }
+      }
+    },
     "You have no savings goals yet.": {
       "localizations": {
         "en-GB": {
@@ -15749,6 +16009,26 @@
         }
       }
     },
+    "You've reached %@: %@ saved of %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You've reached %@: %@ saved of %@."
+          }
+        }
+      }
+    },
+    "You've reached all %lld goals: %@ saved.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You've reached all %lld goals: %@ saved."
+          }
+        }
+      }
+    },
     "You've reached today's limit. Try again tomorrow.": {
       "localizations": {
         "en-GB": {
@@ -15825,6 +16105,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your %@"
+          }
+        }
+      }
+    },
+    "Your %@ budget is now %@ a month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %@ budget is now %@ a month."
           }
         }
       }
@@ -16205,6 +16495,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "· Pending"
+          }
+        }
+      }
+    },
+    "During quiet hours, budget alerts, the spending pace alert, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "During quiet hours, budget alerts, the spending pace alert, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose."
+          }
+        }
+      }
+    },
+    "Spending is ahead of your budgets": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending is ahead of your budgets"
+          }
+        }
+      }
+    },
+    "Spending pace alert": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending pace alert"
+          }
+        }
+      }
+    },
+    "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription."
           }
         }
       }

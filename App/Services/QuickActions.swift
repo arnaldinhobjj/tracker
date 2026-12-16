@@ -91,6 +91,8 @@ enum AddToGoalStep: Equatable {
     /// has been reached).
     case pick(goalIDs: [String])
 
+    /// - Parameter goals: The goals being saved for (`GoalsOverview.goals`): goals marked as done
+    ///   (`CompletedGoals`) must be left out, so they are never offered here.
     init(goals: [SavingsGoal]) {
         guard !goals.isEmpty else {
             self = .createFirstGoal
