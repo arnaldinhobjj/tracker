@@ -116,6 +116,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(DL_BUNDLE_ID)
+        # The iPad app runs on Apple silicon Macs ("Designed for iPad"). Visits, widgets on the Home
+        # Screen and background refresh may be missing there; the app copes without them.
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Alternate Home Screen icons (Settings → App icon). actool adds them to Info.plist.
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-Midnight AppIcon-Mint AppIcon-Sunrise

@@ -11,6 +11,8 @@ struct InsightsCardContainer<Content: View>: View {
     let subtitle: String?
     let seeAll: () -> Void
     let content: Content
+    /// Today's eye button: amounts show as "••••".
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     init(card: InsightsCard, title: String, subtitle: String? = nil, seeAll: @escaping () -> Void,
          @ViewBuilder content: () -> Content) {
@@ -23,7 +25,7 @@ struct InsightsCardContainer<Content: View>: View {
 
     var body: some View {
         DesignCard {
-            SectionHeader(verbatim: title, subtitle: subtitle) {
+            SectionHeader(verbatim: title, subtitle: subtitle.map { hidesAmounts ? DiscreetAmounts.masked($0) : $0 }) {
                 // Borderless, so a tap elsewhere on the row doesn't press it.
                 Button("See all", action: seeAll)
                     .buttonStyle(.borderless)
@@ -46,6 +48,8 @@ struct CardFigureRow: View {
     let title: String
     let value: String
     var detail: String?
+    /// Today's eye button: amounts show as "••••".
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     var body: some View {
         // At the accessibility text sizes the amount goes under the name, so neither is squeezed
@@ -55,13 +59,13 @@ struct CardFigureRow: View {
                 Text(verbatim: title)
                     .foregroundStyle(Design.Palette.textPrimary)
                 if let detail {
-                    Text(verbatim: detail)
+                    DiscreetText(detail)
                         .font(.footnote)
                         .foregroundStyle(Design.Palette.textSecondary)
                 }
             }
         } trailing: {
-            Text(verbatim: value)
+            DiscreetText(value)
                 .monospacedDigit()
                 .foregroundStyle(Design.Palette.textPrimary)
         }
@@ -69,7 +73,7 @@ struct CardFigureRow: View {
         // Read as one item: the name, then the amount, then the detail.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: title))
-        .accessibilityValue(Text(verbatim: detail.map { "\(value), \($0)" } ?? value))
+        .accessibilityValue(Text(verbatim: DiscreetAmounts.spokenLine(detail.map { "\(value), \($0)" } ?? value, hidden: hidesAmounts)))
     }
 }
 
@@ -78,7 +82,7 @@ struct CardMoreLine: View {
     let text: String
 
     var body: some View {
-        Text(verbatim: text)
+        DiscreetText(text)
             .font(.footnote)
             .foregroundStyle(Design.Palette.textSecondary)
     }
