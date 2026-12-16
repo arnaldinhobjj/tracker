@@ -50,6 +50,15 @@ struct CategoriesDetailView: View {
                 }
             }
 
+            Section {
+                NavigationLink {
+                    MonthCompareView(repository: environment.transactionRepository)
+                } label: {
+                    Label("Compare two months", systemImage: "arrow.left.arrow.right")
+                }
+                .accessibilityIdentifier("compareMonths")
+            }
+
             if !model.topMerchants.isEmpty {
                 Section {
                     ForEach(model.topMerchants) { merchant in

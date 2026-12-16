@@ -9,18 +9,21 @@ struct ThisMonthCard: View {
     let seeAll: () -> Void
     /// Last month's recap, put in the environment by RootView. Nil in previews and elsewhere.
     @Environment(MonthlyRecapModel.self) private var recap: MonthlyRecapModel?
+    /// Today's eye button: amounts show as "••••".
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     private var text: InsightsText { InsightsText(model: model) }
 
     var body: some View {
         InsightsCardContainer(card: .thisMonth, title: title, seeAll: seeAll) {
-            Text(MoneyFormatting.string(minorUnits: model.totalMinor))
+            Text(verbatim: DiscreetAmounts.money(minorUnits: model.totalMinor, hidden: hidesAmounts))
                 .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
                 .foregroundStyle(Design.Palette.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .accessibilityLabel(model.isCurrentMonth ? Text("Spent this month") : Text("Spent"))
-                .accessibilityValue(MoneyFormatting.string(minorUnits: model.totalMinor))
+                .accessibilityValue(DiscreetAmounts.spokenAmount(MoneyFormatting.string(minorUnits: model.totalMinor),
+                                                                 hidden: hidesAmounts))
                 .accessibilityIdentifier("monthTotal")
             VStack(alignment: .leading, spacing: Design.Spacing.xs) {
                 if let comparison = text.comparison {
@@ -28,11 +31,11 @@ struct ThisMonthCard: View {
                         .accessibilityIdentifier("monthComparison")
                 }
                 if let projected = model.projectedTotalMinor {
-                    Text("On track for about \(MoneyFormatting.string(minorUnits: projected)) this month")
+                    DiscreetText(String(localized: "On track for about \(MoneyFormatting.string(minorUnits: projected)) this month"))
                         .accessibilityIdentifier("monthProjection")
                 }
                 if let perDay = model.averagePerDayMinor, perDay > 0 {
-                    Text("About \(MoneyFormatting.string(minorUnits: perDay)) a day")
+                    DiscreetText(String(localized: "About \(MoneyFormatting.string(minorUnits: perDay)) a day"))
                         .accessibilityIdentifier("monthPerDay")
                 }
             }

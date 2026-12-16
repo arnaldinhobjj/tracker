@@ -100,7 +100,7 @@ struct GoalsListView: View {
         .onChange(of: environment.cloudSync.lastSync) { model.reload() }
         .onChange(of: WeeklyReviewLauncher.shared.savedChanges) { model.reload() } // Shortcuts' "Add money to a goal".
         .navigationDestination(item: $openGoalID) { id in
-            GoalDetailView(model: model, goalID: id)
+            GoalDetailView(model: model, goalID: id, roundUpsSource: RoundUpsSource(environment: environment))
         }
         .sheet(isPresented: $isAddingGoal) {
             GoalEditorView(model: model)
