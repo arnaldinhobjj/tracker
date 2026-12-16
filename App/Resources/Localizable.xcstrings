@@ -3517,6 +3517,16 @@
         }
       }
     },
+    "Search payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search payments"
+          }
+        }
+      }
+    },
     "Spending, budgets and insights": {
       "localizations": {
         "en-GB": {
@@ -14943,6 +14953,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Up to yesterday."
+          }
+        }
+      }
+    },
+    "Update from the bank": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update from the bank"
           }
         }
       }
