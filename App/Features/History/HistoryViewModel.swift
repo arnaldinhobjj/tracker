@@ -3,8 +3,8 @@ import Observation
 import SharedModels
 
 /// Every cached transaction, newest first, grouped by day, with search, filter chips (category,
-/// amount and period, each with presets or a custom range), the last few searches and how many
-/// payments are waiting in the category review.
+/// amount and period, each with presets or a custom range), the last few searches, how many
+/// payments are waiting in the category review, and Select mode for changing many at once.
 @MainActor
 @Observable
 final class HistoryViewModel {
@@ -69,16 +69,19 @@ final class HistoryViewModel {
     private let recentStore: RecentSearchStore
     private let reviewSkips: ReviewSkipStore
     private let now: () -> Date
+    @ObservationIgnored private let feedback: @MainActor (FeedbackEvent) -> Void
 
     init(repository: TransactionRepository, calendar: Calendar = .current,
          recentStore: RecentSearchStore? = nil, reviewSkips: ReviewSkipStore? = nil,
-         now: @escaping () -> Date = Date.init) {
+         now: @escaping () -> Date = Date.init,
+         feedback: @escaping @MainActor (FeedbackEvent) -> Void = { Haptics.play($0) }) {
         let recentStore = recentStore ?? .current()
         self.repository = repository
         self.calendar = calendar
         self.recentStore = recentStore
         self.reviewSkips = reviewSkips ?? .current()
         self.now = now
+        self.feedback = feedback
         recentSearches = recentStore.load().terms
     }
 
@@ -126,6 +129,8 @@ final class HistoryViewModel {
             }
         }
         days = grouped
+        // A payment that is no longer shown can't stay picked.
+        selection.keepOnly(shown: shownIDs)
     }
 
     var isFiltering: Bool {
@@ -158,6 +163,96 @@ final class HistoryViewModel {
             onChange?()
         }
         return ReviewQueueModel(repository: repository, skips: reviewSkips, calendar: calendar, now: now, onChange: whenChanged)
+    }
+
+    // MARK: Select and change many
+
+    /// Select mode: tapping a row picks it instead of opening it. Leaving it clears the picks.
+    var isSelecting = false {
+        didSet {
+            guard isSelecting != oldValue else { return }
+            if isSelecting { bulkSummary = nil } else { selection.removeAll() }
+        }
+    }
+    /// The payments picked in Select mode (only ever ones that are shown).
+    private(set) var selection = BulkSelection()
+    /// What the last change to many payments did ("12 payments moved to Groceries"), until
+    /// Select is tapped again.
+    private(set) var bulkSummary: String?
+    var bulkError: UserFacingError?
+
+    /// The ids of the payments shown, in order.
+    var shownIDs: [String] { days.flatMap { $0.transactions.map(\.id) } }
+
+    var allShownSelected: Bool { selection.containsAll(shownIDs) }
+
+    func toggleSelection(of id: String) {
+        selection.toggle(id)
+    }
+
+    /// "Select all shown", or "Deselect all" when they all are.
+    func toggleSelectAllShown() {
+        selection.toggleAll(shownIDs)
+    }
+
+    /// Gives every picked payment `category`, as a payment's own page does, and, if
+    /// `includingFuturePayments`, makes it the rule for new payments from their merchants (the
+    /// payments already there from those merchants keep their category). Then leaves Select mode,
+    /// taps once and says what changed. `onChange` refreshes other screens and syncs.
+    func setCategoryForSelection(_ category: SpendCategory, includingFuturePayments: Bool,
+                                 onChange: @MainActor () -> Void = {}) {
+        let shown = days.flatMap(\.transactions)
+        let ids = selection.picked(from: shown).map(\.id)
+        guard !ids.isEmpty else { return }
+        do {
+            try repository.setUserCategory(category, forTransactionIDs: ids)
+        } catch {
+            bulkError = UserFacingError(title: String(localized: "Couldn't change the category"),
+                                        message: error.localizedDescription, action: .none)
+            return
+        }
+        if includingFuturePayments {
+            for merchant in selection.merchants(from: shown) {
+                repository.rules?.set(category, for: merchant)
+            }
+        }
+        finishBulkChange(summary: String(localized: "\(ids.count) payments moved to \(category.displayName)"),
+                         onChange: onChange)
+    }
+
+    /// Counts the picked payments in spending and budgets, or leaves them out, as the switch on a
+    /// payment's own page does (its note is kept).
+    func setCountsAsSpendingForSelection(_ counts: Bool, onChange: @MainActor () -> Void = {}) {
+        let picked = selection.picked(from: days.flatMap(\.transactions))
+        guard !picked.isEmpty else { return }
+        do {
+            for transaction in picked where transaction.isExcludedFromSpending == counts {
+                try repository.setNote(transaction.note, excludedFromSpending: !counts, forTransactionID: transaction.id)
+            }
+        } catch {
+            // Those already saved stay saved: show them, then say what went wrong.
+            reload()
+            onChange()
+            bulkError = UserFacingError(title: String(localized: "Couldn't save the change"),
+                                        message: error.localizedDescription, action: .none)
+            return
+        }
+        let summary = counts
+            ? String(localized: "\(picked.count) payments counted in spending")
+            : String(localized: "\(picked.count) payments left out of spending")
+        finishBulkChange(summary: summary, onChange: onChange)
+    }
+
+    private func finishBulkChange(summary: String, onChange: @MainActor () -> Void) {
+        isSelecting = false
+        reload()
+        reloadReviewCount()
+        // The widget, calendar and cloud sync, as after the category review.
+        CategoryReview.categoriesChanged()
+        onChange()
+        // One tap for the lot (the rows' own taps are folded into it by the throttle).
+        feedback(.categoryChanged)
+        bulkSummary = summary
     }
 
     /// Remembers the current search (when Search is pressed, or a result is opened).

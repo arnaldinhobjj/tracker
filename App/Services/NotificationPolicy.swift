@@ -41,7 +41,7 @@ struct NotificationPolicy: Equatable, Sendable {
         /// to expire, a free trial about to end. Waits for quiet hours to end, but doesn't count
         /// towards the cap.
         case reminder
-        /// Budget, spending pace and large-payment alerts, which DayLedger sends on its own. They wait for quiet
+        /// Budget, spending pace, low balance and large-payment alerts, which DayLedger sends on its own. They wait for quiet
         /// hours to end and count towards the cap.
         case alert
     }
@@ -61,6 +61,8 @@ struct NotificationPolicy: Equatable, Sendable {
         // Scheduled days ahead: as an alert it would hold a cap slot until it fires.
         if id == TrialReminderService.notificationID { return .reminder }
         if id.hasPrefix(PaceAlertService.notificationPrefix) { return .alert }
+        if id.hasPrefix(LowBalanceAlertService.notificationPrefix) { return .alert }
+        if id.hasPrefix(SubscriptionChangeAlertService.notificationPrefix) { return .alert }
         return .alert
     }
 
