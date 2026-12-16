@@ -292,6 +292,20 @@ final class NotificationPolicyTests: XCTestCase {
         XCTAssertEqual(Set(preferences.alertLog.keys), [budgetAlert])
     }
 
+    func testTurningBudgetAlertsOffKeepsAHeldPaceAlert() async {
+        let preferences = makePreferences()
+        preferences.quietHoursEnabled = true
+        let base = RecordingScheduler()
+        let scheduler = PolicyNotificationScheduler(base: base, preferences: preferences, calendar: calendar, now: { self.date(10, 23) })
+        let paceAlert = PaceAlertService.notificationID(month: "2024-07")
+
+        await scheduler.deliver(id: budgetAlert, title: "Budget", body: "Nearly there")
+        await scheduler.deliver(id: paceAlert, title: "Pace", body: "About £40.00 over")
+        scheduler.cancelHeldAlerts(withPrefix: NotificationRoute.budgetPrefix, excluding: PaceAlertService.notificationPrefix)
+        XCTAssertEqual(base.cancelled, [budgetAlert])
+        XCTAssertEqual(Set(preferences.alertLog.keys), [paceAlert])
+    }
+
     func testHeldAlertsAreCancelledWhenPreferencesAreWiped() async {
         let preferences = makePreferences()
         preferences.quietHoursEnabled = true
