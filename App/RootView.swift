@@ -84,6 +84,7 @@ struct RootView: View {
                 tabBar
             }
         }
+        .background { AppKeyboardShortcuts(selection: $selectedTab) { Task { await today.refresh() } } }
         .onAppear {
             spendingAssistant.onTransactionsChanged = { [today, insights, recap, environment] in
                 today.reloadFromCache()
