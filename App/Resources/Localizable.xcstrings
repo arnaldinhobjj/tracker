@@ -2963,6 +2963,16 @@
         }
       }
     },
+    "Add a receipt": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a receipt"
+          }
+        }
+      }
+    },
     "Add a word starting with # to a payment's note, like #holiday, and it shows up here.": {
       "localizations": {
         "en-GB": {
@@ -4073,6 +4083,16 @@
         }
       }
     },
+    "Choose from your photos": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose from your photos"
+          }
+        }
+      }
+    },
     "Choose System, Light or Dark in Settings.": {
       "localizations": {
         "en-GB": {
@@ -4199,6 +4219,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "delete older history"
+          }
+        }
+      }
+    },
+    "Delete receipt": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete receipt"
+          }
+        }
+      }
+    },
+    "Delete this receipt?": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this receipt?"
           }
         }
       }
@@ -4895,6 +4935,36 @@
         }
       }
     },
+    "Receipt": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receipt"
+          }
+        }
+      }
+    },
+    "Receipt photo": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receipt photo"
+          }
+        }
+      }
+    },
+    "Receipts stay on this iPhone. They aren't synced or included in backups.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receipts stay on this iPhone. They aren't synced or included in backups."
+          }
+        }
+      }
+    },
     "reconnect": {
       "localizations": {
         "en-GB": {
@@ -4955,6 +5025,16 @@
         }
       }
     },
+    "Replace receipt": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace receipt"
+          }
+        }
+      }
+    },
     "require after": {
       "localizations": {
         "en-GB": {
@@ -5011,6 +5091,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Savings goals, plus a recap of every month and year."
+          }
+        }
+      }
+    },
+    "Scan a document": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan a document"
           }
         }
       }
@@ -14987,6 +15077,16 @@
         }
       }
     },
+    "Take a photo": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a photo"
+          }
+        }
+      }
+    },
     "Tap a category to change it. Your choice is kept when your bank updates the transaction, and syncs to your other devices if you use cloud sync. Rules for new transactions, and your own categories, are in Settings → Categories.": {
       "localizations": {
         "en-GB": {
@@ -15743,6 +15843,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The recap stays available on the Insights tab."
+          }
+        }
+      }
+    },
+    "The receipt couldn't be saved": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The receipt couldn't be saved"
           }
         }
       }
@@ -17175,6 +17285,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "View recap"
+          }
+        }
+      }
+    },
+    "View receipt": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View receipt"
           }
         }
       }

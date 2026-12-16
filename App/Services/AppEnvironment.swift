@@ -234,6 +234,7 @@ final class AppEnvironment {
         YearRecapModel.start(in: self)
         PinnedCategoriesModel.start(in: self)
         WalletPassService.start(in: self)
+        ReceiptStore.start(in: self)
     }
 
     /// Connects the account, the subscription and cloud sync.
