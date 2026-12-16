@@ -256,3 +256,30 @@ public struct WidgetSnapshotStore: Sendable {
         try? FileManager.default.removeItem(at: fileURL)
     }
 }
+
+/// "Hide amounts" in a widget's Edit Widget settings: amounts show as "••••", the style of the
+/// app's eye button. Percentages, counts, names and dates still show.
+public enum WidgetAmounts {
+    public static let mask = "••••"
+
+    public static func money(minorUnits: Int, currencyCode: String, hidden: Bool) -> String {
+        hidden ? mask : MoneyFormatting.string(minorUnits: minorUnits, currencyCode: currencyCode)
+    }
+
+    /// An amount already formatted (a transaction row's).
+    public static func amount(_ formatted: String, hidden: Bool) -> String {
+        hidden ? mask : formatted
+    }
+}
+
+public extension WidgetSnapshotStore {
+    /// The Lock Screen "Next bill" widget, which reads this snapshot too.
+    static let nextBillWidgetKind = "DayLedgerNextBillWidget"
+}
+
+public extension WidgetSnapshot {
+    /// The next regular payment due, today or later, for the Next bill widget.
+    func nextBill(at date: Date, calendar: Calendar = .current) -> UpcomingPayment? {
+        displayedUpcoming(at: date, calendar: calendar).first
+    }
+}

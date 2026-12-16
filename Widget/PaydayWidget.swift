@@ -6,11 +6,13 @@ import WidgetKit
 /// everyday spending, and how many days are left. The amounts are hidden while the iPhone is locked.
 struct PaydayWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: PaydayWidgetStore.widgetKind, provider: PaydayProvider()) { entry in
-            PaydayWidgetView(entry: entry)
+        AppIntentConfiguration(kind: PaydayWidgetStore.widgetKind, intent: HideAmountsWidgetIntent.self,
+                               provider: HidingAmountsProvider(base: PaydayProvider())) { entry in
+            PaydayWidgetView(entry: entry.base)
+                .environment(\.widgetHidesAmounts, entry.hidesAmounts)
         }
         .configurationDisplayName("Until payday")
-        .description("What's left after the bills due before payday, and how many days to go.")
+        .description("What's left after the bills due before payday, and how many days to go. Edit the widget to hide amounts.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -49,6 +51,7 @@ struct PaydayProvider: TimelineProvider {
 
 struct PaydayWidgetView: View {
     let entry: PaydayEntry
+    @Environment(\.widgetHidesAmounts) private var hidesAmounts
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
@@ -104,7 +107,7 @@ struct PaydayWidgetView: View {
     }
 
     private func money(_ minor: Int, _ currency: String) -> String {
-        MoneyFormatting.string(minorUnits: minor, currencyCode: currency)
+        WidgetAmounts.money(minorUnits: minor, currencyCode: currency, hidden: hidesAmounts)
     }
 
     /// "About £40 a day leaves about £550", the estimate rounded to £10 like the app.
@@ -126,6 +129,6 @@ struct PaydayWidgetView: View {
 #Preview(as: .systemSmall) {
     PaydayWidget()
 } timeline: {
-    PaydayEntry(date: .now, snapshot: .placeholder)
-    PaydayEntry(date: .now, snapshot: nil)
+    HidingAmountsEntry(base: PaydayEntry(date: .now, snapshot: .placeholder), hidesAmounts: false)
+    HidingAmountsEntry(base: PaydayEntry(date: .now, snapshot: nil), hidesAmounts: false)
 }

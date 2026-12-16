@@ -446,6 +446,16 @@
         }
       }
     },
+    "Choose whether the widget shows amounts.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose whether the widget shows amounts."
+          }
+        }
+      }
+    },
     "Coffee": {
       "localizations": {
         "en-GB": {
@@ -596,6 +606,16 @@
         }
       }
     },
+    "Hide amounts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide amounts"
+          }
+        }
+      }
+    },
     "Home": {
       "localizations": {
         "en-GB": {
@@ -666,6 +686,26 @@
         }
       }
     },
+    "Next bill": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next bill"
+          }
+        }
+      }
+    },
+    "No bills due this week": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No bills due this week"
+          }
+        }
+      }
+    },
     "No budget set": {
       "localizations": {
         "en-GB": {
@@ -706,12 +746,12 @@
         }
       }
     },
-    "One category's spending today and this month, and its budget. Edit the widget to choose the category.": {
+    "One category's spending today and this month, and its budget. Edit the widget to choose the category or hide amounts.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "One category's spending today and this month, and its budget. Edit the widget to choose the category."
+            "value": "One category's spending today and this month, and its budget. Edit the widget to choose the category or hide amounts."
           }
         }
       }
@@ -986,6 +1026,16 @@
         }
       }
     },
+    "The next regular payment due and when. Edit the widget to hide the amount.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next regular payment due and when. Edit the widget to hide the amount."
+          }
+        }
+      }
+    },
     "This month": {
       "localizations": {
         "en-GB": {
@@ -1042,6 +1092,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Today's spending"
+          }
+        }
+      }
+    },
+    "Tomorrow": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow"
           }
         }
       }
@@ -1146,6 +1206,26 @@
         }
       }
     },
+    "What's left after the bills due before payday, and how many days to go. Edit the widget to hide amounts.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's left after the bills due before payday, and how many days to go. Edit the widget to hide amounts."
+          }
+        }
+      }
+    },
+    "Widget options": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget options"
+          }
+        }
+      }
+    },
     "year": {
       "localizations": {
         "en-GB": {
@@ -1172,6 +1252,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your total spend today and the latest transactions. The large size adds your budgets and upcoming payments."
+          }
+        }
+      }
+    },
+    "Your total spend today and the latest transactions. The large size adds your budgets and upcoming payments. Edit the widget to hide amounts.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your total spend today and the latest transactions. The large size adds your budgets and upcoming payments. Edit the widget to hide amounts."
           }
         }
       }

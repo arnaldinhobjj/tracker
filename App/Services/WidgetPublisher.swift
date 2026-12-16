@@ -30,6 +30,7 @@ final class WidgetPublisher {
              WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.widgetKind)
              WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.streakWidgetKind)
              WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.categoryWidgetKind)
+             WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.nextBillWidgetKind)
          },
          sendToWatch: @escaping (WatchGlance?) -> Void = { WatchSender.shared.send($0) },
          reloadGoals: @escaping () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: GoalWidgetStore.widgetKind) }) {

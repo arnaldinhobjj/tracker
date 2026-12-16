@@ -1,3 +1,4 @@
+import AppIntents
 import SharedModels
 import SwiftUI
 import WidgetKit
@@ -10,6 +11,7 @@ struct DayLedgerWidgetBundle: WidgetBundle {
         CategorySpendWidget()
         PaydayWidget()
         GoalWidget()
+        NextBillWidget()
         // Controls (Control Centre, the Lock Screen, the Action button) exist from iOS 18.
         if #available(iOS 18.0, *) {
             SpendControl()
@@ -20,11 +22,13 @@ struct DayLedgerWidgetBundle: WidgetBundle {
 
 struct SpendWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: WidgetSnapshotStore.widgetKind, provider: SpendProvider()) { entry in
-            SpendWidgetView(entry: entry)
+        AppIntentConfiguration(kind: WidgetSnapshotStore.widgetKind, intent: HideAmountsWidgetIntent.self,
+                               provider: HidingAmountsProvider(base: SpendProvider())) { entry in
+            SpendWidgetView(entry: entry.base)
+                .environment(\.widgetHidesAmounts, entry.hidesAmounts)
         }
         .configurationDisplayName("Today's spending")
-        .description("Your total spend today and the latest transactions. The large size adds your budgets and upcoming payments.")
+        .description("Your total spend today and the latest transactions. The large size adds your budgets and upcoming payments. Edit the widget to hide amounts.")
         // Same kind as before, so widgets people already placed keep working.
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline, .accessoryCircular])
     }
@@ -33,17 +37,17 @@ struct SpendWidget: Widget {
 #Preview(as: .systemMedium) {
     SpendWidget()
 } timeline: {
-    SpendEntry(date: .now, snapshot: .placeholder)
+    HidingAmountsEntry(base: SpendEntry(date: .now, snapshot: .placeholder), hidesAmounts: false)
 }
 
 #Preview(as: .systemLarge) {
     SpendWidget()
 } timeline: {
-    SpendEntry(date: .now, snapshot: .largePlaceholder)
+    HidingAmountsEntry(base: SpendEntry(date: .now, snapshot: .largePlaceholder), hidesAmounts: false)
 }
 
 #Preview(as: .accessoryRectangular) {
     SpendWidget()
 } timeline: {
-    SpendEntry(date: .now, snapshot: .placeholder)
+    HidingAmountsEntry(base: SpendEntry(date: .now, snapshot: .placeholder), hidesAmounts: false)
 }

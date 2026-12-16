@@ -27,17 +27,18 @@ struct SpendWidgetView: View {
     }
 }
 
-private func total(_ snapshot: WidgetSnapshot) -> String {
-    MoneyFormatting.string(minorUnits: snapshot.totalSpentMinor, currencyCode: snapshot.currency)
+private func total(_ snapshot: WidgetSnapshot, hidden: Bool) -> String {
+    WidgetAmounts.money(minorUnits: snapshot.totalSpentMinor, currencyCode: snapshot.currency, hidden: hidden)
 }
 
 private struct SmallView: View {
     let snapshot: WidgetSnapshot
+    @Environment(\.widgetHidesAmounts) private var hidesAmounts
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HeaderLabel(needsReconnect: snapshot.needsReconnect)
-            Text(total(snapshot))
+            Text(total(snapshot, hidden: hidesAmounts))
                 .font(.system(.title, design: .rounded).weight(.bold).monospacedDigit())
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
@@ -47,7 +48,7 @@ private struct SmallView: View {
                 HStack(spacing: 4) {
                     Text(item.merchant).lineLimit(1)
                     Spacer(minLength: 2)
-                    Text(item.formattedAmount).monospacedDigit().privacySensitive()
+                    Text(WidgetAmounts.amount(item.formattedAmount, hidden: hidesAmounts)).monospacedDigit().privacySensitive()
                 }
                 .font(.caption2)
                 .foregroundStyle(.secondary)
@@ -63,12 +64,13 @@ private struct SmallView: View {
 
 private struct MediumView: View {
     let snapshot: WidgetSnapshot
+    @Environment(\.widgetHidesAmounts) private var hidesAmounts
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 HeaderLabel(needsReconnect: snapshot.needsReconnect)
-                Text(total(snapshot))
+                Text(total(snapshot, hidden: hidesAmounts))
                     .font(.system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit())
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
@@ -110,7 +112,7 @@ private struct MediumView: View {
                                 }
                             }
                             Spacer(minLength: 2)
-                            Text(item.formattedAmount)
+                            Text(WidgetAmounts.amount(item.formattedAmount, hidden: hidesAmounts))
                                 .font(.caption.monospacedDigit())
                                 .privacySensitive()
                         }
@@ -128,6 +130,7 @@ private struct MediumView: View {
 private struct LargeView: View {
     let snapshot: WidgetSnapshot
     let date: Date
+    @Environment(\.widgetHidesAmounts) private var hidesAmounts
 
     private var budgets: [BudgetStatus] {
         Array(snapshot.displayedBudgets(at: date).prefix(WidgetSnapshot.largeWidgetRows))
@@ -138,7 +141,7 @@ private struct LargeView: View {
     }
 
     private func money(_ minor: Int) -> String {
-        MoneyFormatting.string(minorUnits: minor, currencyCode: snapshot.currency)
+        WidgetAmounts.money(minorUnits: minor, currencyCode: snapshot.currency, hidden: hidesAmounts)
     }
 
     var body: some View {
@@ -147,7 +150,7 @@ private struct LargeView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 0) {
                     HeaderLabel(needsReconnect: snapshot.needsReconnect)
-                    Text(total(snapshot))
+                    Text(total(snapshot, hidden: hidesAmounts))
                         .font(.system(.title, design: .rounded).weight(.bold).monospacedDigit())
                         .minimumScaleFactor(0.5)
                         .lineLimit(1)
@@ -260,17 +263,18 @@ private struct BudgetRow: View {
 
 private struct RectangularView: View {
     let snapshot: WidgetSnapshot
+    @Environment(\.widgetHidesAmounts) private var hidesAmounts
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Spent today")
                 .font(.caption2)
                 .widgetAccentable()
-            Text(total(snapshot))
+            Text(total(snapshot, hidden: hidesAmounts))
                 .font(.headline.monospacedDigit())
                 .privacySensitive()
             if let item = snapshot.latest.first {
-                Text("\(item.merchant) \(item.formattedAmount)")
+                Text("\(item.merchant) \(WidgetAmounts.amount(item.formattedAmount, hidden: hidesAmounts))")
                     .font(.caption2)
                     .lineLimit(1)
                     .privacySensitive()
@@ -282,15 +286,17 @@ private struct RectangularView: View {
 
 private struct InlineView: View {
     let snapshot: WidgetSnapshot
+    @Environment(\.widgetHidesAmounts) private var hidesAmounts
 
     var body: some View {
-        Label("\(total(snapshot)) today", systemImage: "sterlingsign.circle")
+        Label("\(total(snapshot, hidden: hidesAmounts)) today", systemImage: "sterlingsign.circle")
             .privacySensitive()
     }
 }
 
 private struct CircularView: View {
     let snapshot: WidgetSnapshot
+    @Environment(\.widgetHidesAmounts) private var hidesAmounts
 
     var body: some View {
         ZStack {
@@ -306,11 +312,12 @@ private struct CircularView: View {
         }
         // The rounded "25" isn't meaningful on its own: read the exact amount.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Spent today, \(total(snapshot))"))
+        .accessibilityLabel(Text("Spent today, \(total(snapshot, hidden: hidesAmounts))"))
     }
 
     /// "£25" or "£1.2k": the circular widget only fits a few characters.
     private var compactTotal: String {
+        guard !hidesAmounts else { return WidgetAmounts.mask }
         let pounds = Double(snapshot.totalSpentMinor) / 100
         if pounds >= 1_000 { return String(format: "%.1fk", pounds / 1_000) }
         return String(format: "%.0f", pounds.rounded())
