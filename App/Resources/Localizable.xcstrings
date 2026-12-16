@@ -2763,6 +2763,16 @@
         }
       }
     },
+    "Add %@ to this goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %@ to this goal"
+          }
+        }
+      }
+    },
     "Add %lld approved to calendar": {
       "localizations": {
         "en-GB": {
@@ -2979,6 +2989,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Added 1 event to your DayLedger calendar."
+          }
+        }
+      }
+    },
+    "Added to this goal": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to this goal"
           }
         }
       }
@@ -3823,6 +3843,28 @@
         }
       }
     },
+    "Each payment last month rounded up to the next pound, %lld payments in all. DayLedger can't move money: move it to your savings in your bank's app, then add it here.": {
+      "localizations": {
+        "en-GB": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Each payment last month rounded up to the next pound, %lld payment in all. DayLedger can't move money: move it to your savings in your bank's app, then add it here."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Each payment last month rounded up to the next pound, %lld payments in all. DayLedger can't move money: move it to your savings in your bank's app, then add it here."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Email support": {
       "localizations": {
         "en-GB": {
@@ -4109,6 +4151,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refund received %@"
+          }
+        }
+      }
+    },
+    "Round-ups last month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round-ups last month"
           }
         }
       }
