@@ -5,10 +5,17 @@ import WidgetKit
 
 /// Writes the widget snapshot to the App Group and asks WidgetKit to reload,
 /// but only when the content actually changed (reloads are budgeted by iOS). Also sends the
-/// Apple Watch its glance, worked out from the same snapshot.
+/// Apple Watch its glance, worked out from the same snapshot. The savings goal widgets get their
+/// own snapshot file next to it (`GoalWidgetStore`), once `attachGoals` says where goals are.
 @MainActor
 final class WidgetPublisher {
     private let store: WidgetSnapshotStore?
+    /// Nil whenever `store` is: sample data and the developer account never reach the goal widgets.
+    private let goalStore: GoalWidgetStore?
+    /// Nil until `attachGoals`: until then the goal widgets' file is left alone.
+    private var goals: (() -> [SavingsGoal])?
+    private var completedGoals: () -> CompletedGoals = { CompletedGoals() }
+    private let reloadGoals: () -> Void
     private let repository: TransactionRepository
     private let bank: BankService
     private let budgets: () -> [SpendCategory: Int]
@@ -24,8 +31,11 @@ final class WidgetPublisher {
              WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.streakWidgetKind)
              WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.categoryWidgetKind)
          },
-         sendToWatch: @escaping (WatchGlance?) -> Void = { WatchSender.shared.send($0) }) {
+         sendToWatch: @escaping (WatchGlance?) -> Void = { WatchSender.shared.send($0) },
+         reloadGoals: @escaping () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: GoalWidgetStore.widgetKind) }) {
         self.store = store
+        goalStore = store.map { GoalWidgetStore(next: $0) }
+        self.reloadGoals = reloadGoals
         self.repository = repository
         self.bank = bank
         self.budgets = budgets
@@ -131,10 +141,29 @@ final class WidgetPublisher {
         return WidgetSnapshot.Budgets(month: month.start, statuses: BudgetCalculator.statuses(budgets: limits, spending: spending, rollover: rollover))
     }
 
+    /// Where the goal widgets read goals from (the cloud-synced goal repository) and which are done.
+    func attachGoals(_ repository: GoalRepository, defaults: UserDefaults) {
+        goals = { repository.goals() }
+        completedGoals = { CompletedGoals(defaults: defaults) }
+    }
+
+    /// Writes the goals for the goal widgets and reloads them, only when something they show changed.
+    /// Called after every goal change in the app, and by `publish`.
+    @discardableResult
+    func publishGoals(now: Date = Date()) -> Bool {
+        guard let goalStore, let goals else { return false }
+        let snapshot = GoalWidgetSnapshot(goals(), completed: completedGoals(), generatedAt: now)
+        guard goalStore.saveIfChanged(snapshot) else { return false }
+        reloadGoals()
+        return true
+    }
+
     @discardableResult
     func publish(now: Date = Date()) -> Bool {
         // No store (sample data, UI tests, the developer account): the watch hears nothing either.
         guard let store else { return false }
+        // Goals sync from the account too, so they are checked every time.
+        publishGoals(now: now)
         let snapshot = snapshot(now: now)
         // Every time, not only when the widgets change: the sender skips what the watch already has,
         // and this way a newly installed watch app gets today's figures on the next refresh.
@@ -157,6 +186,10 @@ final class WidgetPublisher {
     func clear() {
         store?.delete()
         reload()
+        if let goalStore {
+            goalStore.delete()
+            reloadGoals()
+        }
         if store != nil { sendToWatch(nil) }
     }
 }
