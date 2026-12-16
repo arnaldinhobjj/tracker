@@ -1,0 +1,37 @@
+name: SharedModels on Linux
+
+# The shared logic (SharedModels) is plain Foundation, so its tests run on Linux in a couple of
+# minutes, long before a macOS runner is free. A failure here shows up first.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Packages/DayLedgerKit/Sources/SharedModels/**"
+      - "Packages/DayLedgerKit/Tests/SharedModelsTests/**"
+      - "scripts/linux-shared-models-tests.sh"
+      - ".github/workflows/linux-tests.yml"
+  pull_request:
+    paths:
+      - "Packages/DayLedgerKit/Sources/SharedModels/**"
+      - "Packages/DayLedgerKit/Tests/SharedModelsTests/**"
+      - "scripts/linux-shared-models-tests.sh"
+      - ".github/workflows/linux-tests.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: linux-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  shared-models:
+    name: SharedModels tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: swift:6.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test SharedModels
+        run: scripts/linux-shared-models-tests.sh

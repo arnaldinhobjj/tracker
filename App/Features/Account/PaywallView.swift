@@ -34,6 +34,7 @@ struct PaywallView: View {
             VStack(spacing: 28) {
                 header
                 benefits
+                FreeVersusProTable()
                 if let steps = trialSteps {
                     TrialTimeline(steps: steps)
                 }
@@ -284,10 +285,20 @@ struct PaywallView: View {
             return String(localized: "\(product.displayPrice)/month")
         case .yearly:
             if let perMonth = subscriptions.yearlyPricePerMonth {
+                if let perWeek = Self.perWeek(product) {
+                    return String(localized: "\(product.displayPrice)/year, which is \(perMonth)/month or \(perWeek)/week")
+                }
                 return String(localized: "\(product.displayPrice)/year, which is \(perMonth)/month")
             }
             return String(localized: "\(product.displayPrice)/year")
         }
+    }
+
+    /// The yearly price spread over 52 weeks in the store's currency, e.g. "£0.77". Rounded to
+    /// the currency's usual precision; nil for a non-yearly product.
+    static func perWeek(_ product: Product) -> String? {
+        guard ProPlan(productID: product.id) == .yearly else { return nil }
+        return (product.price / 52).formatted(product.priceFormatStyle)
     }
 
     private var footer: some View {
@@ -470,5 +481,62 @@ private struct Benefit: View {
                 Text(detail).font(.footnote).foregroundStyle(Design.Palette.textSecondary)
             }
         }
+    }
+}
+
+/// What stays free and what Pro adds, side by side. Each row reads as one sentence to VoiceOver
+/// ("Synced and backed up: Pro").
+private struct FreeVersusProTable: View {
+    private struct Row: Identifiable {
+        let id: String
+        let title: String
+        let isFree: Bool
+    }
+
+    private let rows = [
+        Row(id: "spending", title: String(localized: "Spending, budgets and insights"), isFree: true),
+        Row(id: "widgets", title: String(localized: "Widgets, Apple Watch and places"), isFree: true),
+        Row(id: "sync", title: String(localized: "Synced and backed up"), isFree: false),
+        Row(id: "ai", title: String(localized: "AI suggestions"), isFree: false),
+        Row(id: "icons", title: String(localized: "Extra app icons"), isFree: false),
+    ]
+
+    var body: some View {
+        Grid(alignment: .leading, horizontalSpacing: Design.Spacing.md, verticalSpacing: Design.Spacing.sm) {
+            GridRow {
+                Text(verbatim: "")
+                    .accessibilityHidden(true)
+                Text("Free")
+                    .gridColumnAlignment(.center)
+                Text("Pro")
+                    .gridColumnAlignment(.center)
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Design.Palette.textSecondary)
+            .accessibilityHidden(true)
+            ForEach(rows) { row in
+                Divider()
+                GridRow {
+                    Text(row.title)
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                    mark(row.isFree)
+                    mark(true)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(row.title))
+                .accessibilityValue(row.isFree ? Text("Free and Pro") : Text("Pro"))
+                .accessibilityIdentifier("freeVersusPro.\(row.id)")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .designCard(padding: Design.Spacing.lg)
+        .accessibilityIdentifier("freeVersusPro")
+    }
+
+    private func mark(_ included: Bool) -> some View {
+        Image(systemName: included ? "checkmark.circle.fill" : "minus")
+            .foregroundStyle(included ? Design.Palette.accent : Design.Palette.textSecondary)
+            .frame(minWidth: 36)
     }
 }

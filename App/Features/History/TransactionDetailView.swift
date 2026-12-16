@@ -141,6 +141,10 @@ struct TransactionDetailView: View {
                 Text("Turn off Count in spending for money you'll get back, like a shared bill or a work expense. It stays in your history but not in totals or budgets.")
             }
 
+            if model.transaction.direction == .debit, let refunds = RefundTrackerService.current {
+                ExpectedRefundSection(transaction: model.transaction, service: refunds, merchantName: merchantName)
+            }
+
             Section {
                 LabeledContent("On your statement", value: model.transaction.rawDescription)
                     .accessibilityIdentifier("statementText")

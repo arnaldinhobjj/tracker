@@ -137,4 +137,51 @@ final class BillsCalendarTests: XCTestCase {
         english.firstWeekday = 1
         XCTAssertEqual(BillsCalendar.weekdaySymbols(calendar: english).first, "S")
     }
+
+    // MARK: Totals
+
+    func testMonthTotalDueCountsDaysAlreadyPaidAndStillToCome() {
+        // Paid on the 5th, next due on the 5th of May.
+        let phone = RecurringPayment(merchant: "EE", category: .bills, cadence: .monthly, amountMinor: 2_000,
+                                     occurrences: 3, lastPaid: date(4, 5), nextExpected: date(5, 5))
+        // Weekly: paid on the 2nd and 9th, next on the 16th.
+        let gym = RecurringPayment(merchant: "Gym", category: .health, cadence: .weekly, amountMinor: 500,
+                                   occurrences: 6, lastPaid: date(4, 9), nextExpected: date(4, 16))
+        XCTAssertEqual(BillsCalendar.dueDates(of: phone, inMonthContaining: date(4, 20), calendar: calendar), [day(4, 5)])
+        XCTAssertEqual(BillsCalendar.dueDates(of: gym, inMonthContaining: date(4, 20), calendar: calendar),
+                       [day(4, 2), day(4, 9), day(4, 16), day(4, 23), day(4, 30)])
+        XCTAssertEqual(BillsCalendar.monthTotalDueMinor([phone, gym], inMonthContaining: date(4, 20), calendar: calendar),
+                       2_000 + 5 * 500)
+        XCTAssertEqual(BillsCalendar.monthTotalDueMinor([phone], inMonthContaining: date(5, 1), calendar: calendar), 2_000,
+                       "Next month: only the payment still expected")
+    }
+
+    func testDueThisWeekRunsFromTodayToTheEndOfTheWeek() {
+        // Wednesday 10 April 2024; the week ends after Sunday the 14th.
+        let rent = payment("Rent", .monthly, next: date(4, 12), pence: 90_000)
+        let gym = payment("Gym", .weekly, next: date(4, 10), pence: 500)
+        let later = payment("Netflix", .monthly, next: date(4, 15), pence: 1_099)
+        let due = BillsCalendar.dueThisWeek([rent, gym, later], now: date(4, 10, 8), calendar: calendar)
+        XCTAssertEqual(due.totalMinor, 90_500)
+        XCTAssertEqual(due.count, 2)
+    }
+
+    func testMonthTotalDueIsSplitIntoBillsAndSubscriptions() {
+        let rent = RecurringPayment(merchant: "Rent", category: .bills, cadence: .monthly, amountMinor: 90_000,
+                                    occurrences: 3, lastPaid: date(3, 25), nextExpected: date(4, 25))
+        let netflix = payment("Netflix", .monthly, next: date(4, 20), pence: 1_099)
+        var kinds = RegularPaymentKinds()
+        XCTAssertEqual(BillsCalendar.monthTotalDueMinor([rent, netflix], kinds: kinds, inMonthContaining: date(4, 1),
+                                                        calendar: calendar),
+                       [.bill: 90_000, .subscription: 1_099])
+        kinds.set(.bill, for: netflix)
+        XCTAssertEqual(BillsCalendar.monthTotalDueMinor([rent, netflix], kinds: kinds, inMonthContaining: date(4, 1),
+                                                        calendar: calendar),
+                       [.bill: 91_099, .subscription: 0])
+    }
+
+    func testLeadingBlankDaysForAMonthStart() {
+        XCTAssertEqual(BillsCalendar.leadingBlankDays(monthStart: day(5, 1), calendar: calendar), 2)
+        XCTAssertEqual(BillsCalendar.leadingBlankDays(monthStart: day(9, 1), calendar: calendar), 6, "1 September 2024 was a Sunday")
+    }
 }

@@ -7,6 +7,14 @@ struct BudgetsCard: View {
     let model: InsightsViewModel
     let seeAll: () -> Void
     let edit: () -> Void
+    /// The editor opened by "Set budgets from my average", with these amounts filled in.
+    @State private var averages: AverageBudgets?
+
+    /// Budgets filled in from the average, waiting in the editor for a review and Save.
+    private struct AverageBudgets: Identifiable {
+        let id = UUID()
+        let amounts: [SpendCategory: Int]
+    }
 
     init(model: InsightsViewModel, seeAll: @escaping () -> Void, edit: @escaping () -> Void) {
         self.model = model
@@ -24,6 +32,20 @@ struct BudgetsCard: View {
             if summary.shown.isEmpty {
                 Text("Set a monthly limit for a category to see how you're doing against it.")
                     .foregroundStyle(Design.Palette.textSecondary)
+                if offersAverage {
+                    Button {
+                        let amounts = model.averageBudgets()
+                        if amounts.isEmpty { edit() } else { averages = AverageBudgets(amounts: amounts) }
+                    } label: {
+                        Label("Set budgets from my average", systemImage: "equal.circle")
+                            .frame(maxWidth: .infinity, minHeight: Design.Size.minimumTapTarget, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    // Borderless, so a tap elsewhere on the row doesn't press it.
+                    .buttonStyle(.borderless)
+                    .accessibilityHint(Text("Fills in each category's average over the last \(InsightsViewModel.averageBudgetMonths) full months, for you to check and save."))
+                    .accessibilityIdentifier("budgetsFromAverage")
+                }
             } else {
                 ForEach(summary.shown) { status in
                     BudgetRow(status: status, dailyAllowanceMinor: model.dailyAllowanceMinor(for: status),
@@ -40,6 +62,16 @@ struct BudgetsCard: View {
                 .frame(minHeight: Design.Size.minimumTapTarget)
                 .accessibilityIdentifier("editBudgets")
         }
+        .sheet(item: $averages, onDismiss: { model.reload() }) { averages in
+            BudgetEditorView(model: model, prefill: averages.amounts)
+        }
+    }
+
+    /// No budgets yet, and two full months of history to take an average from (this month only).
+    private var offersAverage: Bool {
+        model.isCurrentMonth
+            && BudgetCalculator.offersBudgetsFromAverage(hasBudgets: !model.settings.categoryBudgets.isEmpty,
+                                                         earliest: model.earliestTransactionDate, now: Date())
     }
 
     /// "1 over, 2 close to the limit", or "All 3 under their limit".

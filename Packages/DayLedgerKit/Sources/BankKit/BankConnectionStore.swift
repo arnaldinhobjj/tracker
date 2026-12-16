@@ -38,6 +38,14 @@ public final class BankConnectionStore: @unchecked Sendable {
         save(connections)
     }
 
+    /// Records when the bank's consent really runs out (from TrueLayer), replacing the estimate.
+    public func setConsentExpiresAt(_ date: Date?, id: String) {
+        var connections = all()
+        guard let index = connections.firstIndex(where: { $0.id == id }), connections[index].consentExpiresAt != date else { return }
+        connections[index].consentExpiresAt = date
+        save(connections)
+    }
+
     private func save(_ connections: [BankConnection]) {
         lock.lock(); defer { lock.unlock() }
         let sorted = connections.sorted { $0.connectedAt < $1.connectedAt }
@@ -49,9 +57,16 @@ public extension BankConnection {
     /// How long a bank's consent lasts before it must be confirmed again (UK Open Banking: 90 days).
     static let accessDays = 90
 
-    /// When access to this bank is expected to end: 90 days after it was connected. Reconnecting
-    /// starts a new connection, and with it a new 90 days.
+    /// When access to this bank ends: the date TrueLayer gave for the consent when it has said,
+    /// otherwise an estimate of 90 days after it was connected. Reconnecting starts a new
+    /// connection, and with it a new consent.
     func accessExpiresAt(calendar: Calendar = .current) -> Date {
+        if let consentExpiresAt { return consentExpiresAt }
+        return estimatedAccessExpiresAt(calendar: calendar)
+    }
+
+    /// The fallback: 90 days after connecting (UK Open Banking's usual consent length).
+    func estimatedAccessExpiresAt(calendar: Calendar = .current) -> Date {
         calendar.date(byAdding: .day, value: Self.accessDays, to: connectedAt) ?? connectedAt.addingTimeInterval(Double(Self.accessDays) * 86_400)
     }
 
