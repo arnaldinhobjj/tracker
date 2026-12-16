@@ -462,7 +462,7 @@ struct UpcomingPaymentsAnswer: Equatable {
         let currency = snapshot.currency
         let items = due.map { payment in
             let amount = MoneyFormatting.string(minorUnits: payment.amountMinor, currencyCode: currency)
-            return String(localized: "\(payment.merchant) (\(amount)) \(Self.dayText(payment.date, now: now, calendar: calendar))")
+            return String(localized: "\(MerchantRenames.shown(payment.merchant)) (\(amount)) \(Self.dayText(payment.date, now: now, calendar: calendar))")
         }
         switch items.count {
         case 0:
@@ -612,9 +612,9 @@ struct BiggestPurchaseAnswer: Equatable {
             if let date = biggest.date {
                 var dayStyle = Date.FormatStyle.dateTime.day().month(.wide)
                 dayStyle.timeZone = calendar.timeZone
-                sentence = String(localized: "Your biggest purchase in \(name) was \(amount) at \(biggest.merchant), on \(date.formatted(dayStyle)).")
+                sentence = String(localized: "Your biggest purchase in \(name) was \(amount) at \(MerchantRenames.shown(biggest.merchant)), on \(date.formatted(dayStyle)).")
             } else {
-                sentence = String(localized: "Your biggest purchase in \(name) was \(amount) at \(biggest.merchant).")
+                sentence = String(localized: "Your biggest purchase in \(name) was \(amount) at \(MerchantRenames.shown(biggest.merchant)).")
             }
         } else {
             amountMinor = 0

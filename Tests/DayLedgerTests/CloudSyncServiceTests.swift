@@ -100,6 +100,7 @@ final class CloudSyncServiceTests: XCTestCase {
         h.http.on("/rest/v1/visits", body: visits)
         h.http.on("/rest/v1/user_settings", body: settings)
         h.http.on("/rest/v1/savings_goals", body: goals)
+        h.http.on("/rest/v1/merchant_renames", body: "[]")
     }
 
     private func transaction(_ id: String, pending: Bool = false, at date: Date = Date()) -> BankTransaction {
@@ -475,6 +476,7 @@ final class CloudSyncServiceTests: XCTestCase {
         h.http.on("/rest/v1/visits", status: 204, body: "")
         h.http.on("/rest/v1/savings_goals", status: 204, body: "")
         h.http.on("/rest/v1/custom_categories", status: 204, body: "")
+        h.http.on("/rest/v1/merchant_renames", status: 204, body: "")
         h.http.on("/rest/v1/sync_keys", status: 204, body: "")
         // The sync that follows: no key is registered any more, so this device creates and
         // registers one. (Its read-back isn't stubbed, so that run stops there, as if offline.)
@@ -487,7 +489,7 @@ final class CloudSyncServiceTests: XCTestCase {
 
         let deletes = h.http.requests.filter { $0.httpMethod == "DELETE" }.compactMap(\.url?.path)
         XCTAssertEqual(deletes, ["/rest/v1/transactions", "/rest/v1/visits", "/rest/v1/savings_goals", "/rest/v1/custom_categories",
-                                 "/rest/v1/sync_keys"])
+                                 "/rest/v1/merchant_renames", "/rest/v1/sync_keys"])
         XCTAssertTrue(h.http.requests.contains { $0.httpMethod == "POST" && $0.url?.path == "/rest/v1/sync_keys" }, "A new key is registered")
         XCTAssertEqual(h.transactions.cloudDirty().count, 1, "Everything here will be uploaded again with the new key")
         XCTAssertEqual(h.service.recoveryStatus, .notSetUp, "The recovery copy went with the old key")
@@ -736,6 +738,46 @@ final class CloudSyncServiceTests: XCTestCase {
         json["updated_at"] = "2026-01-01T00:00:00Z"
         let decoded = try JSONDecoder().decode(CustomCategorySyncRow.self, from: JSONSerialization.data(withJSONObject: json))
         return try decoded.opening(with: key).content
+    }
+
+    func testMerchantRenamesMergeWithTheAccountsAndGoBackEncrypted() async throws {
+        let h = makeHarness(canWrite: true)
+        // Here: Pret renamed a minute ago. The account: Amazon renamed, and Pret earlier as "Lunch".
+        var here = MerchantRenames()
+        here.rename("Pret A Manger", to: "Pret")
+        var log = MerchantRenameLog()
+        log.record("Pret A Manger", in: here, at: Date().addingTimeInterval(-60))
+        here.write(to: h.defaults)
+        log.write(to: h.defaults)
+        let remote = MerchantRenamesSyncContent(entries: [
+            MerchantRenames.key(for: "AMZN Mktp"): .init(name: "Amazon", changedAt: Date().addingTimeInterval(-120)),
+            MerchantRenames.key(for: "Pret A Manger"): .init(name: "Lunch", changedAt: Date().addingTimeInterval(-3_600)),
+        ])
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(MerchantRenamesSyncRow(userID: userID, content: remote).sealing(with: key))) as? [String: Any])
+        json["updated_at"] = "2026-12-16T09:00:00Z"
+        stubRun(h)
+        h.http.on("/rest/v1/user_settings", status: 201, body: "")
+        // Replaces stubRun's empty reply for the renames row.
+        h.http.replaceFirst("/rest/v1/merchant_renames",
+                            body: String(data: try JSONSerialization.data(withJSONObject: [json]), encoding: .utf8)!)
+        h.http.on("/rest/v1/merchant_renames", status: 201, body: "")
+
+        await h.service.sync()
+
+        XCTAssertNil(h.service.error, "\(String(describing: h.service.error))")
+        let names = MerchantRenames.read(from: h.defaults)
+        XCTAssertEqual(names.displayName(for: "AMZN Mktp"), "Amazon", "The other device's rename arrived")
+        XCTAssertEqual(names.displayName(for: "Pret A Manger"), "Pret", "This device's newer rename is kept")
+        let rows = try pushedRows(h, table: "merchant_renames")
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(Set(rows[0].keys), ["user_id", "key_id", "payload"], "No plaintext columns")
+        var pushed = rows[0]
+        pushed["updated_at"] = "2026-12-16T09:01:00Z"
+        let opened = try JSONDecoder().decode(MerchantRenamesSyncRow.self, from: JSONSerialization.data(withJSONObject: pushed))
+            .opening(with: key).content
+        XCTAssertEqual(opened?.entries[MerchantRenames.key(for: "Pret A Manger")]?.name, "Pret", "The merged names go back")
+        XCTAssertEqual(opened?.entries.count, 2)
     }
 
     func testCategoriesArriveBeforePaymentsAndLocalOnesAreUploadedEncrypted() async throws {

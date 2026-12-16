@@ -18,6 +18,15 @@ final class StubHTTPClient: HTTPClient, @unchecked Sendable {
         }
     }
 
+    /// Changes the body of the first queued reply for `pathSuffix` (one queued by a shared helper).
+    func replaceFirst(_ pathSuffix: String, status: Int = 200, body: String) {
+        lock.withLock {
+            let request = URLRequest(url: URL(string: "https://stub.invalid\(pathSuffix)")!)
+            guard let index = replies.firstIndex(where: { $0.matches(request) }) else { return }
+            replies[index] = (replies[index].matches, Reply(status: status, body: body))
+        }
+    }
+
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let reply: Reply? = lock.withLock {
             requests.append(request)

@@ -132,6 +132,21 @@ Index: `(user_id, updated_at)`. RLS as for `transactions`. A deleted category is
 `deleted_at` set whose payload is an empty category (no name), so nothing of it stays in the
 account.
 
+### `merchant_renames` — pk `user_id`
+
+The names the user gave merchants ("AMZN Mktp" shown as "Amazon"). One row per user, only ever
+encrypted, so the server can't read a name or tell which merchants were renamed.
+
+| column | type |
+|---|---|
+| key_id | text not null (32 lowercase hex characters) |
+| payload | text not null (sealed `MerchantRenamesSyncContent`, at most 65536 characters) |
+| updated_at | timestamptz (trigger) |
+
+The sealed content maps each merchant's normalised name to its latest change (`name`, or none
+when the rename was taken away, and `changedAt`). Each device merges by merchant, the newer
+change winning, and upserts the whole row on `user_id`. RLS as for `custom_categories`.
+
 ### `sync_keys` — pk `user_id`
 | column | type | notes |
 |---|---|---|
@@ -229,7 +244,7 @@ no policies, no client grants); written by the `wallet-pass` function.
 ### `public.has_active_entitlement() returns boolean`
 `security definer`, stable, `search_path = ''`. True when the caller's `subscriptions` row
 has status in (`trial`,`active`,`grace_period`) and `expires_at > now()`. Used by the insert/
-update RLS policies on `transactions`, `visits`, `savings_goals`, `custom_categories`, `user_settings`, and callable by the app via
+update RLS policies on `transactions`, `visits`, `savings_goals`, `custom_categories`, `merchant_renames`, `user_settings`, and callable by the app via
 `POST /rest/v1/rpc/has_active_entitlement`.
 
 ## Edge Functions (`/functions/v1/...`)
@@ -428,6 +443,9 @@ Session (access token, refresh token, expiry, user id, email) is stored in the *
   `custom_categories` table (404) fails only that step: everything else still syncs and the error
   is reported at the end. Any other failure there stops the run before transactions are pulled. Deleting a category also moves its payments to Other on the device that
   deleted it (synced like any edit), so other devices agree even before the deletion arrives.
+- Merchant renames sync after goals: pull the one row, merge by merchant (newer change wins),
+  apply locally, and upsert the merged row when it differs and the user is entitled. A backend
+  without the `merchant_renames` table (404) skips the step silently.
 - Savings goals sync like transactions (pull always; push and soft deletes while entitled; hard
   deletes otherwise). They have no retention period. A goal deleted on a device is queued by id
   until its deletion reaches the account, and a pulled copy never brings it back meanwhile.
@@ -487,7 +505,7 @@ queue of ids to purge is kept per user until the delete succeeds.
 - **Older app versions** keep writing plaintext. When one updates an encrypted row, a trigger
   drops the stale ciphertext, so the row becomes a legacy row and newer devices re-encrypt it.
 - **Start over** (key lost everywhere): delete the user's `transactions`, `visits`,
-  `savings_goals`, `custom_categories` and `sync_keys` rows, then sync, which creates a new key and uploads this device's data.
+  `savings_goals`, `custom_categories`, `merchant_renames` and `sync_keys` rows, then sync, which creates a new key and uploads this device's data.
 
 ## iOS configuration
 

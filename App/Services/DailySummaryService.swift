@@ -129,7 +129,7 @@ extension DailySummaryPlan {
         let due = (snapshot.upcoming ?? []).filter { calendar.isDate($0.date, inSameDayAs: tomorrow) }
         guard let first = due.first else { return nil }
         let total = MoneyFormatting.string(minorUnits: due.reduce(0) { $0 + $1.amountMinor }, currencyCode: snapshot.currency)
-        return due.count == 1 ? String(localized: "\(first.merchant) (\(total)) is due tomorrow.")
+        return due.count == 1 ? String(localized: "\(MerchantRenames.shown(first.merchant)) (\(total)) is due tomorrow.")
                               : String(localized: "\(due.count) regular payments (\(total)) are due tomorrow.")
     }
 

@@ -275,7 +275,7 @@ final class SpendingHistoryModel {
 
     var title: String {
         switch scope {
-        case .merchant(let merchant): merchant
+        case .merchant(let merchant): MerchantRenames.shown(merchant)
         case .category(let category): category.displayName
         }
     }
@@ -366,7 +366,7 @@ struct SpendingHistoryView: View {
                 }
                 if let frequent = model.mostFrequentMerchant {
                     LabeledContent("Paid most often") {
-                        Text(String(localized: "\(frequent.merchant), \(frequent.paymentCount) times"))
+                        Text(String(localized: "\(MerchantRenames.shown(frequent.merchant)), \(frequent.paymentCount) times"))
                     }
                     .accessibilityIdentifier("categoryMostFrequentMerchant")
                 }

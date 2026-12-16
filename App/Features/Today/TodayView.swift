@@ -230,14 +230,14 @@ struct TodayView: View {
                     .accessibilityIdentifier("todayMerchantCount")
             }
             if let biggest = model.biggestPurchaseToday {
-                amountLine(String(localized: "Biggest: \(biggest.merchant) (\(money(biggest.amountMinor)))"))
+                amountLine(String(localized: "Biggest: \(MerchantRenames.shown(biggest.merchant)) (\(money(biggest.amountMinor)))"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .accessibilityIdentifier("todayBiggest")
             }
             if let smallest = model.smallestPurchaseToday {
-                amountLine(String(localized: "Smallest: \(smallest.merchant) (\(money(smallest.amountMinor)))"))
+                amountLine(String(localized: "Smallest: \(MerchantRenames.shown(smallest.merchant)) (\(money(smallest.amountMinor)))"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

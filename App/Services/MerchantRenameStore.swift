@@ -7,7 +7,9 @@ import SharedModels
 /// `MerchantRenames.current`. Kept in the app's defaults, so "Delete all my data" removes them
 /// (`reload()` then drops the copy in memory).
 ///
-/// Stays on this iPhone for now: renames don't sync, and widgets and exports show the bank's name.
+/// Each change is noted with its time (`MerchantRenameLog`), so cloud sync can merge the names
+/// between the user's devices; widgets, the watch, exports, Spotlight and notifications show them
+/// too.
 @MainActor
 @Observable
 final class MerchantRenameStore {
@@ -17,6 +19,8 @@ final class MerchantRenameStore {
     private(set) var renames: MerchantRenames
 
     @ObservationIgnored private let defaults: UserDefaults
+    /// After a rename here: sync it and redraw the widgets (set by `start(in:)`).
+    @ObservationIgnored var onRename: () -> Void = {}
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
@@ -26,7 +30,10 @@ final class MerchantRenameStore {
 
     /// Creates the running app's instance from the app's defaults.
     static func start(in environment: AppEnvironment) {
-        current = MerchantRenameStore(defaults: environment.defaults)
+        let store = MerchantRenameStore(defaults: environment.defaults)
+        let coordinator = environment.coordinator
+        store.onRename = { coordinator.schedule([.widget, .cloud]) }
+        current = store
     }
 
     /// The user's name for the merchant, or the bank's.
@@ -39,13 +46,17 @@ final class MerchantRenameStore {
     }
 
     /// Renames every payment from this merchant; an empty name puts the bank's name back.
-    func rename(_ merchant: String, to name: String?) {
+    func rename(_ merchant: String, to name: String?, now: Date = Date()) {
         var updated = renames
         updated.rename(merchant, to: name)
         guard updated != renames else { return }
         renames = updated
         updated.write(to: defaults)
         MerchantRenames.use(updated)
+        var log = MerchantRenameLog.read(from: defaults)
+        log.record(merchant, in: updated, at: now)
+        log.write(to: defaults)
+        onRename()
     }
 
     /// Reads the names again (after the defaults were wiped).

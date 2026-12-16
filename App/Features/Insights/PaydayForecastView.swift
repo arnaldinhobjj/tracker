@@ -100,7 +100,7 @@ struct PaydayForecastView: View {
                         LabeledContent {
                             Text(verbatim: "+" + money(income.amountMinor)).monospacedDigit()
                         } label: {
-                            Text(verbatim: income.merchant)
+                            Text(verbatim: MerchantRenames.shown(income.merchant))
                             Text(verbatim: income.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
                         }
                     }
@@ -114,7 +114,7 @@ struct PaydayForecastView: View {
                             Text(verbatim: money(payment.amountMinor)).monospacedDigit()
                         } label: {
                             Label {
-                                Text(verbatim: payment.merchant)
+                                Text(verbatim: MerchantRenames.shown(payment.merchant))
                                 Text(verbatim: payment.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
                             } icon: {
                                 Image(systemName: payment.category.symbolName)

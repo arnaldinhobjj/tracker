@@ -111,6 +111,7 @@ final class CloudSyncService {
     static let visitsTable = VisitSyncRow.table
     static let goalsTable = GoalSyncRow.table
     static let categoriesTable = CustomCategorySyncRow.table
+    static let renamesTable = MerchantRenamesSyncRow.table
     static let settingsTable = "user_settings"
     /// Where earlier versions kept pending deletions (now in SwiftData): Sprint 1 …
     private static let legacyTombstonesV2Key = "cloud.pendingDeletes.v2"
@@ -233,6 +234,13 @@ final class CloudSyncService {
             if canWrite {
                 try await pushGoals(userID: userID, rest: rest, key: key)
             }
+            // Merchant names last, and best effort: a failure here (or a backend without the table,
+            // the migration not deployed) leaves this device's names as they are until the next sync.
+            do {
+                changed = try await syncMerchantRenames(userID: userID, rest: rest, key: key, canWrite: canWrite) || changed
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {}
             if let categoriesError { throw categoriesError }
             lastSync = now
             error = nil
@@ -296,6 +304,9 @@ final class CloudSyncService {
         try await rest.deleteAll(from: Self.visitsTable, userID: userID)
         try await rest.deleteAll(from: Self.goalsTable, userID: userID)
         try await rest.deleteAll(from: Self.categoriesTable, userID: userID)
+        // Best effort: a renames row left behind can't be opened with the new key, and the next
+        // sync replaces it with this device's names.
+        try? await rest.deleteAll(from: Self.renamesTable, userID: userID)
         try await rest.deleteSyncKey(userID: userID)
         transactions.resetCloudSyncState()
         visits.resetCloudSyncState()
@@ -701,6 +712,34 @@ final class CloudSyncService {
         CustomCategories.updateSyncState { $0.clearDeletions(pending) }
     }
 
+    // MARK: Merchant renames
+
+    /// Pulls the account's merchant names, merges them with this device's (for each merchant the
+    /// newer change wins) and, while entitled, sends the merged names back when they differ. One
+    /// encrypted row per user. Returns whether this device's names changed.
+    private func syncMerchantRenames(userID: UUID, rest: SupabaseRESTClient, key: SyncKey, canWrite: Bool) async throws -> Bool {
+        let row = try await rest.fetchPage(MerchantRenamesSyncRow.self, from: Self.renamesTable, after: nil,
+                                           hasIDColumn: false, limit: 1).first
+        try ensureCurrent(userID)
+        // Unreadable (sealed with an older key): replaced by this device's names below.
+        let remote = row.flatMap { try? $0.opening(with: key).content }.map(MerchantRenameLog.init(syncContent:))
+        let names = MerchantRenames.read(from: defaults)
+        let log = MerchantRenameLog.read(from: defaults)
+        let merged = MerchantRenameLog.merge(names: names, log: log, remote: remote)
+        let changed = merged.names != names
+        if changed || merged.log != log {
+            merged.names.write(to: defaults)
+            merged.log.write(to: defaults)
+            MerchantRenameStore.current?.reload()
+        }
+        if canWrite, merged.log != remote, !merged.log.entries.isEmpty {
+            let upload = try MerchantRenamesSyncRow(userID: userID, content: merged.log.syncContent).sealing(with: key)
+            try await rest.upsert([upload], into: Self.renamesTable, onConflict: "user_id")
+            try ensureCurrent(userID)
+        }
+        return changed
+    }
+
     // MARK: Settings
 
     private func settingsPushedKey(_ userID: UUID) -> String { "cloud.settingsPushedAt.\(userID.uuidString)" }
@@ -804,5 +843,15 @@ extension CustomCategorySyncRow {
         guard let content else { return nil }
         return .init(id: id, category: CustomCategory(id: id, name: content.name, symbolName: content.symbolName, colorHex: content.colorHex),
                      updatedAt: updated)
+    }
+}
+
+extension MerchantRenameLog {
+    init(syncContent: MerchantRenamesSyncContent) {
+        self.init(entries: syncContent.entries.mapValues { Entry(name: $0.name, changedAt: $0.changedAt) })
+    }
+
+    var syncContent: MerchantRenamesSyncContent {
+        MerchantRenamesSyncContent(entries: entries.mapValues { .init(name: $0.name, changedAt: $0.changedAt) })
     }
 }

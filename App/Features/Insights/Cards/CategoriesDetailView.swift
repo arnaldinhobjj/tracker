@@ -69,7 +69,7 @@ struct CategoriesDetailView: View {
                             LabeledContent {
                                 Text(MoneyFormatting.string(minorUnits: merchant.amountMinor)).monospacedDigit()
                             } label: {
-                                Text(merchant.merchant)
+                                Text(verbatim: MerchantRenames.shown(merchant.merchant))
                                 Text(merchant.paymentCount == 1 ? String(localized: "1 payment")
                                                                 : String(localized: "\(merchant.paymentCount) payments"))
                             }
@@ -81,11 +81,11 @@ struct CategoriesDetailView: View {
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         if let share = model.topMerchantSharePercent, let top = model.topMerchants.first {
-                            Text("\(top.merchant) was \((Double(share) / 100).formatted(.percent.precision(.fractionLength(0)))) of the month's spending.")
+                            Text("\(MerchantRenames.shown(top.merchant)) was \((Double(share) / 100).formatted(.percent.precision(.fractionLength(0)))) of the month's spending.")
                                 .accessibilityIdentifier("topMerchantShare")
                         }
                         if let frequent = model.mostFrequentMerchant {
-                            Text("Paid most often: \(frequent.merchant), \(frequent.paymentCount) times.")
+                            Text("Paid most often: \(MerchantRenames.shown(frequent.merchant)), \(frequent.paymentCount) times.")
                                 .accessibilityIdentifier("mostFrequentMerchant")
                         }
                     }
@@ -98,7 +98,7 @@ struct CategoriesDetailView: View {
                         LabeledContent {
                             Text("+\(MoneyFormatting.string(minorUnits: change.changeMinor))").monospacedDigit()
                         } label: {
-                            Text(change.merchant)
+                            Text(verbatim: MerchantRenames.shown(change.merchant))
                             Text("\(MoneyFormatting.string(minorUnits: change.currentMinor)), up from \(MoneyFormatting.string(minorUnits: change.previousMinor))")
                         }
                         .accessibilityIdentifier("merchantRise")
