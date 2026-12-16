@@ -1193,6 +1193,16 @@
         }
       }
     },
+    "%@/year, which is %@/month or %@/week": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/year, which is %@/month or %@/week"
+          }
+        }
+      }
+    },
     "%@: %@ of %@ saved (%lld%%). %@ to go.": {
       "localizations": {
         "en-GB": {
@@ -3437,6 +3447,36 @@
         }
       }
     },
+    "Extra app icons": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra app icons"
+          }
+        }
+      }
+    },
+    "Free": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free"
+          }
+        }
+      }
+    },
+    "Free and Pro": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free and Pro"
+          }
+        }
+      }
+    },
     "Help & feedback": {
       "localizations": {
         "en-GB": {
@@ -3457,12 +3497,32 @@
         }
       }
     },
+    "Pro": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro"
+          }
+        }
+      }
+    },
     "Rate DayLedger": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Rate DayLedger"
+          }
+        }
+      }
+    },
+    "Spending, budgets and insights": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending, budgets and insights"
           }
         }
       }
@@ -15525,6 +15585,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Widgets"
+          }
+        }
+      }
+    },
+    "Widgets, Apple Watch and places": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets, Apple Watch and places"
           }
         }
       }
