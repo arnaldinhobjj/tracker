@@ -281,6 +281,16 @@
         }
       }
     },
+    "%@ from %@ hasn't come back yet. Contact them if it should have.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ from %@ hasn't come back yet. Contact them if it should have."
+          }
+        }
+      }
+    },
     "%@ had a problem": {
       "localizations": {
         "en-GB": {
@@ -3247,6 +3257,16 @@
         }
       }
     },
+    "Amount (all of it if empty)": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount (all of it if empty)"
+          }
+        }
+      }
+    },
     "Amount in pounds": {
       "localizations": {
         "en-GB": {
@@ -3303,6 +3323,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "And %lld days with no spending at all."
+          }
+        }
+      }
+    },
+    "and %lld more": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "and %lld more"
           }
         }
       }
@@ -3497,6 +3527,16 @@
         }
       }
     },
+    "DayLedger marks it received when a refund from %@ comes in, up to 60 days after the payment. If it hasn't by then, you'll get one reminder 14 days after you turn this on.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DayLedger marks it received when a refund from %@ comes in, up to 60 days after the payment. If it hasn't by then, you'll get one reminder 14 days after you turn this on."
+          }
+        }
+      }
+    },
     "DayLedger support": {
       "localizations": {
         "en-GB": {
@@ -3523,6 +3563,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Email support"
+          }
+        }
+      }
+    },
+    "Forget this refund": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forget this refund"
           }
         }
       }
@@ -3557,6 +3607,16 @@
         }
       }
     },
+    "Paid %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid %@"
+          }
+        }
+      }
+    },
     "Privacy policy": {
       "localizations": {
         "en-GB": {
@@ -3573,6 +3633,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rate DayLedger"
+          }
+        }
+      }
+    },
+    "Refund": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refund"
+          }
+        }
+      }
+    },
+    "Refund received %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refund received %@"
+          }
+        }
+      }
+    },
+    "Still owed back": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still owed back"
+          }
+        }
+      }
+    },
+    "Still waiting for a refund?": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still waiting for a refund?"
           }
         }
       }
@@ -15315,6 +15415,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visits stay on your devices unless you turn on visit sync."
+          }
+        }
+      }
+    },
+    "Waiting for a refund": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for a refund"
           }
         }
       }
