@@ -122,9 +122,9 @@ struct PaywallView: View {
 
     private var benefits: some View {
         VStack(alignment: .leading, spacing: Design.Spacing.lg) {
+            Benefit(icon: "checkmark.circle", title: String(localized: "Free without Pro"), detail: String(localized: "Budgets with rollover, the payday forecast, savings goals, recaps and widgets stay free on this iPhone."))
+            Benefit(icon: "sparkles", title: String(localized: "DayLedger AI"), detail: String(localized: "Ask about your spending and get suggestions from an anonymised summary. Nothing changes until you approve it."))
             Benefit(icon: "lock.icloud", title: String(localized: "Synced and backed up"), detail: String(localized: "End-to-end encrypted across your devices, so only you can read it. Visits too, if you choose."))
-            Benefit(icon: "sparkles", title: String(localized: "AI suggestions"), detail: String(localized: "Events proposed from an anonymised summary of your routine. Nothing is added until you approve it."))
-            Benefit(icon: "checkmark.circle", title: String(localized: "Free without Pro"), detail: String(localized: "Spending, widgets, places and your calendar diary stay free on this iPhone."))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .designCard(padding: Design.Spacing.lg)
@@ -494,7 +494,8 @@ private struct FreeVersusProTable: View {
     }
 
     private let rows = [
-        Row(id: "spending", title: String(localized: "Spending, budgets and insights"), isFree: true),
+        Row(id: "budgets", title: String(localized: "Budgets with rollover and the payday forecast"), isFree: true),
+        Row(id: "goals", title: String(localized: "Savings goals and recaps"), isFree: true),
         Row(id: "widgets", title: String(localized: "Widgets, Apple Watch and places"), isFree: true),
         Row(id: "sync", title: String(localized: "Synced and backed up"), isFree: false),
         Row(id: "ai", title: String(localized: "AI suggestions"), isFree: false),
