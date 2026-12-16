@@ -261,16 +261,6 @@
         }
       }
     },
-    "%@ close to the limit": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ close to the limit"
-          }
-        }
-      }
-    },
     "%@ for the first %@, then %@": {
       "localizations": {
         "en-GB": {
@@ -517,16 +507,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ more a year"
-          }
-        }
-      }
-    },
-    "%@ more budgets": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ more budgets"
           }
         }
       }
@@ -2993,16 +2973,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alerts worth knowing about"
-          }
-        }
-      }
-    },
-    "All %@ under their limit": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All %@ under their limit"
           }
         }
       }
