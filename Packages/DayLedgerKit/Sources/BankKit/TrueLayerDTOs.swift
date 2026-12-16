@@ -37,6 +37,19 @@ struct TLMe: Decodable, Sendable {
         let providerId: String?
     }
     let provider: Provider?
+    /// When the user's consent runs out ("consent_expires_at"), as TrueLayer reports it. Banks
+    /// differ, so this replaces the 90-day estimate when present.
+    let consentExpiresAt: String?
+
+    /// `consentExpiresAt` as a date, with or without fractional seconds. Nil when missing or unreadable.
+    var consentExpiryDate: Date? {
+        guard let consentExpiresAt else { return nil }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = formatter.date(from: consentExpiresAt) { return date }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: consentExpiresAt)
+    }
 }
 
 struct TLTransaction: Decodable, Sendable {

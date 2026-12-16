@@ -161,6 +161,68 @@ final class BankExpiryReminderServiceTests: XCTestCase {
         XCTAssertEqual(scheduler.scheduleCalls, 1)
     }
 
+    // MARK: TrueLayer's real end date, and warnings that are already due
+
+    func testTheRealEndDateReplacesTheEstimate() throws {
+        // TrueLayer says access ends on 10 May, sooner than the 90-day estimate (30 May).
+        let real = BankConnection(id: "c1", providerName: "Monzo", providerID: "c1", connectedAt: connectedAt,
+                                  consentExpiresAt: date(5, 10, 9))
+        let plan = try XCTUnwrap(BankExpiryReminderPlan.make(for: real, now: connectedAt, calendar: calendar))
+        XCTAssertEqual(plan.fireDate, date(5, 3, 10))
+        XCTAssertEqual(BankAccessCountdown.daysLeft(for: real, now: date(5, 8), calendar: calendar), 2)
+    }
+
+    func testABankFoundWithUnderAWeekLeftIsWarnedStraightAwayOnce() async {
+        let scheduler = RecordingScheduler()
+        let defaults = makeDefaults()
+        // Three days before access runs out, and no warning was ever scheduled (the app just updated).
+        let bank = StubBank([connection()])
+        await makeService(bank: bank, scheduler: scheduler, defaults: defaults, now: date(5, 27)).update()
+        XCTAssertEqual(scheduler.delivered.map(\.id), [id()])
+        XCTAssertTrue(scheduler.delivered.first?.title.contains("Monzo") == true)
+        XCTAssertEqual(scheduler.scheduleCalls, 0)
+
+        // The next update the same day, or the day after, doesn't send it again.
+        await makeService(bank: bank, scheduler: scheduler, defaults: defaults, now: date(5, 27, 18)).update()
+        await makeService(bank: bank, scheduler: scheduler, defaults: defaults, now: date(5, 28)).update()
+        XCTAssertEqual(scheduler.delivered.count, 1)
+    }
+
+    func testAWarningAlreadyScheduledForThatDateIsNotSentAgain() async {
+        let scheduler = RecordingScheduler()
+        let defaults = makeDefaults()
+        let bank = StubBank([connection()])
+        await makeService(bank: bank, scheduler: scheduler, defaults: defaults).update()
+        await makeService(bank: bank, scheduler: scheduler, defaults: defaults, now: date(5, 24)).update()
+        XCTAssertTrue(scheduler.delivered.isEmpty, "It was scheduled for 23 May and has been shown")
+    }
+
+    func testAnEarlierRealEndDateSendsTheWarningNow() async {
+        let scheduler = RecordingScheduler()
+        let defaults = makeDefaults()
+        let bank = StubBank([connection()])
+        await makeService(bank: bank, scheduler: scheduler, defaults: defaults).update()
+        // A sync on 5 May learns access really ends on 10 May: the scheduled warning (23 May) is
+        // too late, so it's sent now.
+        bank.connected = [BankConnection(id: "c1", providerName: "Monzo", providerID: "c1", connectedAt: connectedAt,
+                                         consentExpiresAt: date(5, 10, 9))]
+        await makeService(bank: bank, scheduler: scheduler, defaults: defaults, now: date(5, 5)).update()
+        XCTAssertEqual(scheduler.delivered.map(\.id), [id()])
+        XCTAssertEqual(scheduler.cancelled, [id()], "The old warning for 23 May goes")
+    }
+
+    func testNoLateWarningWhenSwitchedOffOrAfterAccessHasGone() async {
+        let scheduler = RecordingScheduler()
+        let defaults = makeDefaults()
+        let bank = StubBank([connection()])
+        await makeService(bank: bank, scheduler: scheduler, defaults: defaults, now: date(6, 2)).update()
+        XCTAssertTrue(scheduler.delivered.isEmpty)
+        let off = makeService(bank: bank, scheduler: scheduler, defaults: makeDefaults(), now: date(5, 27))
+        await off.setEnabled(false)
+        await off.update()
+        XCTAssertTrue(scheduler.delivered.isEmpty)
+    }
+
     // MARK: The switch and permission
 
     func testWarningIsOnUntilSwitchedOff() async {
@@ -358,7 +420,12 @@ final class BankExpiryReminderServiceTests: XCTestCase {
             pending[id] = date
         }
 
-        func deliver(id: String, title: String, body: String) async {}
+        /// Sent straight away: identifier and title.
+        var delivered: [(id: String, title: String)] = []
+
+        func deliver(id: String, title: String, body: String) async {
+            delivered.append((id, title))
+        }
 
         func cancel(id: String) {
             cancelled.append(id)

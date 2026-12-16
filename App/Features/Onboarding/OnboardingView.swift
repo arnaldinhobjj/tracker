@@ -61,10 +61,11 @@ struct OnboardingView: View {
             OnboardingPage(
                 systemImage: "sterlingsign.circle.fill",
                 title: "Welcome to DayLedger",
-                message: "See what you spend each day, where it goes, and how the month is shaping up."
+                message: "More than a list of what you spent: budgets, a forecast to payday, goals and recaps, from your bank's payments."
             ) {
-                OnboardingPoint(systemImage: "calendar", text: "Today's spending at a glance, in the app and on your Home Screen.")
-                OnboardingPoint(systemImage: "chart.bar.xaxis", text: "Insights, budgets and regular payments, worked out for you.")
+                OnboardingPoint(systemImage: "chart.pie", text: "Budgets that roll what's left into next month, with a daily allowance.")
+                OnboardingPoint(systemImage: "calendar.badge.clock", text: "What you'll have left before payday, with your bills counted.")
+                OnboardingPoint(systemImage: "target", text: "Savings goals, plus a recap of every month and year.")
                 OnboardingPoint(systemImage: "lock.shield", text: "Private by default: your data stays on your iPhone. No account needed.")
             }
         case .connectBank:
