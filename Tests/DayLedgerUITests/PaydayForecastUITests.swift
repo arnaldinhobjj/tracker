@@ -27,12 +27,18 @@ final class PaydayForecastUITests: XCTestCase {
         // The card is right below the Balances card, which shows once the sync has fetched the
         // balances. Slow swipes, so momentum doesn't carry either past the screen between checks.
         let balances = app.descendants(matching: .any)["balancesTotal"].firstMatch
+        let range = app.descendants(matching: .any)["paydayForecastRange"].firstMatch
         for _ in 0..<30 where !(balances.exists && balances.isHittable) {
+            // Once the forecast card below it is on screen, the Balances card is above: stop.
+            if range.exists && range.isHittable { break }
             app.swipeUp(velocity: .slow)
+        }
+        // The balances can arrive after the swipes went past their card: look back up for it.
+        for _ in 0..<6 where !(balances.exists && balances.isHittable) {
+            app.swipeDown(velocity: .slow)
         }
         XCTAssertTrue(balances.waitForExistence(timeout: 10), "No Balances card. On screen: \(onScreen(app))")
 
-        let range = app.descendants(matching: .any)["paydayForecastRange"].firstMatch
         for _ in 0..<12 where !(range.exists && range.isHittable) {
             app.swipeUp(velocity: .slow)
         }
