@@ -58,6 +58,7 @@ enum NotificationRoute {
         if let key = suffix(of: id, after: largePaymentPrefix) { return .transaction(key: key) }
         if let paymentID = suffix(of: id, after: renewalPrefix) { return .regularPayments(paymentID: paymentID) }
         if id.hasPrefix(BankExpiryReminderService.notificationPrefix) { return .bankConnections }
+        if id.hasPrefix(LowBalanceAlertService.notificationPrefix) { return .insights }
         return nil
     }
 
