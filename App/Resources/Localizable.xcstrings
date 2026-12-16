@@ -801,6 +801,16 @@
         }
       }
     },
+    "%@ so far": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ so far"
+          }
+        }
+      }
+    },
     "%@ so far this month.": {
       "localizations": {
         "en-GB": {
@@ -1041,6 +1051,16 @@
         }
       }
     },
+    "%@, %lld of them short": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %lld of them short"
+          }
+        }
+      }
+    },
     "%@, %lld tagged payments": {
       "localizations": {
         "en-GB": {
@@ -1079,6 +1099,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, %lld times"
+          }
+        }
+      }
+    },
+    "%@, 1 of them short": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, 1 of them short"
           }
         }
       }
@@ -2887,6 +2917,46 @@
         }
       }
     },
+    "After the regular payments due before payday tomorrow, about %@ is left.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the regular payments due before payday tomorrow, about %@ is left."
+          }
+        }
+      }
+    },
+    "After the regular payments due before payday tomorrow, you'd be about %@ short.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the regular payments due before payday tomorrow, you'd be about %@ short."
+          }
+        }
+      }
+    },
+    "After the regular payments due in the %lld days before payday, about %@ is left.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the regular payments due in the %lld days before payday, about %@ is left."
+          }
+        }
+      }
+    },
+    "After the regular payments due in the %lld days before payday, you'd be about %@ short.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the regular payments due in the %lld days before payday, you'd be about %@ short."
+          }
+        }
+      }
+    },
     "Afternoon": {
       "localizations": {
         "en-GB": {
@@ -3277,6 +3347,26 @@
         }
       }
     },
+    "Amounts hidden": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amounts hidden"
+          }
+        }
+      }
+    },
+    "Amounts shown": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amounts shown"
+          }
+        }
+      }
+    },
     "An average of %@ each.": {
       "localizations": {
         "en-GB": {
@@ -3467,12 +3557,62 @@
         }
       }
     },
+    "Average money out": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average money out"
+          }
+        }
+      }
+    },
+    "Average month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average month"
+          }
+        }
+      }
+    },
+    "Average out": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average out"
+          }
+        }
+      }
+    },
+    "Below": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below"
+          }
+        }
+      }
+    },
     "Bill": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
             "value": "Bill"
+          }
+        }
+      }
+    },
+    "Cash flow": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cash flow"
           }
         }
       }
@@ -3493,6 +3633,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Due this week: %@"
+          }
+        }
+      }
+    },
+    "During quiet hours, budget alerts, the spending pace alert, the low balance warning, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, the low balance warning, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "During quiet hours, budget alerts, the spending pace alert, the low balance warning, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, the low balance warning, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose."
           }
         }
       }
@@ -3527,6 +3677,56 @@
         }
       }
     },
+    "In %@ · Out %@": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@ · Out %@"
+          }
+        }
+      }
+    },
+    "Kind": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kind"
+          }
+        }
+      }
+    },
+    "Left": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        }
+      }
+    },
+    "Left a month, on average": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left a month, on average"
+          }
+        }
+      }
+    },
+    "Left each month over the last 12 months": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left each month over the last 12 months"
+          }
+        }
+      }
+    },
     "Less": {
       "localizations": {
         "en-GB": {
@@ -3543,6 +3743,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lighter days cost less than usual, darker days more. A tick marks a day with no spending."
+          }
+        }
+      }
+    },
+    "Low balance warning": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low balance warning"
+          }
+        }
+      }
+    },
+    "Money in is income such as pay and benefits. Money out is spending, with refunds taken off. Transfers between your own accounts and payments left out of spending aren't counted.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money in is income such as pay and benefits. Money out is spending, with refunds taken off. Transfers between your own accounts and payments left out of spending aren't counted."
           }
         }
       }
@@ -3573,6 +3793,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing spent."
+          }
+        }
+      }
+    },
+    "On average %@ came in and %@ went out a month.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On average %@ came in and %@ went out a month."
+          }
+        }
+      }
+    },
+    "Over %lld finished months": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over %lld finished months"
+          }
+        }
+      }
+    },
+    "Over 1 finished month": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over 1 finished month"
           }
         }
       }
@@ -3613,6 +3863,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search payments"
+          }
+        }
+      }
+    },
+    "See all: Cash flow": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all: Cash flow"
+          }
+        }
+      }
+    },
+    "Short": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short"
+          }
+        }
+      }
+    },
+    "Short a month, on average": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short a month, on average"
           }
         }
       }
@@ -7357,6 +7637,26 @@
         }
       }
     },
+    "Hidden amount": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden amount"
+          }
+        }
+      }
+    },
+    "hidden amount": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hidden amount"
+          }
+        }
+      }
+    },
     "Hidden by Apple": {
       "localizations": {
         "en-GB": {
@@ -7373,6 +7673,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hide"
+          }
+        }
+      }
+    },
+    "Hide amounts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide amounts"
           }
         }
       }
@@ -12237,6 +12547,16 @@
         }
       }
     },
+    "Show amounts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show amounts"
+          }
+        }
+      }
+    },
     "Show password": {
       "localizations": {
         "en-GB": {
@@ -13807,6 +14127,16 @@
         }
       }
     },
+    "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. The low balance warning comes at most once before each payday, if your balances minus the regular payments due before payday fall below the amount you choose. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. The low balance warning comes at most once before each payday, if your balances minus the regular payments due before payday fall below the amount you choose. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription."
+          }
+        }
+      }
+    },
     "The DayLedger calendar will be recreated on the next sync.": {
       "localizations": {
         "en-GB": {
@@ -14293,6 +14623,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This month is %@ below it"
+          }
+        }
+      }
+    },
+    "This month so far": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month so far"
           }
         }
       }
@@ -16359,6 +16699,26 @@
         }
       }
     },
+    "Your balance is running low before payday": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your balance is running low before payday"
+          }
+        }
+      }
+    },
+    "Your balance may not cover the bills before payday": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your balance may not cover the bills before payday"
+          }
+        }
+      }
+    },
     "Your bank connection needs renewing in DayLedger.": {
       "localizations": {
         "en-GB": {
@@ -16709,16 +17069,6 @@
         }
       }
     },
-    "During quiet hours, budget alerts, the spending pace alert, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose.": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "During quiet hours, budget alerts, the spending pace alert, large-payment alerts, come-back reminders and payment reminders wait until quiet hours end. The weekly limit counts budget alerts, the spending pace alert, large-payment alerts and come-back reminders over any seven days; once it's reached, further alerts aren't sent. Summaries always come at the time you chose."
-          }
-        }
-      }
-    },
     "Spending is ahead of your budgets": {
       "localizations": {
         "en-GB": {
@@ -16735,16 +17085,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spending pace alert"
-          }
-        }
-      }
-    },
-    "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription.": {
-      "localizations": {
-        "en-GB": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The daily summary says what you've spent, from DayLedger's latest bank update. The weekly summary comes on the day and time you choose (Sunday evening at first) and compares the last seven days with the seven before. Budget alerts tell you when a category reaches 80% of its monthly budget, and if it goes over (set budgets in Insights). The spending pace alert comes at most once a month, between the 10th and the 25th, if your budgeted categories are on track to end the month over their budgets. Large payments tells you about each payment over the amount you choose. Come-back reminders are one notification after a week without opening DayLedger and a last one after three weeks, then nothing. The trial ending reminder comes two days before a free trial becomes a paid subscription."
           }
         }
       }

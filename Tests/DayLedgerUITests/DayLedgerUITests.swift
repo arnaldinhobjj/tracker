@@ -61,9 +61,14 @@ final class DayLedgerUITests: XCTestCase {
             waitUntilStill(toggle)
 
             // The scroll stops as soon as the row is hittable, which can be right against the tab
-            // bar while the list is still settling: one more short swipe brings it clear of it.
+            // bar while the list is still settling: a short drag of about two rows brings it clear.
+            // Not a full swipe: one can carry the last rows off the top and out of the tree.
             if toggle.frame.maxY > app.tabBars.firstMatch.frame.minY - toggle.frame.height {
-                app.swipeUp(velocity: .slow)
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -toggle.frame.height * 2)))
+                scroll(app, until: toggle, maxSwipes: 4, velocity: .slow)
+                XCTAssertTrue(toggle.waitForExistence(timeout: 5), "\(identifier) scrolled out of reach")
+                waitUntilStill(toggle)
             }
             // Tap the switch itself, at the row's trailing edge: a tap in the row's middle lands
             // on the label, which doesn't flip a Form toggle. Tried twice in case the first tap
