@@ -43,6 +43,8 @@ struct SettingsView: View {
                     ExportSettingsSection(environment: environment)
                         .id(SettingsSearch.Section.export)
 
+                    BackupSection(environment: environment)
+
                     AppLockSettingsSection(lock: environment.appLock)
                         .id(SettingsSearch.Section.lock)
 

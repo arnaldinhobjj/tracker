@@ -436,6 +436,58 @@ final class TransactionRepository {
         return ids
     }
 
+    // MARK: Local backup
+
+    /// Every whole payment with its split, for Settings → Backup.
+    func backupPayments() -> [LocalBackup.Payment] {
+        allStored().sorted { $0.timestamp < $1.timestamp }.map { LocalBackup.Payment($0.domain, split: $0.split) }
+    }
+
+    /// Adds the backup's payments this device doesn't have, and gives the ones it has the user's
+    /// edits from the backup where its copy has none (a category, a note, Count in spending, a split
+    /// that still adds up). Bank refreshes and sync then treat them like any other payment.
+    /// Returns how many were added and how many gained edits.
+    @discardableResult
+    func restore(newPayments: [LocalBackup.Payment], paymentsWithEdits: [LocalBackup.Payment],
+                 now: Date = Date()) throws -> (added: Int, edited: Int) {
+        var added = 0
+        for payment in newPayments where !TransactionSplit.isPartID(payment.id) && stored(id: payment.id) == nil {
+            let item = StoredTransaction(payment.transaction, updatedAt: now)
+            if let split = payment.split, split.isValid(totalMinor: payment.amountMinor) { item.split = split }
+            context.insert(item)
+            added += 1
+        }
+        var edited = 0
+        for payment in paymentsWithEdits {
+            guard let item = stored(id: payment.id) else { continue }
+            var changed = false
+            if item.userCategoryRaw == nil, let raw = payment.userCategoryRaw, let category = SpendCategory(rawValue: raw) {
+                item.userCategoryRaw = category.rawValue
+                item.categoryRaw = category.rawValue
+                changed = true
+            }
+            if (item.note ?? "").isEmpty, let note = payment.note, !note.isEmpty {
+                item.note = note
+                changed = true
+            }
+            if !item.isExcludedFromSpending, payment.isExcludedFromSpending {
+                item.isExcludedFromSpending = true
+                changed = true
+            }
+            if item.split == nil, let split = payment.split, TransactionSplit.canSplit(item.domain),
+               split.isValid(totalMinor: item.amountMinor) {
+                item.split = split
+                changed = true
+            }
+            guard changed else { continue }
+            item.updatedAt = now
+            item.needsCloudPush = true
+            edited += 1
+        }
+        try context.save()
+        return (added, edited)
+    }
+
     // MARK: Cloud sync
 
     func allStored() -> [StoredTransaction] {

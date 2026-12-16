@@ -1373,6 +1373,16 @@
         }
       }
     },
+    "%lld budgets": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld budgets"
+          }
+        }
+      }
+    },
     "%lld budgets nearly used": {
       "localizations": {
         "en-GB": {
@@ -1389,6 +1399,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld budgets over"
+          }
+        }
+      }
+    },
+    "%lld categories": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld categories"
           }
         }
       }
@@ -1449,6 +1469,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld due before payday"
+          }
+        }
+      }
+    },
+    "%lld goals": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld goals"
+          }
+        }
+      }
+    },
+    "%lld merchant names": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld merchant names"
           }
         }
       }
@@ -1825,6 +1865,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld regular payments are expected in the next 7 days, about %@ in total: %@."
+          }
+        }
+      }
+    },
+    "%lld rules": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rules"
           }
         }
       }
@@ -2359,6 +2409,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "90 days"
+          }
+        }
+      }
+    },
+    "A backup is one file with your payments and your changes to them, budgets, goals, rules, your own categories and merchant names. It isn't encrypted: anyone with the file can read it, so keep it somewhere safe. Receipt photos aren't included.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A backup is one file with your payments and your changes to them, budgets, goals, rules, your own categories and merchant names. It isn't encrypted: anyone with the file can read it, so keep it somewhere safe. Receipt photos aren't included."
           }
         }
       }
@@ -3103,6 +3163,16 @@
         }
       }
     },
+    "Added %@.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %@."
+          }
+        }
+      }
+    },
     "Added %lld events to your DayLedger calendar.": {
       "localizations": {
         "en-GB": {
@@ -3129,6 +3199,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Added 1 event to your DayLedger calendar."
+          }
+        }
+      }
+    },
+    "Added by hand": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added by hand"
           }
         }
       }
@@ -3973,6 +4053,26 @@
         }
       }
     },
+    "Backup": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup"
+          }
+        }
+      }
+    },
+    "Backup restored": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup restored"
+          }
+        }
+      }
+    },
     "Below": {
       "localizations": {
         "en-GB": {
@@ -4083,6 +4183,26 @@
         }
       }
     },
+    "changes to %lld payments": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "changes to %lld payments"
+          }
+        }
+      }
+    },
+    "Choose a file saved with Save a backup.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a file saved with Save a backup."
+          }
+        }
+      }
+    },
     "Choose from your photos": {
       "localizations": {
         "en-GB": {
@@ -4129,6 +4249,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "connect"
+          }
+        }
+      }
+    },
+    "Couldn't open the backup": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open the backup"
+          }
+        }
+      }
+    },
+    "Couldn't restore the backup": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't restore the backup"
+          }
+        }
+      }
+    },
+    "Couldn't save the backup": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save the backup"
           }
         }
       }
@@ -4405,6 +4555,16 @@
         }
       }
     },
+    "Everything in the backup was already on this iPhone.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything in the backup was already on this iPhone."
+          }
+        }
+      }
+    },
     "Extra app icons": {
       "localizations": {
         "en-GB": {
@@ -4635,6 +4795,26 @@
         }
       }
     },
+    "Made": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made"
+          }
+        }
+      }
+    },
+    "Merchant names": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merchant names"
+          }
+        }
+      }
+    },
     "Money in is income such as pay and benefits. Money out is spending, with refunds taken off. Transfers between your own accounts and payments left out of spending aren't counted.": {
       "localizations": {
         "en-GB": {
@@ -4715,6 +4895,16 @@
         }
       }
     },
+    "Not a DayLedger backup": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a DayLedger backup"
+          }
+        }
+      }
+    },
     "Nothing spent.": {
       "localizations": {
         "en-GB": {
@@ -4741,6 +4931,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "On your pass now"
+          }
+        }
+      }
+    },
+    "Only what isn't on this iPhone yet is added. Payments you already have keep your changes, and gain the backup's where they have none.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only what isn't on this iPhone yet is added. Payments you already have keep your changes, and gain the backup's where they have none."
           }
         }
       }
@@ -5045,6 +5245,26 @@
         }
       }
     },
+    "Restore backup": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore backup"
+          }
+        }
+      }
+    },
+    "Restore from a backup": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore from a backup"
+          }
+        }
+      }
+    },
     "retention": {
       "localizations": {
         "en-GB": {
@@ -5071,6 +5291,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Round-ups last month"
+          }
+        }
+      }
+    },
+    "Save a backup": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a backup"
           }
         }
       }
@@ -16117,6 +16347,16 @@
         }
       }
     },
+    "This backup was made by a newer version of DayLedger.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This backup was made by a newer version of DayLedger."
+          }
+        }
+      }
+    },
     "This build has no account server. Add SUPABASE_URL and SUPABASE_ANON_KEY to Config/Local.xcconfig, then rebuild.": {
       "localizations": {
         "en-GB": {
@@ -17023,6 +17263,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Up to yesterday."
+          }
+        }
+      }
+    },
+    "Update DayLedger first": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update DayLedger first"
           }
         }
       }
