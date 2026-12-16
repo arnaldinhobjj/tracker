@@ -5,13 +5,13 @@ Draft text and answers for App Store Connect. "DayLedger" is still a placeholder
 ## Name and subtitle
 
 - **Name** (30): DayLedger
-- **Subtitle** (30): Spending, budgets and your day (30)
+- **Subtitle** (30): Budgets, goals and payday (25)
 - **Category**: Finance (primary), Productivity (secondary)
 - **Age rating**: 4+ (no objectionable content; the AI answers only about the user's own spending)
 
 ## Promotional text (170)
 
-> See what you spent today, what's left in your budgets and what's due before payday. Your UK bank, your calendar and your places in one private ledger.
+> Wallet shows what you spent. DayLedger tells you what's left: today's allowance, budgets that roll over, a payday forecast, savings goals and a monthly recap.
 
 ## Keywords (100)
 
@@ -23,13 +23,19 @@ budget,expense,tracker,money,open banking,subscription,bills,savings,goals,net w
 
 ## Description (4000)
 
-> DayLedger shows where your money went today, and where it's heading this month.
+> Your iPhone already shows what you spent. DayLedger tells you what's left, and what to do about it.
+>
+> • What's left to spend today, worked out from your budgets
+> • Budgets that roll over last month's leftover or overspend
+> • Until payday: what's likely to be left when your pay comes in
+> • Savings goals, a monthly recap and a year in review
+> • Ask about your spending, or get last month reviewed on your iPhone
 >
 > Connect your UK bank through Open Banking and every purchase is sorted into categories for you. Today opens with what's left to spend today, worked out from your monthly budgets, and a streak of days you stayed within it.
 >
 > SEE THE MONTH
 > • Insights as cards: this month against last, categories, habits, budgets, goals and balances
-> • Account balances and net worth, with a 90-day chart
+> • Account balances and net worth, with a 90-day chart and an optional Lock Screen widget
 > • Until payday: what's likely to be left when your pay comes in
 > • A monthly recap story, with share images that never show amounts
 >
@@ -46,7 +52,9 @@ budget,expense,tracker,money,open banking,subscription,bills,savings,goals,net w
 >
 > YOUR WAY
 > • Your own categories, cash payments and statement imports for older history
-> • Split a payment, tag it from its note, attach a receipt photo, or undo a change
+> • Split a payment, or split a bill from its receipt and send a payment link
+> • Tag a payment from its note, attach a receipt photo, or undo a change
+> • A DayLedger pass in Apple Wallet with your budget or goal as a percentage
 > • Back up to a file and restore it, no account needed
 > • Search, filter chips and a quick swipe-through review of categories
 > • Widgets for the Home Screen and Lock Screen, a Control Centre control, Apple Watch complications and iPad
@@ -126,6 +134,8 @@ Also not collected:
 - **On-device AI** (category suggestions and the review written on the iPhone, iOS 26) runs on Apple's on-device model, and nothing is sent.
 
 The Photos and camera access used for receipts is not data collection, because nothing leaves the device.
+
+The **Apple Wallet pass** (opt-in) keeps a whole percentage, with no amounts, and Wallet's registration for the pass on DayLedger's server, linked to the account. This falls under the Other Financial Info and User ID rows already in the table.
 
 Re-check this table whenever `App/PrivacyInfo.xcprivacy` changes.
 
