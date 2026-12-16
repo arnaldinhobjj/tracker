@@ -57,6 +57,8 @@ struct InsightsView: View {
                     }
                 }
 
+                Section { CashFlowCard(repository: environment.transactionRepository) }
+
                 if !model.recurring.isEmpty {
                     Section {
                         RegularPaymentsCard(model: model) { openCard = .regularPayments }
