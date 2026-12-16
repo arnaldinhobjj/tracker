@@ -71,7 +71,8 @@ final class SpendingAssistantTests: XCTestCase {
         let repository: TransactionRepository
     }
 
-    private func makeFixture(now: Date, transactions: [BankTransaction] = [], aiOn: Bool = true, pro: Bool = true) throws -> Fixture {
+    private func makeFixture(now: Date, transactions: [BankTransaction] = [], aiOn: Bool = true, pro: Bool = true,
+                             onDevice: OnDeviceReviewWriter = .unavailable) throws -> Fixture {
         let repository = TransactionRepository(container: PersistenceController.makeContainer(appGroupID: "", inMemory: true))
         try repository.apply(transactions, refreshedAccountIDs: [], now: now)
         let defaults = UserDefaults(suiteName: "assistant.\(UUID().uuidString)")!
@@ -79,7 +80,7 @@ final class SpendingAssistantTests: XCTestCase {
         settings.aiAssistantEnabled = aiOn
         let ai = FakeSpendingAI()
         let assistant = SpendingAssistant(repository: repository, settings: settings, provider: ai, canUseAI: { pro },
-                                          calendar: calendar, now: { now })
+                                          calendar: calendar, now: { now }, onDevice: onDevice)
         return Fixture(assistant: assistant, ai: ai, settings: settings, defaults: defaults, repository: repository)
     }
 
@@ -246,5 +247,51 @@ final class SpendingAssistantTests: XCTestCase {
         settings.aiMonthlyReview = MonthlyReview(month: "2024-02", headline: "h", points: [])
         settings.resetToDefaults()
         XCTAssertNil(settings.aiMonthlyReview)
+    }
+
+    // MARK: Review written on the iPhone (task 42)
+
+    func testWithoutTheCloudAIThisIPhoneWritesTheReviewAndNothingIsSent() async throws {
+        @MainActor final class Asked { var calls: [(String, SpendingSummary)] = [] }
+        let asked = Asked()
+        let writer = OnDeviceReviewWriter(isAvailable: { true }, write: { month, summary in
+            asked.calls.append((month, summary))
+            return MonthlyReview(month: month, headline: "On device.", points: [], writtenOnDevice: true)
+        })
+        let fixture = try makeFixture(now: date(3, 6), transactions: [transaction("a:1", "Tesco", 4_000, .groceries, date(2, 10))],
+                                      pro: false, onDevice: writer)
+        XCTAssertFalse(fixture.assistant.isAvailable)
+        XCTAssertTrue(fixture.assistant.canWriteReviewOnDevice)
+
+        await fixture.assistant.writeReviewOnDevice()
+
+        XCTAssertEqual(asked.calls.map(\.0), ["2024-02"])
+        XCTAssertEqual(asked.calls.first?.1, fixture.assistant.summary(), "The same summary the cloud AI gets")
+        XCTAssertTrue(fixture.ai.reviewedMonths.isEmpty, "Nothing sent")
+        XCTAssertEqual(fixture.assistant.review?.writtenOnDevice, true)
+        XCTAssertFalse(fixture.assistant.canWriteReviewOnDevice, "Once a month")
+    }
+
+    func testProWithAIOnKeepsTheCloudReview() throws {
+        let writer = OnDeviceReviewWriter(isAvailable: { true }, write: { _, _ in nil })
+        let fixture = try makeFixture(now: date(3, 6), transactions: [transaction("a:1", "Tesco", 4_000, .groceries, date(2, 10))],
+                                      onDevice: writer)
+        XCTAssertTrue(fixture.assistant.isAvailable)
+        XCTAssertFalse(fixture.assistant.canWriteReviewOnDevice)
+        XCTAssertTrue(fixture.assistant.canWriteReview)
+    }
+
+    func testNoOnDeviceReviewWithoutTheModelAndAFailureIsShown() async throws {
+        let none = try makeFixture(now: date(3, 6), transactions: [transaction("a:1", "Tesco", 4_000, .groceries, date(2, 10))],
+                                   pro: false)
+        XCTAssertFalse(none.assistant.canWriteReviewOnDevice)
+
+        let failing = OnDeviceReviewWriter(isAvailable: { true }, write: { _, _ in nil })
+        let fixture = try makeFixture(now: date(3, 6), transactions: [transaction("a:1", "Tesco", 4_000, .groceries, date(2, 10))],
+                                      pro: false, onDevice: failing)
+        await fixture.assistant.writeReviewOnDevice()
+        XCTAssertNil(fixture.assistant.review)
+        XCTAssertNotNil(fixture.assistant.reviewError)
+        XCTAssertTrue(fixture.assistant.canWriteReviewOnDevice, "Can try again")
     }
 }

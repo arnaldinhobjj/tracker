@@ -108,11 +108,14 @@ public struct MonthlyReview: Codable, Equatable, Sendable {
     public var month: String
     public var headline: String
     public var points: [String]
+    /// True when Apple's on-device model wrote it (nil: the cloud AI, as in older saved reviews).
+    public var writtenOnDevice: Bool?
 
-    public init(month: String, headline: String, points: [String]) {
+    public init(month: String, headline: String, points: [String], writtenOnDevice: Bool? = nil) {
         self.month = month
         self.headline = headline
         self.points = points
+        self.writtenOnDevice = writtenOnDevice
     }
 }
 
