@@ -9,6 +9,13 @@ extension View {
         modifier(AnimatedNumberModifier(value: value))
     }
 
+    /// `animatedNumber` for an amount of money: shown as "••••" while amounts are hidden
+    /// (Today's eye button), and read by VoiceOver as "Hidden amount". Apply it to the `Text`
+    /// showing the amount, before `.font(...)`.
+    func animatedAmount<Value: Equatable>(_ value: Value) -> some View {
+        discreetAmount().animatedNumber(value)
+    }
+
     /// Animates a change of content in place (a row's category, for example) when `value`
     /// changes. Nothing moves with Reduce Motion on.
     func animatedContentChange<Value: Equatable>(_ value: Value) -> some View {
@@ -19,11 +26,15 @@ extension View {
 private struct AnimatedNumberModifier<Value: Equatable>: ViewModifier {
     let value: Value
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// While amounts are hidden there are no digits to roll, and the switch to and from the dots
+    /// shouldn't roll either.
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     func body(content: Content) -> some View {
+        let still = reduceMotion || hidesAmounts
         content
-            .contentTransition(reduceMotion ? .identity : .numericText())
-            .animation(Design.Motion.animation(Design.Motion.number, reduceMotion: reduceMotion), value: value)
+            .contentTransition(still ? .identity : .numericText())
+            .animation(Design.Motion.animation(Design.Motion.number, reduceMotion: still), value: value)
     }
 }
 

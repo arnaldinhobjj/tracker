@@ -308,11 +308,13 @@ struct InsightsSnapshot: Sendable {
         projectedTotalMinor = isCurrentMonth
             ? SpendingInsights.projectedMonthEndMinor(spentMinor: totalMinor, month: month, now: current) : nil
 
-        budgets = BudgetCalculator.statuses(budgets: input.budgets, spending: byCategory,
-                                            rollover: BudgetRollover.carries(budgets: input.budgets, enabled: input.rolloverCategories,
-                                                                             lastMonth: previousTransactions))
-        unbudgetedMinor = BudgetCalculator.unbudgetedSpendMinor(budgets: input.budgets, spending: byCategory)
-        largestUnbudgeted = BudgetCalculator.largestUnbudgeted(budgets: input.budgets, spending: byCategory)
+        // A past month is judged against the amounts set then (BudgetHistory), when they were kept.
+        let monthBudgets = isCurrentMonth ? input.budgets : (BudgetHistory.setAmounts(for: month.start, calendar: calendar) ?? input.budgets)
+        budgets = BudgetCalculator.statuses(budgets: monthBudgets, spending: byCategory,
+                                            rollover: BudgetRollover.carries(budgets: BudgetRollover.lastMonthAmounts(monthBudgets, before: month, calendar: calendar),
+                                                                             enabled: input.rolloverCategories, lastMonth: previousTransactions))
+        unbudgetedMinor = BudgetCalculator.unbudgetedSpendMinor(budgets: monthBudgets, spending: byCategory)
+        largestUnbudgeted = BudgetCalculator.largestUnbudgeted(budgets: monthBudgets, spending: byCategory)
         overAgain = BudgetCalculator.overAgain(budgets, lastMonth: SpendingInsights.byCategory(previousTransactions))
         averagePerDayMinor = hasTransactions
             ? SpendingInsights.averagePerDayMinor(totalMinor: totalMinor, month: month, now: current, calendar: calendar) : nil

@@ -23,7 +23,7 @@ struct SpendProvider: TimelineProvider {
         // The large size names budgets: load the user's own categories or theirs read as Other.
         WidgetCategories.load()
         let snapshot = context.isPreview ? .largePlaceholder : store?.load()
-        completion(SpendEntry(date: Date(), snapshot: snapshot?.displayed(at: Date())))
+        completion(SpendEntry(date: Date(), snapshot: snapshot?.displayedWithBudgets(at: Date())))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SpendEntry>) -> Void) {
@@ -33,10 +33,12 @@ struct SpendProvider: TimelineProvider {
         let snapshot = store?.load()
         let midnight = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now)!)
 
-        // Two entries: now, and an empty day at midnight so yesterday's total never lingers.
+        // Two entries: now, and an empty day at midnight so yesterday's total never lingers. When
+        // midnight is the 1st, its entry also starts the new month's budgets (nothing spent, the
+        // set amounts plus any rollover), without waiting for the app.
         let entries = [
-            SpendEntry(date: now, snapshot: snapshot?.displayed(at: now)),
-            SpendEntry(date: midnight, snapshot: snapshot?.displayed(at: midnight)),
+            SpendEntry(date: now, snapshot: snapshot?.displayedWithBudgets(at: now)),
+            SpendEntry(date: midnight, snapshot: snapshot?.displayedWithBudgets(at: midnight)),
         ]
         completion(Timeline(entries: entries, policy: .after(midnight.addingTimeInterval(60))))
     }

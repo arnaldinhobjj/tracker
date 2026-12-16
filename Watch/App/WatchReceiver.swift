@@ -50,6 +50,30 @@ final class WatchReceiver: NSObject, WCSessionDelegate, @unchecked Sendable {
         Task { @MainActor in WatchModel.shared.update(received) }
     }
 
+    // MARK: - Payments added on the watch
+
+    /// Sends a payment to the iPhone. With the iPhone reachable it's saved straight away and the
+    /// iPhone's answer comes back; otherwise (or if that fails) it's queued and the iPhone saves it
+    /// when it next receives it, and the result is nil.
+    @MainActor
+    func send(_ request: WatchPaymentRequest) async -> WatchPaymentReply? {
+        start()
+        let session = WCSession.default
+        if session.activationState == .activated, session.isReachable {
+            let reply: WatchPaymentReply? = await withCheckedContinuation { continuation in
+                session.sendMessage(request.message, replyHandler: { message in
+                    continuation.resume(returning: WatchPaymentReply(message: message) ?? .failed)
+                }, errorHandler: { _ in
+                    continuation.resume(returning: nil)
+                })
+            }
+            if let reply { return reply }
+        }
+        // The iPhone ignores a payment it already saved (same id), so queueing a copy is safe.
+        session.transferUserInfo(request.message)
+        return nil
+    }
+
     // MARK: - WCSessionDelegate
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {

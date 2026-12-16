@@ -22,7 +22,7 @@ struct ExportSettingsSection: View {
             .accessibilityIdentifier("exportPeriod")
             Button("Export transactions (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "transactions", csv: CSVExport.transactions(transactions))
             }
@@ -36,63 +36,63 @@ struct ExportSettingsSection: View {
             .accessibilityIdentifier("exportVisits")
             Button("Export monthly summary (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "monthly summary", csv: CSVExport.monthlySummary(transactions))
             }
             .accessibilityIdentifier("exportMonthlySummary")
             Button("Export spending by merchant (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "merchants", csv: CSVExport.merchantSummary(transactions))
             }
             .accessibilityIdentifier("exportMerchantSummary")
             Button("Export yearly summary (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "yearly summary", csv: CSVExport.yearlySummary(transactions))
             }
             .accessibilityIdentifier("exportYearlySummary")
             Button("Export spending by weekday (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "weekdays", csv: CSVExport.weekdaySummary(transactions))
             }
             .accessibilityIdentifier("exportWeekdaySummary")
             Button("Export categories by month (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "categories by month", csv: CSVExport.categoriesByMonth(transactions))
             }
             .accessibilityIdentifier("exportCategoriesByMonth")
             Button("Export transactions with notes (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "notes", csv: CSVExport.notes(transactions))
             }
             .accessibilityIdentifier("exportNotes")
             Button("Export refunds (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "refunds", csv: CSVExport.refunds(transactions))
             }
             .accessibilityIdentifier("exportRefunds")
             Button("Export spending by day (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "daily", csv: CSVExport.dailyTotals(transactions))
             }
             .accessibilityIdentifier("exportDailyTotals")
             Button("Export large payments (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "large payments", csv: CSVExport.largePayments(transactions,
                                                                              minimumMinor: environment.settings.largePaymentThresholdMinor))
@@ -100,42 +100,42 @@ struct ExportSettingsSection: View {
             .accessibilityIdentifier("exportLargePayments")
             Button("Export totals by category (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "categories", csv: CSVExport.categoryTotals(transactions))
             }
             .accessibilityIdentifier("exportCategoryTotals")
             Button("Export cash withdrawals (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "cash", csv: CSVExport.cashWithdrawals(transactions))
             }
             .accessibilityIdentifier("exportCashWithdrawals")
             Button("Export income (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "income", csv: CSVExport.income(transactions))
             }
             .accessibilityIdentifier("exportIncome")
             Button("Export transfers (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "transfers", csv: CSVExport.transfers(transactions))
             }
             .accessibilityIdentifier("exportTransfers")
             Button("Export purchases under £5 (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "small-purchases", csv: CSVExport.smallPurchases(transactions))
             }
             .accessibilityIdentifier("exportSmallPurchases")
             Button("Export biggest purchases (CSV)", systemImage: "square.and.arrow.up") {
                 let interval = period.interval(now: Date())
-                let transactions = environment.transactionRepository.allStored().map(\.domain)
+                let transactions = environment.transactionRepository.allPayments()
                     .filter { ExportPeriod.includes($0.timestamp, in: interval) }
                 export(name: "biggest-purchases", csv: CSVExport.biggestPurchases(transactions))
             }

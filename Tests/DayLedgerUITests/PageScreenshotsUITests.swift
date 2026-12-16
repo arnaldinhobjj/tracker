@@ -232,14 +232,40 @@ final class PageScreenshotsUITests: XCTestCase {
         let app = launch(["-UITestMockData", "-UITestInviteOffer"])
         _ = app.staticTexts["todayTotal"].waitForExistence(timeout: 15)
         openTab("Settings", app)
-        snap("page-70-settings")
-        // The form is long: a screenshot per screenful until the last row (the version) shows.
-        let version = app.staticTexts["Version"]
-        for index in 1...14 where !(version.exists && version.isHittable) {
+        var previous = snap("page-70-settings")
+        // The form is long: a screenshot per screenful until it stops moving (the bottom), so the
+        // last screen isn't repeated.
+        for index in 1...20 {
             app.swipeUp(velocity: .slow)
             Thread.sleep(forTimeInterval: 0.5)
-            snap(String(format: "page-70-settings-%02d", index))
+            let screen = XCUIScreen.main.screenshot()
+            guard screen.pngRepresentation != previous else { break }
+            previous = snap(String(format: "page-70-settings-%02d", index))
         }
+    }
+
+    // MARK: - Account
+
+    /// Sign-in and the Pro paywall, opened by a UI-test launch argument (UI tests have no
+    /// accounts). StoreKit products don't load in UI tests, so the paywall shows without prices.
+    @MainActor
+    func testSignInAndPaywall() {
+        let signIn = launch(["-UITestMockData", "-UITestAccountSheet", "signIn"])
+        _ = signIn.staticTexts["todayTotal"].waitForExistence(timeout: 15)
+        Thread.sleep(forTimeInterval: 1)
+        snap("page-90-sign-in")
+        signIn.swipeUp(velocity: .slow)
+        snap("page-91-sign-in-scrolled")
+        signIn.terminate()
+
+        let paywall = launch(["-UITestMockData", "-UITestAccountSheet", "paywall"])
+        _ = paywall.staticTexts["todayTotal"].waitForExistence(timeout: 15)
+        Thread.sleep(forTimeInterval: 1)
+        snap("page-92-paywall")
+        paywall.swipeUp(velocity: .slow)
+        snap("page-93-paywall-scrolled")
+        paywall.swipeUp(velocity: .slow)
+        snap("page-94-paywall-bottom")
     }
 
     @MainActor
@@ -346,13 +372,17 @@ final class PageScreenshotsUITests: XCTestCase {
         for _ in 0..<3 { app.swipeDown() }
     }
 
-    /// Waits for animations to settle, then keeps a full-screen screenshot.
+    /// Waits for animations to settle, then keeps a full-screen screenshot. Returns its PNG, so a
+    /// caller can tell when the screen has stopped changing.
     @MainActor
-    private func snap(_ name: String) {
+    @discardableResult
+    private func snap(_ name: String) -> Data {
         Thread.sleep(forTimeInterval: 1.2)
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let screenshot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+        return screenshot.pngRepresentation
     }
 }

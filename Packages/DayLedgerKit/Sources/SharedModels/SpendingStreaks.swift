@@ -30,6 +30,9 @@ public struct UnderBudgetStreak: Hashable, Sendable {
     /// What can still be spent today without breaking the run. Zero once today is over.
     public var todayLeftMinor: Int { max(0, todayAllowanceMinor - todaySpentMinor) }
 
+    /// How much today has gone over its allowance. Zero while it hasn't.
+    public var todayOverMinor: Int { max(0, todaySpentMinor - todayAllowanceMinor) }
+
     /// The run as it will stand tonight if nothing more is spent: the finished days plus today.
     /// Zero when today is already over.
     public var daysIfTodayHolds: Int { isTodaySafe ? currentDays + 1 : 0 }

@@ -17,6 +17,8 @@ struct TodayView: View {
     @State private var showsSiriTip = false
     /// The sheet for adding a payment by hand.
     @State private var isAddingPayment = false
+    /// Today's eye button: amounts show as "••••".
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     var body: some View {
         NavigationStack {
@@ -105,6 +107,7 @@ struct TodayView: View {
                                 LabeledContent {
                                     VStack(alignment: .trailing, spacing: 2) {
                                         Text(MoneyFormatting.string(minorUnits: payment.amountMinor))
+                                            .discreetAmount()
                                             .monospacedDigit()
                                         if let rise = payment.priceRiseMinor {
                                             PriceRiseLabel(riseMinor: rise)
@@ -153,6 +156,9 @@ struct TodayView: View {
                 }
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    HideAmountsButton()
+                }
                 if model.hasConnection {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
@@ -191,19 +197,19 @@ struct TodayView: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: 6) {
             if model.pendingSpentMinor > 0 {
-                Text("\(MoneyFormatting.string(minorUnits: model.pendingSpentMinor)) still pending")
+                amountLine(String(localized: "\(money(model.pendingSpentMinor)) still pending"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayPending")
             }
             if let yesterday = model.yesterdayMinor {
-                Text("Yesterday \(MoneyFormatting.string(minorUnits: max(0, yesterday)))")
+                amountLine(String(localized: "Yesterday \(money(max(0, yesterday)))"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayYesterday")
             }
             if let week = model.weekSoFarMinor {
-                Text("This week \(MoneyFormatting.string(minorUnits: max(0, week)))")
+                amountLine(String(localized: "This week \(money(max(0, week)))"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayWeek")
@@ -222,34 +228,34 @@ struct TodayView: View {
                     .accessibilityIdentifier("todayMerchantCount")
             }
             if let biggest = model.biggestPurchaseToday {
-                Text("Biggest: \(biggest.merchant) (\(MoneyFormatting.string(minorUnits: biggest.amountMinor)))")
+                amountLine(String(localized: "Biggest: \(biggest.merchant) (\(money(biggest.amountMinor)))"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .accessibilityIdentifier("todayBiggest")
             }
             if let smallest = model.smallestPurchaseToday {
-                Text("Smallest: \(smallest.merchant) (\(MoneyFormatting.string(minorUnits: smallest.amountMinor)))")
+                amountLine(String(localized: "Smallest: \(smallest.merchant) (\(money(smallest.amountMinor)))"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .accessibilityIdentifier("todaySmallest")
             }
             if let average = model.averagePurchaseToday {
-                Text("Average purchase \(MoneyFormatting.string(minorUnits: average))")
+                amountLine(String(localized: "Average purchase \(money(average))"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayAveragePurchase")
             }
             if let top = model.topCategoryToday {
-                Text("Mostly \(top.category.displayName) (\(MoneyFormatting.string(minorUnits: top.amountMinor)))")
+                amountLine(String(localized: "Mostly \(top.category.displayName) (\(money(top.amountMinor)))"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .accessibilityIdentifier("todayTopCategory")
             }
             if model.refundsToday.count > 0 {
-                Text("\(MoneyFormatting.string(minorUnits: model.refundsToday.totalMinor)) back in refunds")
+                amountLine(String(localized: "\(money(model.refundsToday.totalMinor)) back in refunds"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayRefunds")
@@ -267,7 +273,7 @@ struct TodayView: View {
                     .accessibilityIdentifier("todayLastPurchase")
             }
             if let comparison = comparisonText {
-                Text(comparison)
+                amountLine(comparison)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("todayComparison")
@@ -286,14 +292,25 @@ struct TodayView: View {
 }
 
 extension TodayView {
+    /// An amount for a line on Today, or "••••" while amounts are hidden.
+    func money(_ minorUnits: Int) -> String {
+        DiscreetAmounts.money(minorUnits: minorUnits, hidden: hidesAmounts)
+    }
+
+    /// A line with amounts in it; VoiceOver reads a hidden one as "hidden amount".
+    func amountLine(_ line: String) -> some View {
+        Text(verbatim: line)
+            .accessibilityLabel(Text(verbatim: DiscreetAmounts.spoken(line)))
+    }
+
     /// "A typical day is about £18 · £12 by now last Tuesday".
     var comparisonText: String? {
         var parts: [String] = []
         if let typical = model.typicalDayMinor, typical > 0 {
-            parts.append(String(localized: "A typical day is about \(MoneyFormatting.string(minorUnits: typical))"))
+            parts.append(String(localized: "A typical day is about \(money(typical))"))
         }
         if let lastWeek = model.sameTimeLastWeekMinor {
-            parts.append(String(localized: "\(MoneyFormatting.string(minorUnits: max(0, lastWeek))) by now last week"))
+            parts.append(String(localized: "\(money(max(0, lastWeek))) by now last week"))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -309,6 +326,16 @@ struct TodayHeroCard: View {
     var showsBudgetHint = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Today's eye button: amounts show as "••••".
+    @Environment(\.hidesAmounts) private var hidesAmounts
+
+    private func money(_ minorUnits: Int) -> String {
+        DiscreetAmounts.money(minorUnits: minorUnits, hidden: hidesAmounts)
+    }
+
+    private func spoken(_ minorUnits: Int) -> String {
+        DiscreetAmounts.spokenAmount(MoneyFormatting.string(minorUnits: minorUnits), hidden: hidesAmounts)
+    }
 
     var body: some View {
         Group {
@@ -351,17 +378,18 @@ struct TodayHeroCard: View {
 
     /// Today's total. Keeps the identifier, label and value it had before the card.
     private var spentTotal: some View {
-        Text(MoneyFormatting.string(minorUnits: totalSpentMinor))
+        Text(verbatim: money(totalSpentMinor))
             .lineLimit(1)
-            .contentTransition(.numericText())
+            .contentTransition(hidesAmounts ? .identity : .numericText())
             .accessibilityLabel("Spent today")
-            .accessibilityValue(MoneyFormatting.string(minorUnits: totalSpentMinor))
+            .accessibilityValue(spoken(totalSpentMinor))
             .accessibilityIdentifier("todayTotal")
     }
 
     private func figures(_ allowance: DailyAllowance) -> some View {
         let isOver = allowance.overMinor > 0
-        let headline = MoneyFormatting.string(minorUnits: isOver ? allowance.overMinor : max(0, allowance.leftMinor))
+        let headlineMinor = isOver ? allowance.overMinor : max(0, allowance.leftMinor)
+        let headline = money(headlineMinor)
         let title = isOver ? String(localized: "Over today's allowance") : String(localized: "Left to spend today")
         return VStack(alignment: .leading, spacing: Design.Spacing.xs) {
             Text(title)
@@ -374,11 +402,12 @@ struct TodayHeroCard: View {
                 .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .contentTransition(.numericText())
+                .contentTransition(hidesAmounts ? .identity : .numericText())
                 .accessibilityLabel(title)
-                .accessibilityValue(headline)
+                .accessibilityValue(spoken(headlineMinor))
                 .accessibilityIdentifier("todayLeftToSpend")
             Text(allowanceText(allowance))
+                .accessibilityLabel(Text(verbatim: DiscreetAmounts.spoken(allowanceText(allowance))))
                 .font(.caption)
                 .foregroundStyle(Design.Palette.textSecondary)
                 .accessibilityIdentifier("todayAllowance")
@@ -393,7 +422,7 @@ struct TodayHeroCard: View {
     }
 
     private func ring(_ allowance: DailyAllowance) -> some View {
-        let used = String(localized: "\(MoneyFormatting.string(minorUnits: allowance.spentTodayMinor)) of \(MoneyFormatting.string(minorUnits: allowance.allowanceMinor))")
+        let used = DiscreetAmounts.spoken(String(localized: "\(money(allowance.spentTodayMinor)) of \(money(allowance.allowanceMinor))"))
         return ProgressRing("Today's allowance used", progress: allowance.fraction, tone: tone(allowance), diameter: 76,
                             valueDescription: Text(used)) {
             Text(verbatim: ProgressRingMath.percentText(allowance.fraction))
@@ -406,7 +435,7 @@ struct TodayHeroCard: View {
 
     private func allowanceText(_ allowance: DailyAllowance) -> String {
         guard allowance.allowanceMinor > 0 else { return String(localized: "This month's budgets are used up") }
-        return String(localized: "of \(MoneyFormatting.string(minorUnits: allowance.allowanceMinor)) daily allowance")
+        return String(localized: "of \(money(allowance.allowanceMinor)) daily allowance")
     }
 
     private func tone(_ allowance: DailyAllowance) -> Design.Tone {
@@ -424,6 +453,13 @@ struct BudgetSummaryRow: View {
     /// What's left per day for the rest of the month.
     var perDayMinor: Int?
 
+    /// Today's eye button: amounts show as "••••".
+    @Environment(\.hidesAmounts) private var hidesAmounts
+
+    private func money(_ minorUnits: Int) -> String {
+        DiscreetAmounts.money(minorUnits: minorUnits, hidden: hidesAmounts)
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "chart.pie")
@@ -431,8 +467,11 @@ struct BudgetSummaryRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(headline)
+                    .accessibilityLabel(Text(verbatim: DiscreetAmounts.spoken(headline)))
                 if let perDayMinor {
-                    Text("About \(MoneyFormatting.string(minorUnits: perDayMinor)) a day for the rest of the month")
+                    let perDay = String(localized: "About \(money(perDayMinor)) a day for the rest of the month")
+                    Text(perDay)
+                        .accessibilityLabel(Text(verbatim: DiscreetAmounts.spoken(perDay)))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -452,11 +491,11 @@ struct BudgetSummaryRow: View {
     }
 
     private var headline: String {
-        let limit = MoneyFormatting.string(minorUnits: summary.limitMinor)
+        let limit = money(summary.limitMinor)
         if summary.remainingMinor >= 0 {
-            return String(localized: "\(MoneyFormatting.string(minorUnits: summary.remainingMinor)) left of \(limit) in budgets this month")
+            return String(localized: "\(money(summary.remainingMinor)) left of \(limit) in budgets this month")
         }
-        return String(localized: "\(MoneyFormatting.string(minorUnits: -summary.remainingMinor)) over \(limit) in budgets this month")
+        return String(localized: "\(money(-summary.remainingMinor)) over \(limit) in budgets this month")
     }
 
     private var detail: String? {

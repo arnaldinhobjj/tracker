@@ -151,12 +151,87 @@ public enum BillsCalendar {
             days.append(BillsCalendarDay(date: day, day: calendar.component(.day, from: day), entries: entries,
                                          isPayday: paydays.contains(day), isToday: day == today, isPast: day < today))
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
-            day = next
+            day = calendar.startOfDay(for: next) // Where a clock change skips midnight, see SpendingCalendar.
+
         }
 
-        let weekday = calendar.component(.weekday, from: interval.start)
-        let leading = (weekday - calendar.firstWeekday + 7) % 7
-        return BillsCalendarMonth(month: interval.start, leadingBlankDays: leading, days: days)
+        return BillsCalendarMonth(month: interval.start,
+                                  leadingBlankDays: leadingBlankDays(monthStart: interval.start, calendar: calendar),
+                                  days: days)
+    }
+
+    /// Empty cells before day 1 of the month starting at `monthStart`, so day 1 sits under its
+    /// weekday in a grid whose weeks start on the calendar's first weekday.
+    public static func leadingBlankDays(monthStart: Date, calendar: Calendar = .current) -> Int {
+        let weekday = calendar.component(.weekday, from: monthStart)
+        return (weekday - calendar.firstWeekday + 7) % 7
+    }
+
+    // MARK: Totals
+
+    /// Every day in the month containing `date` that a payment falls due, paid or not, as starts of
+    /// days, earliest first: the days already paid this month (stepped back from the last payment
+    /// by its cadence) and the days still expected (from the next expected date on).
+    public static func dueDates(of payment: RecurringPayment, inMonthContaining date: Date,
+                                calendar: Calendar = .current) -> [Date] {
+        guard let interval = calendar.dateInterval(of: .month, for: date) else { return [] }
+        let next = calendar.startOfDay(for: payment.nextExpected)
+        let last = calendar.startOfDay(for: payment.lastPaid)
+        var paid: [Date] = []
+        if last < next {
+            for step in 0..<maximumSteps {
+                let value: Int
+                let component: Calendar.Component
+                switch payment.cadence {
+                case .weekly: (component, value) = (.day, -7 * step)
+                case .monthly: (component, value) = (.month, -step)
+                case .yearly: (component, value) = (.year, -step)
+                }
+                guard let earlier = calendar.date(byAdding: component, value: value, to: last) else { break }
+                let day = calendar.startOfDay(for: earlier)
+                if day < interval.start { break }
+                if day < interval.end { paid.append(day) }
+            }
+        }
+        let expected = occurrences(of: payment, from: interval.start, to: interval.end, calendar: calendar)
+        return Array(Set(paid + expected)).sorted()
+    }
+
+    /// What `payments` add up to over the whole month containing `date`: the days already paid
+    /// as well as those still expected, in minor units.
+    public static func monthTotalDueMinor(_ payments: [RecurringPayment], inMonthContaining date: Date,
+                                          calendar: Calendar = .current) -> Int {
+        payments.reduce(0) { total, payment in
+            total + payment.amountMinor * dueDates(of: payment, inMonthContaining: date, calendar: calendar).count
+        }
+    }
+
+    /// The payments still expected from today to the end of this week (weeks start on the
+    /// calendar's first weekday): what they add up to, in minor units, and how many there are.
+    public static func dueThisWeek(_ payments: [RecurringPayment], now: Date,
+                                   calendar: Calendar = .current) -> (totalMinor: Int, count: Int) {
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: now) else { return (0, 0) }
+        let today = calendar.startOfDay(for: now)
+        var total = 0
+        var count = 0
+        for payment in payments {
+            let days = occurrences(of: payment, from: today, to: week.end, calendar: calendar)
+            total += payment.amountMinor * days.count
+            count += days.count
+        }
+        return (total, count)
+    }
+
+    /// The whole month's total due for each kind of regular payment (bills and subscriptions).
+    public static func monthTotalDueMinor(_ payments: [RecurringPayment], kinds: RegularPaymentKinds,
+                                          inMonthContaining date: Date,
+                                          calendar: Calendar = .current) -> [RegularPaymentKind: Int] {
+        let split = kinds.split(payments)
+        var totals: [RegularPaymentKind: Int] = [:]
+        for kind in RegularPaymentKind.allCases {
+            totals[kind] = monthTotalDueMinor(split.payments(kind), inMonthContaining: date, calendar: calendar)
+        }
+        return totals
     }
 
     /// The very short weekday names ("M", "T", …) in the order the calendar's weeks start.
