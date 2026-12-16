@@ -276,6 +276,7 @@ final class GoalBudgetIntents {
     static func start(in environment: AppEnvironment) {
         let settings = environment.settings
         let coordinator = environment.coordinator
+        let widgets = environment.widgetPublisher
         current = GoalBudgetIntents(
             goals: environment.cloudSync.goals,
             defaults: environment.defaults,
@@ -285,6 +286,7 @@ final class GoalBudgetIntents {
                 // The screens reload (as after the weekly review), and the goal goes to the account.
                 WeeklyReviewLauncher.shared.noteSavedChanges()
                 coordinator.schedule(.cloud)
+                widgets.publishGoals() // The savings goal widget.
             },
             onBudgetsChange: {
                 WeeklyReviewLauncher.shared.noteSavedChanges()
