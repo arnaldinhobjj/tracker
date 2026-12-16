@@ -11,12 +11,12 @@ struct RegularPaymentsCard: View {
         let preview = InsightsCards.preview(model.recurring)
         InsightsCardContainer(card: .regularPayments, title: String(localized: "Regular payments"), seeAll: seeAll) {
             if let share = model.recurringShareOfSpending {
-                Text("About \(MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor)) a month, about \(share.formatted(.percent.precision(.fractionLength(0)))) of a usual month's spending. Found from payments that repeat.")
+                DiscreetText(String(localized: "About \(MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor)) a month, about \(share.formatted(.percent.precision(.fractionLength(0)))) of a usual month's spending. Found from payments that repeat."))
                     .font(.footnote)
                     .foregroundStyle(Design.Palette.textSecondary)
                     .accessibilityIdentifier("recurringShare")
             } else {
-                Text("About \(MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor)) a month, found from payments that repeat.")
+                DiscreetText(String(localized: "About \(MoneyFormatting.string(minorUnits: model.recurringMonthlyTotalMinor)) a month, found from payments that repeat."))
                     .font(.footnote)
                     .foregroundStyle(Design.Palette.textSecondary)
             }
