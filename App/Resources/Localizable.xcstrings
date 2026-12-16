@@ -281,6 +281,26 @@
         }
       }
     },
+    "%@ counts as spending on a no-spend day. It happens. If it was planned, it doesn't have to count.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ counts as spending on a no-spend day. It happens. If it was planned, it doesn't have to count."
+          }
+        }
+      }
+    },
+    "%@ done, %@ to go": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ done, %@ to go"
+          }
+        }
+      }
+    },
     "%@ for the first %@, then %@": {
       "localizations": {
         "en-GB": {
@@ -1071,6 +1091,16 @@
         }
       }
     },
+    "%@ with nothing spent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ with nothing spent."
+          }
+        }
+      }
+    },
     "%@ · %lld min": {
       "localizations": {
         "en-GB": {
@@ -1659,6 +1689,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld of %lld budgets still under their limit."
+          }
+        }
+      }
+    },
+    "%lld of %lld days done": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld days done"
           }
         }
       }
@@ -2509,6 +2549,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "A new category also changes %lld more in this review, and new payments are sorted the same way."
+          }
+        }
+      }
+    },
+    "A payment slipped in": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A payment slipped in"
           }
         }
       }
@@ -4143,6 +4193,16 @@
         }
       }
     },
+    "Cancel the challenge": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel the challenge"
+          }
+        }
+      }
+    },
     "Carry what's left of a budget into next month.": {
       "localizations": {
         "en-GB": {
@@ -4173,6 +4233,16 @@
         }
       }
     },
+    "Challenge done": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Challenge done"
+          }
+        }
+      }
+    },
     "Change split": {
       "localizations": {
         "en-GB": {
@@ -4199,6 +4269,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose a file saved with Save a backup."
+          }
+        }
+      }
+    },
+    "Choose days…": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose days…"
           }
         }
       }
@@ -4339,6 +4419,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "DayLedger support"
+          }
+        }
+      }
+    },
+    "Days": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days"
           }
         }
       }
@@ -4535,6 +4625,16 @@
         }
       }
     },
+    "End the challenge": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End the challenge"
+          }
+        }
+      }
+    },
     "erase": {
       "localizations": {
         "en-GB": {
@@ -4641,6 +4741,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Help & feedback"
+          }
+        }
+      }
+    },
+    "I went": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I went"
           }
         }
       }
@@ -4845,6 +4955,16 @@
         }
       }
     },
+    "My no-spend challenge": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My no-spend challenge"
+          }
+        }
+      }
+    },
     "New regular payment: %@": {
       "localizations": {
         "en-GB": {
@@ -4891,6 +5011,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No spending in either month."
+          }
+        }
+      }
+    },
+    "No-spend challenge": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No-spend challenge"
           }
         }
       }
@@ -5375,6 +5505,16 @@
         }
       }
     },
+    "Shares an image with the number of days only, no amounts": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shares an image with the number of days only, no amounts"
+          }
+        }
+      }
+    },
     "Short": {
       "localizations": {
         "en-GB": {
@@ -5501,6 +5641,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "spreadsheet"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        }
+      }
+    },
+    "Start a no-spend challenge": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a no-spend challenge"
+          }
+        }
+      }
+    },
+    "Start another": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start another"
+          }
+        }
+      }
+    },
+    "Starts %@, %@ with nothing spent.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts %@, %@ with nothing spent."
           }
         }
       }
@@ -15597,6 +15777,16 @@
         }
       }
     },
+    "That one doesn't count": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That one doesn't count"
+          }
+        }
+      }
+    },
     "That purchase belongs to a different app.": {
       "localizations": {
         "en-GB": {
@@ -15983,6 +16173,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The most in %@ (%@)."
+          }
+        }
+      }
+    },
+    "The next 7 days": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next 7 days"
           }
         }
       }
@@ -16503,6 +16703,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This week %@"
+          }
+        }
+      }
+    },
+    "This weekend": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This weekend"
           }
         }
       }
@@ -17223,6 +17433,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Up to %lld"
+          }
+        }
+      }
+    },
+    "Up to %lld days. Transfers between your own accounts don't break it. Any other payment does, unless you say it doesn't count.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %lld days. Transfers between your own accounts don't break it. Any other payment does, unless you say it doesn't count."
           }
         }
       }
@@ -18095,6 +18315,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "With Roll over on, what's left at the end of a month is added to the next month's budget, and an overspend comes off it."
+          }
+        }
+      }
+    },
+    "without spending a thing.": {
+      "localizations": {
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "without spending a thing."
           }
         }
       }

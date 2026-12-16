@@ -88,6 +88,7 @@ struct TodayView: View {
                     }
                 } else {
                     PinnedCategoriesCard(revision: model.totalSpentMinor)
+                    NoSpendChallengeCard(revision: model.totalSpentMinor)
                     Section("Transactions") {
                         if model.transactions.isEmpty {
                             Text("No transactions yet today.")
