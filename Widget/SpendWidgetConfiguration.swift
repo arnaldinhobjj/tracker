@@ -395,6 +395,13 @@ struct HidingAmountsEntry<Base: TimelineEntry>: TimelineEntry {
     var relevance: TimelineEntryRelevance? { base.relevance }
 }
 
+/// Carries a base provider's entry or timeline out of its completion handler. The base providers'
+/// entries are plain value snapshots, handed over once and never shared, so this is safe even where
+/// the generic entry type isn't marked Sendable.
+private struct UncheckedSendableBox<Value>: @unchecked Sendable {
+    let value: Value
+}
+
 /// Gives a widget that had no settings the Hide amounts option: its own provider still reads the
 /// App Group as before, and each entry carries the option. The widget's kind stays the same, so
 /// widgets people already placed keep working.
@@ -406,16 +413,16 @@ struct HidingAmountsProvider<Base: TimelineProvider>: AppIntentTimelineProvider 
     }
 
     func snapshot(for configuration: HideAmountsWidgetIntent, in context: Context) async -> HidingAmountsEntry<Base.Entry> {
-        let entry = await withCheckedContinuation { continuation in
-            base.getSnapshot(in: context) { continuation.resume(returning: $0) }
-        }
+        let entry = await withCheckedContinuation { (continuation: CheckedContinuation<UncheckedSendableBox<Base.Entry>, Never>) in
+            base.getSnapshot(in: context) { continuation.resume(returning: UncheckedSendableBox(value: $0)) }
+        }.value
         return HidingAmountsEntry(base: entry, hidesAmounts: configuration.hidesAmounts)
     }
 
     func timeline(for configuration: HideAmountsWidgetIntent, in context: Context) async -> Timeline<HidingAmountsEntry<Base.Entry>> {
-        let timeline = await withCheckedContinuation { continuation in
-            base.getTimeline(in: context) { continuation.resume(returning: $0) }
-        }
+        let timeline = await withCheckedContinuation { (continuation: CheckedContinuation<UncheckedSendableBox<Timeline<Base.Entry>>, Never>) in
+            base.getTimeline(in: context) { continuation.resume(returning: UncheckedSendableBox(value: $0)) }
+        }.value
         let hides = configuration.hidesAmounts
         return Timeline(entries: timeline.entries.map { HidingAmountsEntry(base: $0, hidesAmounts: hides) }, policy: timeline.policy)
     }
