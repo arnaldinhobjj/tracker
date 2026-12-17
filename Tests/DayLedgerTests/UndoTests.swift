@@ -9,6 +9,12 @@ import XCTest
 final class UndoTests: XCTestCase {
     private let day = Date(timeIntervalSince1970: 1_765_000_000)
 
+    override func setUp() {
+        super.setUp()
+        // Another test's AppEnvironment in UI-test mode turns the shared bar off.
+        UndoCenter.shared.isEnabled = true
+    }
+
     override func tearDown() {
         UndoCenter.shared.dismiss()
         super.tearDown()

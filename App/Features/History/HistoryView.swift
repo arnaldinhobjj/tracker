@@ -76,9 +76,12 @@ struct HistoryView: View {
                 } header: {
                     HStack {
                         Text(day.day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                            .minimumScaleFactor(0.7)
                         Spacer()
+                        // The day's total never gives way: the date shrinks instead.
                         Text(MoneyFormatting.string(minorUnits: day.spentMinor))
                             .monospacedDigit()
+                            .fixedSize(horizontal: true, vertical: false)
                             .accessibilityLabel(Text("Spent \(MoneyFormatting.string(minorUnits: day.spentMinor))"))
                     }
                 }

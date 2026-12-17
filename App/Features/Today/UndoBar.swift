@@ -19,7 +19,7 @@ final class UndoCenter {
     /// How long the bar stays.
     var duration: Duration = .seconds(5)
     /// Off in UI tests that don't ask for it, so the bar never covers what another test taps.
-    private(set) var isEnabled = true
+    var isEnabled = true
     private var expiry: Task<Void, Never>?
 
     /// The launch argument a UI test passes to get the bar (shown for longer, for a slow simulator).

@@ -107,6 +107,8 @@ struct InsightsView: View {
             } label: {
                 Image(systemName: "chevron.left")
                     .accessibilityLabel("Previous month")
+                    .frame(minWidth: Design.Size.minimumTapTarget, minHeight: Design.Size.minimumTapTarget)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
 
@@ -122,6 +124,8 @@ struct InsightsView: View {
             } label: {
                 Image(systemName: "chevron.right")
                     .accessibilityLabel("Next month")
+                    .frame(minWidth: Design.Size.minimumTapTarget, minHeight: Design.Size.minimumTapTarget)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .disabled(!model.canGoForward)
