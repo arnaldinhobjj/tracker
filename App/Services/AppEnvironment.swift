@@ -96,7 +96,6 @@ final class AppEnvironment {
         )
         transactionRepository.rules = MerchantCategoryRules(settings: settings)
         transactionRepository.rules?.repository = transactionRepository // Deleting a category moves its payments.
-        AccountScopeStore.start(in: self) // Accounts left out of spending.
         // Once, after updating to the version with Subscriptions, Car and Home.
         if !defaults.bool(forKey: Self.newerCategoriesKey) {
             do {
@@ -217,6 +216,7 @@ final class AppEnvironment {
         // Must happen at launch: when iOS relaunches the app for a visit, the location manager
         // has to exist (with monitoring on) to receive it.
         locationLogging.resumeIfEnabled()
+        AccountScopeStore.start(in: self) // Accounts left out of spending.
         UsageCounts.start(in: self)
         BankExpiryReminderService.start(in: self)
         PaceAlertService.start(in: self)
