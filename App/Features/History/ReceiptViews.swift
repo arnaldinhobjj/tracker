@@ -215,7 +215,8 @@ private struct CameraPicker: UIViewControllerRepresentable {
                                                didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
             // UIKit calls its delegate on the main thread.
             let onFinish = self.onFinish
-            MainActor.assumeIsolated { onFinish(info[.originalImage] as? UIImage) }
+            let image = info[.originalImage] as? UIImage
+            MainActor.assumeIsolated { onFinish(image) }
         }
 
         nonisolated func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
@@ -247,7 +248,8 @@ private struct DocumentScanner: UIViewControllerRepresentable {
                                                       didFinishWith scan: VNDocumentCameraScan) {
             // VisionKit calls its delegate on the main thread.
             let onFinish = self.onFinish
-            MainActor.assumeIsolated { onFinish(scan.pageCount > 0 ? scan.imageOfPage(at: 0) : nil) }
+            let image = scan.pageCount > 0 ? scan.imageOfPage(at: 0) : nil
+            MainActor.assumeIsolated { onFinish(image) }
         }
 
         nonisolated func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {

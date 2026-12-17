@@ -63,6 +63,12 @@ final class DayLedgerUITests: XCTestCase {
             // The scroll stops as soon as the row is hittable, which can be right against the tab
             // bar while the list is still settling: a short drag of about two rows brings it clear.
             // Not a full swipe: one can carry the last rows off the top and out of the tree.
+            // The list can recycle the row while it settles: if it's gone, look for it again.
+            if !toggle.exists {
+                scroll(app, until: toggle, maxSwipes: 6, velocity: .slow)
+                XCTAssertTrue(toggle.waitForExistence(timeout: 5), "\(identifier) went out of the list")
+                waitUntilStill(toggle)
+            }
             if toggle.frame.maxY > app.tabBars.firstMatch.frame.minY - toggle.frame.height {
                 let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
                 start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -toggle.frame.height * 2)))
