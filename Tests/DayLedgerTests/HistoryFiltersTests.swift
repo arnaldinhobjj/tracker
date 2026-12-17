@@ -46,7 +46,8 @@ final class HistoryFiltersTests: XCTestCase {
 
     func testAmountAndDateChipsNarrowTheList() throws {
         let model = try makeModel()
-        XCTAssertEqual(ids(model), ["1", "2", "3", "4", "5"])
+        // Unfiltered, the list starts with its first page (the last 3 months); filters search everything.
+        XCTAssertEqual(ids(model), ["1", "2", "3", "4"])
         XCTAssertFalse(model.isFiltering)
 
         model.amountRange = .under10

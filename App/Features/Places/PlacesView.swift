@@ -60,6 +60,7 @@ struct PlacesView: View {
                 Section {
                     ContentUnavailableView {
                         Label("Location logging is off", systemImage: "location.slash")
+                            .fixedSize(horizontal: false, vertical: true)
                     } description: {
                         Text("Turn it on in Settings to log the places you visit and match them with your spending.")
                     }
